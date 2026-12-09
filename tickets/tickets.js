@@ -37,6 +37,7 @@ const els = {
   deleteFolioStart: document.getElementById("delete-folio-start"),
   deleteFolioEnd: document.getElementById("delete-folio-end"),
   deleteBatchButton: document.getElementById("delete-batch-button"),
+  adminEventsList: document.getElementById("admin-events-list"),
 };
 
 init();
@@ -116,7 +117,7 @@ async function loadEvents() {
 
   const { data, error } = await supabase
     .from("events")
-    .select("event_key,name,event_date,status")
+    .select("event_key,name,event_date,status,venue,city,visibility")
     .order("event_date", { ascending: false });
 
   if (error) {
@@ -126,6 +127,7 @@ async function loadEvents() {
   }
 
   state.events = (data || []).filter((event) => event.event_key);
+  renderAdminEvents();
   const eventOptions = [
     '<option value="">Selecciona un evento</option>',
     ...state.events.map((event) => (
@@ -139,6 +141,28 @@ async function loadEvents() {
     resetDeleteFolioOptions("Selecciona evento");
   }
   setBusy(els.eventKey, false);
+}
+
+function renderAdminEvents() {
+  if (!els.adminEventsList) return;
+  if (!state.events.length) {
+    els.adminEventsList.innerHTML = '<p class="tickets-empty">No hay eventos disponibles.</p>';
+    return;
+  }
+  els.adminEventsList.innerHTML = state.events.map((event) => {
+    const venue = [event.venue, event.city].filter(Boolean).join(" · ") || "Sede por confirmar";
+    const visibility = event.visibility === "public" ? "Público" : (event.visibility || "Privado");
+    return `
+      <article class="ticket-home-card ticket-home-card--view hr-card">
+        <span class="ticket-home-card__number">${escapeHTML(event.event_key)}</span>
+        <div>
+          <p class="tickets-kicker hr-kicker">${escapeHTML(venue)}</p>
+          <h3>${escapeHTML(event.name || "Evento Hidden Room")}</h3>
+          <p>${escapeHTML(event.event_date ? formatDate(event.event_date, false) : "Fecha por confirmar")} · ${escapeHTML(event.status || "draft")} · ${escapeHTML(visibility)}</p>
+        </div>
+      </article>
+    `;
+  }).join("");
 }
 
 function eventLabel(event) {

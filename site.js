@@ -913,7 +913,7 @@ function renderSubNav(module) {
 
   if (module === "tickets") {
     return [
-      item("/tickets/", "Eventos", path.endsWith("/tickets/") || path.endsWith("/tickets/index.html")),
+      item("/tickets/", "Comprar", path.endsWith("/tickets/") || path.endsWith("/tickets/index.html")),
       item("/tickets/validate.html", "Validar", path.endsWith("/validate.html")),
       item("/tickets/generate.html", "Admin", path.endsWith("/generate.html") || path.endsWith("/view.html"), " data-admin-nav-link hidden"),
     ].join("");
@@ -3665,7 +3665,7 @@ function initGlobalFooter() {
         <a href="/store/beat_store/">Beat Store</a>
         <a href="/media/">Media</a>
         <a href="/studio/">Studio</a>
-        <a href="/tickets/">Eventos</a>
+        <a href="/tickets/">Comprar tickets</a>
       </nav>
 
       <nav class="hr-universal-footer__group" aria-label="Ayuda y cuenta">
