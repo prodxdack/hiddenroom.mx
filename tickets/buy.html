@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, follow">
+  <meta name="description" content="Compra tickets para eventos Hidden Room.">
+  <title>Comprar tickets | Hidden Room</title>
+  <link rel="icon" type="image/webp" href="../assets/img/orange_logo.webp">
+  <link rel="stylesheet" href="../styles-20260809.css?v=20261019-footer-mysauth-logo-v2">
+  <link rel="stylesheet" href="tickets.css?v=20261209-ticket-sales-v1">
+</head>
+<body class="tickets-page hr-page" data-hr-chrome data-hr-context="tickets">
+  <div id="hr-global-nav"></div>
+  <main class="hr-container hr-section hr-stack hr-stack-xl">
+    <header class="hr-stack">
+      <p class="hr-eyebrow">Hidden Room / Tickets</p>
+      <h1 class="hr-title-xl">COMPRA TU TICKET</h1>
+      <p id="ticket-event-meta" class="hr-subtitle">Cargando disponibilidad…</p>
+    </header>
+    <section id="ticket-buy-panel" class="hr-card hr-panel hr-stack">
+      <form id="ticket-buy-form" class="hr-stack">
+        <div class="hr-form-grid">
+          <label class="hr-field"><span>Tipo de ticket</span><select id="ticket-type" class="hr-select" required></select></label>
+          <label class="hr-field"><span>Cantidad</span><input id="ticket-quantity" class="hr-input" type="number" min="1" max="10" value="1" required></label>
+          <label class="hr-field"><span>Nombre</span><input id="customer-name" class="hr-input" maxlength="120" required></label>
+          <label class="hr-field"><span>Correo</span><input id="customer-email" class="hr-input" type="email" maxlength="254" required></label>
+          <label class="hr-field"><span>Teléfono</span><input id="customer-phone" class="hr-input" type="tel" maxlength="30" required></label>
+        </div>
+        <p id="ticket-summary" class="hr-subtitle"></p>
+        <button id="continue-payment" class="primary-button hr-btn" type="submit">Continuar al pago</button>
+      </form>
+      <section id="payment-panel" class="payment-panel hr-stack" hidden>
+        <div class="hr-cluster"><h2 class="hr-title">Pago seguro</h2><button id="payment-back" class="secondary-button hr-btn" type="button">Editar datos</button></div>
+        <p class="hr-help">El pago se procesa con Mercado Pago. Tus tickets se entregan usando los folios generados por Admin.</p>
+        <div id="cardPaymentBrick_container"></div>
+        <p id="payment-status" class="hr-help" role="status" aria-live="polite"></p>
+      </section>
+    </section>
+    <section id="ticket-result" class="hr-card hr-panel hr-stack" hidden></section>
+    <p id="ticket-status" class="hr-help" role="status" aria-live="polite"></p>
+  </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="../site.js?v=20261019-footer-mysauth-logo-v2"></script>
+  <script src="../store/payment-config.js?v=20260808-mp-test"></script>
+  <script type="module" src="buy.js?v=20261209-ticket-sales-v1"></script>
+</body>
+</html>
+
+

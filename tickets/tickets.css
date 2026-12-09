@@ -900,3 +900,22 @@
     gap: 3mm;
   }
 }
+.ticket-buy-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.ticket-buy-results__qr {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  padding: 1rem;
+  background: #fff;
+  border-radius: 0.4rem;
+}
+
+.ticket-buy-results__qr img {
+  max-width: 100%;
+  height: auto;
+}
