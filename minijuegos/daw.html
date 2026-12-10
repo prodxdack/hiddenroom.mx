@@ -21,11 +21,11 @@
 <body>
 <header class="topbar">
   <div class="logo">PENT4 DAW</div>
-  <div class="transport"><button id="playBtn">▶</button><button id="stopBtn">■</button></div>
+  <div class="transport"><button id="playBtn" aria-label="Reproducir"><i class="ph ph-play" aria-hidden="true"></i></button><button id="stopBtn" aria-label="Detener"><i class="ph ph-stop" aria-hidden="true"></i></button></div>
   <div class="play-mode" title="PAT repite el pattern actual · SONG reproduce la Playlist"><button id="patMode" class="active-btn">PAT</button><button id="songMode">SONG</button></div>
   <div class="bpm">BPM <input id="bpm" type="number" min="50" max="220" value="120"></div>
-  <div class="pattern-control"><button id="prevPattern" title="Pattern anterior">‹</button><select id="patternSelect"></select><button id="nextPattern" title="Pattern siguiente">›</button><button id="addPattern" title="Crear pattern vacío">＋</button></div>
-  <button id="metronomeBtn" title="Metrónomo">♩</button>
+  <div class="pattern-control"><button id="prevPattern" title="Pattern anterior" aria-label="Pattern anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button><select id="patternSelect"></select><button id="nextPattern" title="Pattern siguiente" aria-label="Pattern siguiente"><i class="ph ph-caret-right" aria-hidden="true"></i></button><button id="addPattern" title="Crear pattern vacío" aria-label="Crear pattern vacío"><i class="ph ph-plus" aria-hidden="true"></i></button></div>
+  <button id="metronomeBtn" title="Metrónomo" aria-label="Metrónomo"><i class="ph ph-metronome" aria-hidden="true"></i></button>
   <div class="clock" id="clock">001:01:01</div>
   <div class="spacer"></div>
   <span class="hint">Audio + MIDI virtual · todo corre en tu navegador</span>
@@ -35,12 +35,12 @@
   <aside class="browser">
     <h3>Browser</h3>
     <div class="browser-group">Generadores</div>
-    <button class="browser-item" id="addSynth">＋ Mini Synth</button>
+    <button class="browser-item" id="addSynth"><i class="ph ph-plus" aria-hidden="true"></i> Mini Synth</button>
     <div class="browser-group">Sonidos integrados</div>
-    <button class="browser-item addBuiltin" data-type="kick">＋ Kick</button>
-    <button class="browser-item addBuiltin" data-type="snare">＋ Snare</button>
-    <button class="browser-item addBuiltin" data-type="hat">＋ Hi-hat</button>
-    <label class="button upload">＋ Cargar audio<input id="fileInput" type="file" accept="audio/*" multiple></label>
+    <button class="browser-item addBuiltin" data-type="kick"><i class="ph ph-plus" aria-hidden="true"></i> Kick</button>
+    <button class="browser-item addBuiltin" data-type="snare"><i class="ph ph-plus" aria-hidden="true"></i> Snare</button>
+    <button class="browser-item addBuiltin" data-type="hat"><i class="ph ph-plus" aria-hidden="true"></i> Hi-hat</button>
+    <label class="button upload"><i class="ph ph-plus" aria-hidden="true"></i> Cargar audio<input id="fileInput" type="file" accept="audio/*" multiple></label>
     <p class="hint">Carga WAV, MP3 u otro audio compatible. Cada archivo se convierte en un canal del Channel Rack y del Mixer.</p>
     <hr style="border-color:#303640;border-width:1px 0 0">
     <p class="hint"><b>Flujo:</b><br>Channel Rack/Piano Roll → Playlist → Mixer → Master.</p>
@@ -56,7 +56,7 @@
 
     <section id="rackView" class="view active">
       <div class="panel-head"><h3 class="section-title">Channel Rack</h3><span class="legend">16 pasos · cada 4 pasos = 1 beat</span></div>
-      <div class="rack"><div class="rack-head"><span>CANAL / INSTRUMENTO</span><span>M / S</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span></div><div id="rackRows"></div><div class="add-row"><button id="quickAdd">＋ Añadir sonido ▾</button><div class="add-menu" id="addMenu" hidden><button id="menuAddFile">▱ Cargar archivo de audio</button><button id="menuAddSynth">⌁ Añadir Mini Synth</button></div></div></div>
+      <div class="rack"><div class="rack-head"><span>CANAL / INSTRUMENTO</span><span>M / S</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span></div><div id="rackRows"></div><div class="add-row"><button id="quickAdd"><i class="ph ph-plus" aria-hidden="true"></i> Añadir sonido <i class="ph ph-caret-down" aria-hidden="true"></i></button><div class="add-menu" id="addMenu" hidden><button id="menuAddFile"><i class="ph ph-upload-simple" aria-hidden="true"></i> Cargar archivo de audio</button><button id="menuAddSynth"><i class="ph ph-wave-sine" aria-hidden="true"></i> Añadir Mini Synth</button></div></div></div>
     </section>
 
     <section id="pianoView" class="view">

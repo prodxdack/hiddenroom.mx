@@ -50,7 +50,7 @@ function card(post, featured = false) {
         </div>
         <h3><a href="${href}">${escapeHTML(post.title)}</a></h3>
         <p>${escapeHTML(post.excerpt || "")}</p>
-        <a class="media-card__read hr-btn hr-btn-ghost hr-btn-sm" href="${href}">Leer artículo →</a>
+        <a class="media-card__read hr-btn hr-btn-ghost hr-btn-sm" href="${href}">Leer artículo <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
       </div>
     </article>
   `;

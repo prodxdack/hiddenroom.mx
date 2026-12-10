@@ -16,6 +16,7 @@
   <meta name="twitter:image" content="https://hiddenroom.mx/assets/img/social_preview.webp">
   <link rel="icon" type="image/webp" href="/assets/img/orange_logo.webp">
   <link rel="stylesheet" href="../../styles-20260809.css?v=20261020-production-mysauth-logo-v1" />
+  <link rel="stylesheet" href="/assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -31,7 +32,7 @@
       </div>
       <div id="howTo" class="how hidden">
         <p><strong>PC:</strong> WASD/flechas para moverte, mantén Espacio para cargar tiro, Shift para sprint.</p>
-        <p><strong>Móvil:</strong> juega en horizontal. Joystick, mantén ⚽ para cargar tiro y ⚡ para sprint.</p>
+        <p><strong>Móvil:</strong> juega en horizontal. Joystick, mantén el botón de tiro para cargar el disparo y el botón de sprint para acelerar.</p>
         <p><strong>Alitas:</strong> suman puntos y combo. Las doradas dan 3 alitas, puntos extra y velocidad temporal.</p>
         <p><strong>Salsas:</strong> activan x2 por unos segundos para subir más rápido tu puntaje.</p>
         <p><strong>Hidden coins:</strong> dan 100 puntos e invencibilidad temporal.</p>
@@ -56,8 +57,8 @@
 
       <div class="touch-controls" aria-hidden="true">
         <div class="touch-buttons">
-          <button id="sprintTouch" class="round-btn">⚡</button>
-          <button id="shootTouch" class="round-btn shoot">⚽</button>
+          <button id="sprintTouch" class="round-btn" aria-label="Sprint"><i class="ph ph-lightning" aria-hidden="true"></i></button>
+          <button id="shootTouch" class="round-btn shoot" aria-label="Tiro"><i class="ph ph-soccer-ball" aria-hidden="true"></i></button>
         </div>
       </div>
     </section>

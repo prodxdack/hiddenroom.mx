@@ -51,7 +51,7 @@ export async function mount({ root = document } = {}) {
           ${event.notes ? `<p>${escapeHTML(event.notes)}</p>` : ""}
           <a class="primary-button hr-btn" href="./buy.html?event=${encodeURIComponent(event.event_key || "")}">Comprar tickets</a>
         </div>
-        <span class="ticket-home-card__arrow" aria-hidden="true">→</span>
+        <span class="ticket-home-card__arrow" aria-hidden="true"><i class="ph ph-arrow-right"></i></span>
       </article>
     `).join("");
   };

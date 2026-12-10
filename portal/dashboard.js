@@ -2638,7 +2638,7 @@ function renderPortalNavigation() {
       + '<button class="hr-portal-backdrop" type="button" aria-label="Cerrar menú" hidden></button>'
       + '<aside class="hr-portal-drawer" id="hr-portal-more" aria-label="Menú del portal" aria-hidden="true" hidden>'
       + '<header><div><small>Navegación</small><strong data-portal-sheet-title>Todas las secciones</strong></div>'
-      + '<button type="button" data-portal-sheet-close aria-label="Cerrar menú">×</button></header>'
+      + '<button type="button" data-portal-sheet-close aria-label="Cerrar menú"><i class="ph ph-x" aria-hidden="true"></i></button></header>'
       + '<div class="hr-portal-drawer__content">' + renderPortalMoreSheet() + '</div>'
       + '</aside>');
     return;
@@ -2657,7 +2657,7 @@ function renderPortalNavigation() {
     + '<button class="hr-portal-backdrop" type="button" aria-label="Cerrar menú" hidden></button>'
     + '<aside class="hr-portal-drawer" id="hr-portal-more" aria-label="Menú del portal" aria-hidden="true" hidden>'
     + '<header><div><small>Navegación</small><strong data-portal-sheet-title>Todas las secciones</strong></div>'
-    + '<button type="button" data-portal-sheet-close aria-label="Cerrar menú">×</button></header>'
+    + '<button type="button" data-portal-sheet-close aria-label="Cerrar menú"><i class="ph ph-x" aria-hidden="true"></i></button></header>'
     + '<div class="hr-portal-drawer__content">' + renderPortalMoreSheet() + '</div>'
     + '</aside>');
 }

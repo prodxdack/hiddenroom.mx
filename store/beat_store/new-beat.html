@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Space+Grotesk:wght@400;500;600;700&family=Unbounded:wght@400;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../styles.css?v=20261020-production-mysauth-logo-v1">
+  <link rel="stylesheet" href="/assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
   <link rel="stylesheet" href="producer-ready.css?v=20261029-beat-store-invite-v2">
   <link rel="stylesheet" href="producer-invite.css?v=20261030-legal-consent-v2">
   <link rel="stylesheet" href="../../assets/css/legal.css?v=20261031-global-legal-gate-v7">
@@ -25,7 +26,7 @@
         <h1 id="form-title" class="hr-title-xl">Nuevo Beat</h1>
         <p class="new-beat-hero__subtitle">Guarda primero un borrador. Publicar siempre requiere revisión.</p>
       </div>
-      <a class="secondary-button new-beat-hero__link" href="my-beats.html">Mis Beats <span aria-hidden="true">&gt;</span></a>
+      <a class="secondary-button new-beat-hero__link" href="my-beats.html">Mis Beats <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
     </header>
 
     <section class="producer-ready-panel new-beat-panel">
@@ -66,7 +67,7 @@
                 <span class="new-beat-upload-card__drop"><strong>Haz clic para subir</strong><small>o arrastra un archivo aquí</small><input name="audio" type="file" accept=".wav,audio/wav,audio/x-wav,audio/wave"><button type="button" class="secondary-button hr-btn" data-cloud-source="audio">Seleccionar desde Cloud</button><small id="audio-state">Sin master nuevo seleccionado.</small></span>
               </label>
               <label class="new-beat-upload-card new-beat-upload-card--disabled" aria-disabled="true">
-                <span class="new-beat-upload-card__icon" aria-hidden="true">⌁</span>
+                <i class="new-beat-upload-card__icon ph ph-waveform" aria-hidden="true"></i>
                 <span class="new-beat-upload-card__heading"><strong>Stems <small>PRÓXIMAMENTE</small></strong><small>Función bloqueada temporalmente</small></span>
                 <span class="new-beat-upload-card__drop"><strong>Próximamente</strong><small>La carga de stems estará disponible más adelante.</small><input name="stems" type="file" accept=".zip,application/zip" disabled aria-disabled="true"><small>Mientras tanto, esta licencia se mostrará bloqueada en la compra.</small></span>
               </label>
@@ -99,7 +100,7 @@
             </div>
             <div class="producer-ready-actions new-beat-actions">
               <button class="secondary-button" type="submit">Guardar borrador</button>
-              <button id="submit-review" class="primary-button" type="button" disabled>Enviar a revisión <span aria-hidden="true">&gt;</span></button>
+              <button id="submit-review" class="primary-button" type="button" disabled>Enviar a revisión <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
             </div>
           </div>
         </section>

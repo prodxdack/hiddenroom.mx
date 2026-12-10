@@ -828,7 +828,7 @@ function renderGenreRows(items) {
     .map(([, group]) => (
       '<section class="beat-genre-row" aria-label="' + escapeHtml(group.label) + '">' +
         '<header class="beat-genre-row__heading"><h2>' + escapeHtml(group.label) + '</h2>' +
-          (group.filterValue ? '<button class="beat-genre-row__view-all" type="button" data-genre-filter="' + escapeHtml(group.filterValue) + '">Ver todos →</button>' : '') +
+          (group.filterValue ? '<button class="beat-genre-row__view-all" type="button" data-genre-filter="' + escapeHtml(group.filterValue) + '">Ver todos <i class="ph ph-arrow-right" aria-hidden="true"></i></button>' : '') +
         '</header>' +
         '<div class="beat-genre-row__track">' + group.items.map(beatCardMarkup).join("") + '</div>' +
       '</section>'
