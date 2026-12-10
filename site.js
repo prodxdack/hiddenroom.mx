@@ -914,8 +914,7 @@ function renderSubNav(module) {
   if (module === "tickets") {
     return [
       item("/tickets/", "Comprar", path.endsWith("/tickets/") || path.endsWith("/tickets/index.html")),
-      item("/tickets/validate.html", "Validar", path.endsWith("/validate.html")),
-      item("/tickets/generate.html", "Admin", path.endsWith("/generate.html") || path.endsWith("/view.html"), " data-admin-nav-link hidden"),
+      item("/tickets/admin.html", "Admin", path.endsWith("/admin.html") || path.endsWith("/generate.html") || path.endsWith("/view.html") || path.endsWith("/validate.html"), " data-admin-nav-link hidden"),
     ].join("");
   }
 

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Administración de Tickets de Hidden Room">
+  <title>Admin de Tickets | Hidden Room</title>
+  <link rel="icon" type="image/webp" href="/assets/img/orange_logo.webp">
+  <link rel="stylesheet" href="../styles-20260809.css?v=20261019-footer-mysauth-logo-v2">
+</head>
+<body class="tickets-page hr-page" data-hr-chrome data-hr-context="tickets">
+  <div id="hr-global-nav"></div>
+  <main class="tickets-shell hr-section hr-container hr-stack hr-stack-xl">
+    <section class="tickets-hero hr-hero hr-stack">
+      <p class="tickets-kicker hr-kicker">Tickets · Administración</p>
+      <h1 class="hr-title-xl">Admin</h1>
+      <p>Genera, consulta e imprime tickets, o valida accesos en puerta.</p>
+    </section>
+
+    <div id="ticket-admin-message" class="ticket-alert hr-card" role="status" aria-live="polite">Verificando permisos…</div>
+
+    <section id="ticket-admin-actions" class="ticket-home-grid hr-card-grid" hidden>
+      <a class="ticket-home-card ticket-home-card--generate hr-card hr-hover-lift" href="./generate.html">
+        <span class="ticket-home-card__number">01</span>
+        <div>
+          <p class="tickets-kicker hr-kicker">Administración</p>
+          <h2>Generar tickets</h2>
+          <p>Crea lotes con folios consecutivos, códigos QR y plantillas listas para imprimir.</p>
+        </div>
+        <span class="ticket-home-card__arrow" aria-hidden="true">→</span>
+      </a>
+
+      <a class="ticket-home-card ticket-home-card--view hr-card hr-hover-lift" href="./view.html">
+        <span class="ticket-home-card__number">02</span>
+        <div>
+          <p class="tickets-kicker hr-kicker">Consulta e impresión</p>
+          <h2>Ver tickets</h2>
+          <p>Selecciona eventos, consulta sus tickets e imprime el lote completo o accesos individuales.</p>
+        </div>
+        <span class="ticket-home-card__arrow" aria-hidden="true">→</span>
+      </a>
+
+      <a class="ticket-home-card ticket-home-card--validate hr-card hr-hover-lift" href="./validate.html">
+        <span class="ticket-home-card__number">03</span>
+        <div>
+          <p class="tickets-kicker hr-kicker">Acceso de puerta</p>
+          <h2>Validar tickets</h2>
+          <p>Consulta un folio, confirma su estado y márcalo como usado al permitir el acceso.</p>
+        </div>
+        <span class="ticket-home-card__arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+  </main>
+  <script src="../site.js?v=20261209-tickets-admin-layout-v1"></script>
+  <script type="module" src="./admin.js?v=20261209-tickets-admin-layout-v1"></script>
+</body>
+</html>
+

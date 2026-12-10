@@ -3,9 +3,7 @@ export async function mount({ root = document } = {}) {
   let mounted = true;
   const signal = lifecycle.signal;
   const query = (selector) => root.querySelector(selector);
-  const sessionUser = query("#session-user");
   const pageMessage = query("#page-message");
-  const actions = query("#ticket-home-actions");
   const publicEventsStatus = query("#public-events-status");
   const publicEventsGrid = query("#public-events-grid");
   const teardown = () => { mounted = false; lifecycle.abort(); };
@@ -67,19 +65,6 @@ export async function mount({ root = document } = {}) {
       console.error("[Tickets] No fue posible cargar los eventos públicos:", error);
       if (publicEventsStatus) publicEventsStatus.textContent = "No se pudo cargar la agenda en este momento.";
     }
-    const { data: { user }, error } = await supabase.auth.getUser();
-    if (!mounted || signal.aborted) return teardown;
-    if (error || !user) {
-      return teardown;
-    }
-
-    if (sessionUser) sessionUser.textContent = user.email || user.id;
-    const { error: profileError } = await supabase.from("users").select("roles").eq("id", user.id).maybeSingle();
-    if (profileError) {
-      console.error("[Tickets] No fue posible consultar el perfil:", profileError);
-      setMessage("No fue posible verificar todos los accesos de tu cuenta.", "error");
-    }
-    if (mounted && !signal.aborted && actions) actions.hidden = false;
   } catch (error) {
     setMessage(error?.message || "No se pudo cargar la boletera.", "error");
   }
