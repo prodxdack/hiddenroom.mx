@@ -116,7 +116,7 @@ async function loadEvents() {
 
   const { data, error } = await supabase
     .from("events")
-    .select("event_key,name,event_date,status")
+    .select("event_key,name,public_name,event_date,status")
     .order("event_date", { ascending: false });
 
   if (error) {
@@ -143,7 +143,7 @@ async function loadEvents() {
 
 function eventLabel(event) {
   const date = event.event_date ? formatDate(event.event_date, false) : "Sin fecha";
-  const name = event.name ? ` · ${event.name}` : "";
+  const name = event.public_name || event.name ? ` · ${event.public_name || event.name}` : "";
   return `${event.event_key}${name} · ${date}`;
 }
 

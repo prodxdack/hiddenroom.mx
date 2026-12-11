@@ -46,7 +46,8 @@ async function loadInventory() {
   if (!response.ok) throw new Error(payload.error || "No se pudo cargar la disponibilidad.");
   eventData = payload.event;
   inventory = payload.inventory || [];
-  els.meta.textContent = `${eventData.name} · ${eventDate(eventData.event_date)} · ${eventTime(eventData.event_time)} · ${eventData.venue || "Sede por confirmar"}${eventData.city ? ` · ${eventData.city}` : ""}`;
+  const publicName = eventData.public_name || eventData.name || eventKey;
+  els.meta.textContent = `${publicName} · ${eventDate(eventData.event_date)} · ${eventTime(eventData.event_time)} · ${eventData.venue || "Sede por confirmar"}${eventData.city ? ` · ${eventData.city}` : ""}`;
   if (!inventory.length) { els.type.innerHTML = '<option value="">Agotado</option>'; els.form.hidden = true; els.panel.hidden = true; setStatus("Este evento no tiene tickets disponibles en este momento."); return; }
   els.type.innerHTML = inventory.map((item) => `<option value="${esc(`${item.ticket_type}::${Number(item.price).toFixed(2)}`)}">${esc(item.ticket_type)} · ${money(item.price)} (${item.available} disponibles)</option>`).join("");
   updateSummary();

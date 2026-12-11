@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   const admin = createClient(supabaseUrl, serviceRoleKey);
   const { data: event, error: eventError } = await admin
     .from("events")
-    .select("event_key,name,event_date,event_time,organizers,venue,city,status,visibility,flyer_url")
+    .select("event_key,name,public_name,event_date,event_time,organizers,venue,city,status,visibility,flyer_url")
     .eq("event_key", eventKey)
     .eq("visibility", "public")
     .neq("status", "cancelled")

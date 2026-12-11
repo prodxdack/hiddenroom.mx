@@ -11,7 +11,7 @@ import { createCloudSourcePicker } from '../assets/js/cloud-source-picker.js?v=2
 
   const STATUS_OPTIONS = ['draft', 'active', 'closed', 'cancelled'];
   const VISIBILITY_OPTIONS = ['private', 'public'];
-  const EDITABLE_FIELDS = ['event_key', 'name', 'event_date', 'event_time', 'venue', 'city', 'organizers', 'status', 'visibility', 'notes'];
+  const EDITABLE_FIELDS = ['event_key', 'name', 'public_name', 'event_date', 'event_time', 'venue', 'city', 'organizers', 'status', 'visibility', 'notes'];
   const CLOUD_ORIGIN = 'https://cloud.hiddenroom.mx';
   const FLYER_MAX_BYTES = 10 * 1024 * 1024;
   const FLYER_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
@@ -209,7 +209,7 @@ import { createCloudSourcePicker } from '../assets/js/cloud-source-picker.js?v=2
 
   const renderRows = (items) => {
     if (!items.length) {
-      return '<tr class="db-table__empty-row hr-table-empty"><td colspan="12" class="db-empty hr-table-empty">Sin eventos disponibles.</td></tr>';
+      return '<tr class="db-table__empty-row hr-table-empty"><td colspan="13" class="db-empty hr-table-empty">Sin eventos disponibles.</td></tr>';
     }
 
     return items.map((row, index) => {
@@ -359,6 +359,7 @@ import { createCloudSourcePicker } from '../assets/js/cloud-source-picker.js?v=2
   const normalizePayload = (payload) => ({
     event_key: displayValue(payload.event_key),
     name: displayValue(payload.name),
+    public_name: displayValue(payload.public_name) || null,
     event_date: displayValue(payload.event_date) || null,
     event_time: displayValue(payload.event_time) || null,
     venue: displayValue(payload.venue) || null,
@@ -455,7 +456,7 @@ import { createCloudSourcePicker } from '../assets/js/cloud-source-picker.js?v=2
   const loadEvents = async () => {
     const result = await supabaseClient
       .from('events')
-      .select('id,event_key,name,event_date,event_time,venue,city,organizers,status,visibility,notes,flyer_url,flyer_cloud_path,flyer_name,flyer_mime_type,flyer_size,flyer_sha256,flyer_uploaded_at')
+      .select('id,event_key,name,public_name,event_date,event_time,venue,city,organizers,status,visibility,notes,flyer_url,flyer_cloud_path,flyer_name,flyer_mime_type,flyer_size,flyer_sha256,flyer_uploaded_at')
       .order('event_date', { ascending: false, nullsFirst: false });
     if (result.error) throw result.error;
     rows = result.data || [];

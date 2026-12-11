@@ -456,6 +456,7 @@ export type Database = {
           id: string
           modalidad: string | null
           name: string | null
+          public_name: string | null
           notes: string | null
           organizers: string | null
           status: string | null
@@ -476,6 +477,7 @@ export type Database = {
           id?: string
           modalidad?: string | null
           name?: string | null
+          public_name?: string | null
           notes?: string | null
           organizers?: string | null
           status?: string | null
@@ -496,6 +498,7 @@ export type Database = {
           id?: string
           modalidad?: string | null
           name?: string | null
+          public_name?: string | null
           notes?: string | null
           organizers?: string | null
           status?: string | null

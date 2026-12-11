@@ -26,11 +26,12 @@
     }
     status.textContent = '';
     grid.innerHTML = events.map((event) => {
-      const flyer = event.flyer_url ? '<div class="event-archive-card__media"><img src="' + esc(event.flyer_url) + '" alt="Flyer de ' + esc(event.name || event.event_key || 'evento Hidden Room') + '" loading="lazy" decoding="async"></div>' : '';
+      const publicName = event.public_name || event.name || event.event_key || 'Evento Hidden Room';
+      const flyer = event.flyer_url ? '<div class="event-archive-card__media"><img src="' + esc(event.flyer_url) + '" alt="Flyer de ' + esc(publicName) + '" loading="lazy" decoding="async"></div>' : '';
       return '<article class="event-archive-card hr-card hr-panel hr-stack">'
         + flyer
         + '<div class="hr-cluster"><p class="event-archive-card__date">' + esc(date(event.event_date)) + '</p></div>'
-        + '<h3 class="hr-title">' + esc(event.name || event.event_key || 'Evento Hidden Room') + '</h3>'
+        + '<h3 class="hr-title">' + esc(publicName) + '</h3>'
         + '<p class="hr-subtitle">' + esc([event.venue, event.city].filter(Boolean).join(' · ') || 'Sede por confirmar') + '</p>'
         + '<dl class="event-archive-card__details"><div><dt>Hora</dt><dd>' + esc(time(event.event_time)) + '</dd></div><div><dt>Organiza</dt><dd>' + esc(event.organizers || 'Organizador no registrado') + '</dd></div></dl>'
         + (event.notes ? '<p>' + esc(event.notes) + '</p>' : '')
@@ -41,7 +42,7 @@
   (async () => {
     try {
       const supabase = await client();
-      const result = await supabase.from('events').select('id,event_key,name,event_date,event_time,organizers,venue,city,status,notes,flyer_url').eq('visibility', 'public').neq('status', 'cancelled').order('event_date', { ascending: true, nullsFirst: false });
+      const result = await supabase.from('events').select('id,event_key,name,public_name,event_date,event_time,organizers,venue,city,status,notes,flyer_url').eq('visibility', 'public').neq('status', 'cancelled').order('event_date', { ascending: true, nullsFirst: false });
       if (result.error) throw result.error;
       render(result.data || []);
     } catch (error) {

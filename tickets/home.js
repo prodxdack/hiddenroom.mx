@@ -67,8 +67,9 @@ export async function mount({ root = document } = {}) {
   const renderEventCard = (event, inventorySummary) => {
     const hasInventory = inventorySummary.available > 0;
     const location = [event.venue, event.city].filter(Boolean).join(" · ");
+    const publicName = event.public_name || event.name || event.event_key || "Evento Hidden Room";
     const media = event.flyer_url
-      ? `<img src="${escapeHTML(event.flyer_url)}" alt="Flyer de ${escapeHTML(event.name || event.event_key || "evento Hidden Room")}" loading="lazy" decoding="async">`
+      ? `<img src="${escapeHTML(event.flyer_url)}" alt="Flyer de ${escapeHTML(publicName)}" loading="lazy" decoding="async">`
       : `<div class="ticket-event-card__media-placeholder" aria-label="Flyer no registrado"><i class="ph ph-image-square" aria-hidden="true"></i><span>Flyer no registrado</span></div>`;
     const purchase = hasInventory
       ? `<a class="primary-button hr-btn ticket-event-card__buy" href="./buy.html?event=${encodeURIComponent(event.event_key || "")}"><span>Comprar tickets</span><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>`
@@ -81,7 +82,7 @@ export async function mount({ root = document } = {}) {
             <span class="ticket-event-card__status ${hasInventory ? "is-available" : ""}">${escapeHTML(inventorySummary.state)}</span>
             <span class="ticket-event-card__date">${escapeHTML(formatDate(event.event_date))}</span>
           </div>
-          <h3>${escapeHTML(event.name || event.event_key || "Evento Hidden Room")}</h3>
+          <h3>${escapeHTML(publicName)}</h3>
           <dl class="ticket-event-card__details">
             <div><dt>Fecha</dt><dd>${escapeHTML(formatWeekday(event.event_date))}</dd></div>
             <div><dt>Hora</dt><dd>${escapeHTML(formatTime(event.event_time))}</dd></div>
@@ -103,7 +104,7 @@ export async function mount({ root = document } = {}) {
     if (!publicEventsGrid || !publicEventsStatus) return;
     const { data, error } = await supabase
       .from("events")
-      .select("event_key,name,event_date,event_time,organizers,venue,city,status,notes,flyer_url")
+      .select("event_key,name,public_name,event_date,event_time,organizers,venue,city,status,notes,flyer_url")
       .eq("visibility", "public")
       .neq("status", "cancelled")
       .order("event_date", { ascending: true, nullsFirst: false });
