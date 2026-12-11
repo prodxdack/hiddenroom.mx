@@ -1,0 +1,109 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { MercadoPagoConfig, Order } from "npm:mercadopago";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const MERCADO_PAGO_API_BASE = "https://api.mercadopago.com";
+
+function json(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+}
+function cleanText(value: unknown, maxLength: number) { return String(value ?? "").trim().slice(0, maxLength); }
+function validEmail(value: string) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
+function buyerNameParts(name: string) { const parts = name.split(/\s+/).filter(Boolean); return { first_name: parts.shift() || name, last_name: parts.join(" ") || undefined }; }
+function paymentStatus(value: unknown) {
+  const status = cleanText(value, 40).toLowerCase();
+  return ({ processed: "paid", processing: "pending", created: "pending", action_required: "pending", canceled: "cancelled", cancelled: "cancelled" } as Record<string, string>)[status] ?? (status || "pending");
+}
+function paymentIdFrom(result: Record<string, any>) { return String(result.transactions?.payments?.[0]?.id ?? result.transactions?.payments?.[0]?.payment_id ?? ""); }
+function providerErrorDetails(error: unknown) {
+  const source = (error && typeof error === "object") ? error as Record<string, any> : {};
+  const cause = Array.isArray(source.cause) ? source.cause[0] : source.cause;
+  return { status: Number(source.status ?? cause?.status) || 502, code: cleanText(source.code ?? cause?.code ?? cause?.error, 80), message: cleanText(source.message ?? cause?.message ?? cause?.description, 220) };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!supabaseUrl || !serviceRoleKey) return json({ error: "Mercado Pago no esta configurado." }, 500);
+  const admin = createClient(supabaseUrl, serviceRoleKey);
+  const { data: runtimeConfig } = await admin.rpc("mp_runtime_config");
+  const accessToken = runtimeConfig?.access_token || Deno.env.get("MP_ACCESS_TOKEN");
+  if (!accessToken) return json({ error: "Mercado Pago no esta configurado." }, 500);
+
+  let body: Record<string, any>;
+  try { body = await req.json(); } catch { return json({ error: "JSON invalido." }, 400); }
+  const eventKey = cleanText(body.event_key, 80).toUpperCase();
+  const ticketType = cleanText(body.ticket_type, 40);
+  const quantity = Number(body.quantity);
+  const customer = (body.customer ?? {}) as Record<string, unknown>;
+  const card = (body.card ?? {}) as Record<string, any>;
+  const name = cleanText(customer.name, 120);
+  const email = cleanText(customer.email || card.payer?.email, 254).toLowerCase();
+  const phone = cleanText(customer.phone, 30);
+  if (!eventKey || !ticketType || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) return json({ error: "Evento, tipo y cantidad invalidos." }, 400);
+  if (!name || !email || !phone || !validEmail(email)) return json({ error: "Nombre, correo, telefono y un correo valido son obligatorios." }, 400);
+
+  const token = cleanText(card.token, 200);
+  const paymentMethodId = cleanText(card.payment_method_id, 80);
+  const paymentType = cleanText(card.payment_type_id || "credit_card", 40);
+  const installments = Number(card.installments);
+  const identification = (card.payer?.identification ?? {}) as Record<string, any>;
+  if (!token || !paymentMethodId || !Number.isInteger(installments) || installments < 1) return json({ error: "Los datos de tarjeta estan incompletos." }, 400);
+
+  const { data: event, error: eventError } = await admin.from("events").select("event_key,name,event_date,visibility,status").eq("event_key", eventKey).eq("visibility", "public").neq("status", "cancelled").maybeSingle();
+  if (eventError || !event) return json({ error: "El evento no esta disponible." }, 404);
+  const { data: available, error: inventoryError } = await admin.from("event_tickets").select("price").eq("event_key", eventKey).eq("ticket_type", ticketType).eq("status", "valid").is("store_order_id", null);
+  if (inventoryError) return json({ error: "No se pudo validar el inventario." }, 500);
+  const priced = (available ?? []).filter((row: any) => Number.isFinite(Number(row.price)));
+  if (priced.length < quantity) return json({ error: "Ya no hay suficientes tickets disponibles." }, 409);
+  const unitPrice = Number(priced[0].price);
+  if (unitPrice <= 0) return json({ error: "Este lote no esta habilitado para venta en linea." }, 409);
+  if (priced.some((row: any) => Number(row.price) !== unitPrice)) return json({ error: "El precio de este lote necesita revisión de Admin." }, 409);
+  const total = Math.round(unitPrice * quantity * 100) / 100;
+  const reference = `hr_ticket_${crypto.randomUUID()}`;
+
+  const authorization = req.headers.get("Authorization") ?? "";
+  const bearerToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  let userId: string | null = null;
+  if (bearerToken && bearerToken !== anonKey) {
+    const { data: authData } = await admin.auth.getUser(bearerToken);
+    userId = authData.user?.id ?? null;
+  }
+  const { data: storeOrder, error: orderError } = await admin.from("store_orders").insert({ user_id: userId, customer_name: name, customer_email: email, customer_phone: phone, status: "pending", subtotal: total, total, currency: "MXN", provider: "mercadopago", external_reference: reference, ticket_event_key: eventKey, ticket_type: ticketType }).select("id").single();
+  if (orderError || !storeOrder) return json({ error: "No se pudo crear la orden." }, 500);
+
+  const { error: reserveError } = await admin.rpc("reserve_event_tickets", { p_event_key: eventKey, p_ticket_type: ticketType, p_unit_price: unitPrice, p_quantity: quantity, p_store_order_id: storeOrder.id });
+  if (reserveError) { await admin.from("store_orders").delete().eq("id", storeOrder.id); return json({ error: reserveError.message || "No hay suficientes tickets disponibles." }, 409); }
+  const { error: genericError } = await admin.from("orders").insert({ user_id: userId, store_order_id: storeOrder.id, status: "pending", reference, provider: "mercadopago", amount: total, currency: "MXN", metadata: { kind: "event_ticket", event_key: eventKey, ticket_type: ticketType, quantity } });
+  if (genericError) { await admin.from("store_orders").update({ status: "cancelled" }).eq("id", storeOrder.id); return json({ error: "No se pudo registrar la orden." }, 500); }
+
+  const client = new MercadoPagoConfig({ accessToken, options: { timeout: 7000 } });
+  const order = new Order(client);
+  const mpBody = { type: "online", processing_mode: "automatic", total_amount: total.toFixed(2), external_reference: reference, payer: { email, ...buyerNameParts(name), ...(identification.type && identification.number ? { identification: { type: cleanText(identification.type, 30), number: cleanText(identification.number, 40) } } : {}) }, transactions: { payments: [{ amount: total.toFixed(2), payment_method: { id: paymentMethodId, type: paymentType, token, installments, statement_descriptor: "Hidden Room" } }] } };
+  try {
+    const mpResult = await order.create({ body: mpBody, requestOptions: { idempotencyKey: reference } }) as Record<string, any>;
+    const providerOrderId = String(mpResult.id ?? "");
+    const providerPaymentId = paymentIdFrom(mpResult);
+    const status = paymentStatus(mpResult.status ?? mpResult.transactions?.payments?.[0]?.status);
+    await admin.from("store_orders").update({ provider_order_id: providerOrderId || null, provider_payment_id: providerPaymentId || null }).eq("id", storeOrder.id);
+    const { error: ledgerError } = await admin.rpc("process_store_payment_event", { p_order_id: storeOrder.id, p_provider: "mercadopago", p_provider_event_id: `order:${providerOrderId || reference}:${status}`, p_idempotency_key: reference, p_provider_order_id: providerOrderId || null, p_provider_payment_id: providerPaymentId || providerOrderId || reference, p_event_type: status, p_provider_event_at: null, p_amount: total, p_currency: "MXN", p_payload: { source: "create-ticket-order", reference, status, amount: total, currency: "MXN" } });
+    if (ledgerError) return json({ error: "El pago fue procesado, pero la orden no pudo actualizarse." }, 500);
+    const { data: issued } = status === "paid" ? await admin.from("event_tickets").select("event_key,folio,qr_payload,ticket_type,price").eq("store_order_id", storeOrder.id).order("folio") : { data: [] };
+    return json({ order_id: storeOrder.id, reference, status, provider_order_id: providerOrderId, tickets: issued ?? [] });
+  } catch (error) {
+    await admin.from("store_orders").update({ status: "cancelled" }).eq("id", storeOrder.id);
+    const details = providerErrorDetails(error);
+    console.error("Mercado Pago ticket order error", details.code, details.message);
+    return json({ error: details.code ? `Mercado Pago rechazo la solicitud: ${details.code}` : "Mercado Pago rechazo la solicitud de pago." }, details.status);
+  }
+});
+
+

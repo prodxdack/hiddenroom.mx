@@ -1,0 +1,65 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+};
+
+function json(body: Record<string, unknown>, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+function cleanText(value: unknown, maxLength: number) {
+  return String(value ?? "").trim().slice(0, maxLength);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceRoleKey) return json({ error: "Inventario no configurado." }, 500);
+
+  const eventKey = cleanText(new URL(req.url).searchParams.get("event_key"), 80).toUpperCase();
+  if (!eventKey) return json({ error: "Falta el evento." }, 400);
+
+  const admin = createClient(supabaseUrl, serviceRoleKey);
+  const { data: event, error: eventError } = await admin
+    .from("events")
+    .select("event_key,name,event_date,event_time,organizers,venue,city,status,visibility,flyer_url")
+    .eq("event_key", eventKey)
+    .eq("visibility", "public")
+    .neq("status", "cancelled")
+    .maybeSingle();
+  if (eventError) return json({ error: "No se pudo cargar el evento." }, 500);
+  if (!event) return json({ error: "Evento no disponible." }, 404);
+
+  const { data: tickets, error: ticketsError } = await admin
+    .from("event_tickets")
+    .select("ticket_type,price,reserved_until")
+    .eq("event_key", eventKey)
+    .eq("status", "valid")
+    .is("store_order_id", null);
+  if (ticketsError) return json({ error: "No se pudo cargar la disponibilidad." }, 500);
+
+  const now = Date.now();
+  const groups = new Map<string, { ticket_type: string; price: number; available: number }>();
+  for (const ticket of tickets ?? []) {
+    if (ticket.reserved_until && new Date(ticket.reserved_until).getTime() > now) continue;
+    const price = Number(ticket.price);
+    if (!Number.isFinite(price) || price <= 0) continue;
+    const key = `${ticket.ticket_type}::${price.toFixed(2)}`;
+    const current = groups.get(key) ?? { ticket_type: ticket.ticket_type, price, available: 0 };
+    current.available += 1;
+    groups.set(key, current);
+  }
+
+  return json({ event, inventory: [...groups.values()].sort((a, b) => a.price - b.price || a.ticket_type.localeCompare(b.ticket_type)) });
+});
+
+

@@ -6,16 +6,18 @@
   <meta name="description" content="Compra tickets para eventos Hidden Room.">
   <title>Comprar tickets | Hidden Room</title>
   <link rel="icon" type="image/webp" href="../assets/img/orange_logo.webp">
+  <link rel="stylesheet" href="../assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
   <link rel="stylesheet" href="../styles-20260809.css?v=20261019-footer-mysauth-logo-v2">
-  <link rel="stylesheet" href="tickets.css?v=20261209-ticket-sales-v1">
+  <link rel="stylesheet" href="tickets.css?v=20261210-ticket-purchase-ux-v3">
 </head>
 <body class="tickets-page hr-page" data-hr-chrome data-hr-context="tickets">
   <div id="hr-global-nav"></div>
   <main class="hr-container hr-section hr-stack hr-stack-xl">
-    <header class="hr-stack">
+    <header class="tickets-buy-hero hr-stack">
       <p class="hr-eyebrow">Hidden Room / Tickets</p>
       <h1 class="hr-title-xl">COMPRA TU TICKET</h1>
       <p id="ticket-event-meta" class="hr-subtitle">Cargando disponibilidad…</p>
+      <p class="ticket-buy-hero__note"><i class="ph ph-shield-check" aria-hidden="true"></i> Disponibilidad tomada de los tickets generados en Admin.</p>
     </header>
     <section id="ticket-buy-panel" class="hr-card hr-panel hr-stack">
       <form id="ticket-buy-form" class="hr-stack">
@@ -42,7 +44,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="../site.js?v=20261209-tickets-admin-layout-v1"></script>
   <script src="../store/payment-config.js?v=20260808-mp-test"></script>
-  <script type="module" src="buy.js?v=20261209-ticket-sales-v1"></script>
+  <script type="module" src="buy.js?v=20261211-ticket-purchase-event-fields-v1"></script>
 </body>
 </html>
 

@@ -12,6 +12,15 @@ let paymentForm = null;
 
 const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
 const money = (value) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(value) || 0);
+const eventDate = (value) => {
+  if (!value) return "Fecha por confirmar";
+  const date = new Date(`${value}T12:00:00`);
+  return Number.isNaN(date.getTime()) ? "Fecha por confirmar" : new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
+};
+const eventTime = (value) => {
+  const match = String(value || '').match(/^(\d{2}):(\d{2})/);
+  return match ? `${match[1]}:${match[2]}` : 'Hora por confirmar';
+};
 const setStatus = (message, error = false) => { els.status.textContent = message; els.status.dataset.state = error ? "error" : ""; };
 const selectedInventory = () => inventory.find((item) => `${item.ticket_type}::${Number(item.price).toFixed(2)}` === els.type.value);
 
@@ -37,8 +46,8 @@ async function loadInventory() {
   if (!response.ok) throw new Error(payload.error || "No se pudo cargar la disponibilidad.");
   eventData = payload.event;
   inventory = payload.inventory || [];
-  els.meta.textContent = `${eventData.name} · ${eventData.venue || "Sede por confirmar"}${eventData.city ? ` · ${eventData.city}` : ""}`;
-  if (!inventory.length) { els.type.innerHTML = '<option value="">Agotado</option>'; els.form.hidden = true; setStatus("Este evento no tiene tickets disponibles en este momento."); return; }
+  els.meta.textContent = `${eventData.name} · ${eventDate(eventData.event_date)} · ${eventTime(eventData.event_time)} · ${eventData.venue || "Sede por confirmar"}${eventData.city ? ` · ${eventData.city}` : ""}`;
+  if (!inventory.length) { els.type.innerHTML = '<option value="">Agotado</option>'; els.form.hidden = true; els.panel.hidden = true; setStatus("Este evento no tiene tickets disponibles en este momento."); return; }
   els.type.innerHTML = inventory.map((item) => `<option value="${esc(`${item.ticket_type}::${Number(item.price).toFixed(2)}`)}">${esc(item.ticket_type)} · ${money(item.price)} (${item.available} disponibles)</option>`).join("");
   updateSummary();
 }

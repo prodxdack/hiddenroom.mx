@@ -15,6 +15,30 @@ export type Database = {
   graphql_public: {
     Tables: {
       [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  public: {
+    Tables: {
       sales_activities: {
         Row: {
           activity_type: string
@@ -67,41 +91,109 @@ export type Database = {
         Relationships: []
       }
       sales_leads: {
-        Row: { business_unit: string; created_at: string; display_name: string; first_inbound_at: string | null; first_outbound_at: string | null; first_purchase_at: string | null; first_seen_at: string | null; id: string; instagram: string | null; notes: string | null; source: string | null; updated_at: string; user_id: string | null; whatsapp: string | null }
-        Insert: { business_unit?: string; created_at?: string; display_name: string; first_inbound_at?: string | null; first_outbound_at?: string | null; first_purchase_at?: string | null; first_seen_at?: string | null; id?: string; instagram?: string | null; notes?: string | null; source?: string | null; updated_at?: string; user_id?: string | null; whatsapp?: string | null }
-        Update: { business_unit?: string; created_at?: string; display_name?: string; first_inbound_at?: string | null; first_outbound_at?: string | null; first_purchase_at?: string | null; first_seen_at?: string | null; id?: string; instagram?: string | null; notes?: string | null; source?: string | null; updated_at?: string; user_id?: string | null; whatsapp?: string | null }
+        Row: {
+          business_unit: string
+          created_at: string
+          display_name: string
+          first_inbound_at: string | null
+          first_outbound_at: string | null
+          first_purchase_at: string | null
+          first_seen_at: string | null
+          id: string
+          instagram: string | null
+          notes: string | null
+          source: string | null
+          updated_at: string
+          user_id: string | null
+          whatsapp: string | null
+        }
+        Insert: {
+          business_unit?: string
+          created_at?: string
+          display_name: string
+          first_inbound_at?: string | null
+          first_outbound_at?: string | null
+          first_purchase_at?: string | null
+          first_seen_at?: string | null
+          id?: string
+          instagram?: string | null
+          notes?: string | null
+          source?: string | null
+          updated_at?: string
+          user_id?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          business_unit?: string
+          created_at?: string
+          display_name?: string
+          first_inbound_at?: string | null
+          first_outbound_at?: string | null
+          first_purchase_at?: string | null
+          first_seen_at?: string | null
+          id?: string
+          instagram?: string | null
+          notes?: string | null
+          source?: string | null
+          updated_at?: string
+          user_id?: string | null
+          whatsapp?: string | null
+        }
         Relationships: []
       }
       sales_opportunities: {
-        Row: { business_unit: string; closed_at: string | null; created_at: string; currency: string; estimated_amount: number | null; id: string; kind: string; lead_id: string; lost_reason: string | null; next_followup_at: string | null; notes: string | null; service: string | null; source: string | null; stage: string; updated_at: string }
-        Insert: { business_unit?: string; closed_at?: string | null; created_at?: string; currency?: string; estimated_amount?: number | null; id?: string; kind?: string; lead_id: string; lost_reason?: string | null; next_followup_at?: string | null; notes?: string | null; service?: string | null; source?: string | null; stage?: string; updated_at?: string }
-        Update: { business_unit?: string; closed_at?: string | null; created_at?: string; currency?: string; estimated_amount?: number | null; id?: string; kind?: string; lead_id?: string; lost_reason?: string | null; next_followup_at?: string | null; notes?: string | null; service?: string | null; source?: string | null; stage?: string; updated_at?: string }
+        Row: {
+          business_unit: string
+          closed_at: string | null
+          created_at: string
+          currency: string
+          estimated_amount: number | null
+          id: string
+          kind: string
+          lead_id: string
+          lost_reason: string | null
+          next_followup_at: string | null
+          notes: string | null
+          service: string | null
+          source: string | null
+          stage: string
+          updated_at: string
+        }
+        Insert: {
+          business_unit?: string
+          closed_at?: string | null
+          currency?: string
+          estimated_amount?: number | null
+          id?: string
+          kind?: string
+          lead_id?: string
+          lost_reason?: string | null
+          next_followup_at?: string | null
+          notes?: string | null
+          service?: string | null
+          source?: string | null
+          stage?: string
+          updated_at?: string
+        }
+        Update: {
+          business_unit?: string
+          created_at?: string
+          closed_at?: string | null
+          currency?: string
+          estimated_amount?: number | null
+          id?: string
+          kind?: string
+          lead_id?: string
+          lost_reason?: string | null
+          next_followup_at?: string | null
+          notes?: string | null
+          service?: string | null
+          source?: string | null
+          stage?: string
+          updated_at?: string
+        }
         Relationships: []
       }
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
-  public: {
-    Tables: {
       beat_license_assignments: {
         Row: {
           beat_id: string
@@ -489,33 +581,60 @@ export type Database = {
         Row: {
           city: string | null
           event_date: string | null
+          event_time: string | null
           event_key: string
+          flyer_cloud_path: string | null
+          flyer_mime_type: string | null
+          flyer_name: string | null
+          flyer_sha256: string | null
+          flyer_size: number | null
+          flyer_uploaded_at: string | null
+          flyer_url: string | null
           id: string
           modalidad: string | null
           name: string | null
           notes: string | null
+          organizers: string | null
           status: string | null
           venue: string | null
         }
         Insert: {
           city?: string | null
           event_date?: string | null
+          event_time?: string | null
           event_key: string
+          flyer_cloud_path?: string | null
+          flyer_mime_type?: string | null
+          flyer_name?: string | null
+          flyer_sha256?: string | null
+          flyer_size?: number | null
+          flyer_uploaded_at?: string | null
+          flyer_url?: string | null
           id?: string
           modalidad?: string | null
           name?: string | null
           notes?: string | null
+          organizers?: string | null
           status?: string | null
           venue?: string | null
         }
         Update: {
           city?: string | null
           event_date?: string | null
+          event_time?: string | null
           event_key?: string
+          flyer_cloud_path?: string | null
+          flyer_mime_type?: string | null
+          flyer_name?: string | null
+          flyer_sha256?: string | null
+          flyer_size?: number | null
+          flyer_uploaded_at?: string | null
+          flyer_url?: string | null
           id?: string
           modalidad?: string | null
           name?: string | null
           notes?: string | null
+          organizers?: string | null
           status?: string | null
           venue?: string | null
         }
@@ -1796,6 +1915,92 @@ export type Database = {
           },
         ]
       }
+      store_order_license_terms: {
+        Row: {
+          beat_id: string
+          captured_at: string
+          created_at: string
+          currency: string
+          format: string | null
+          id: string
+          license_id: string
+          license_name: string
+          order_id: string
+          order_item_id: string
+          price: number
+          purchased_at: string
+          stream_limit: number | null
+          terms: string | null
+          unlimited_streams: boolean
+          user_id: string | null
+        }
+        Insert: {
+          beat_id: string
+          captured_at: string
+          created_at?: string
+          currency: string
+          format?: string | null
+          id?: string
+          license_id: string
+          license_name: string
+          order_id: string
+          order_item_id: string
+          price: number
+          purchased_at?: string
+          stream_limit?: number | null
+          terms?: string | null
+          unlimited_streams?: boolean
+          user_id?: string | null
+        }
+        Update: {
+          beat_id?: string
+          captured_at?: string
+          created_at?: string
+          currency?: string
+          format?: string | null
+          id?: string
+          license_id?: string
+          license_name?: string
+          order_id?: string
+          order_item_id?: string
+          price?: number
+          purchased_at?: string
+          stream_limit?: number | null
+          terms?: string | null
+          unlimited_streams?: boolean
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_order_license_terms_beat_id_fkey"
+            columns: ["beat_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_order_license_terms_license_id_fkey"
+            columns: ["license_id"]
+            isOneToOne: false
+            referencedRelation: "beat_licenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_order_license_terms_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "store_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_order_license_terms_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: true
+            referencedRelation: "store_order_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_order_items: {
         Row: {
           beat_id: string | null
@@ -2179,6 +2384,30 @@ export type Database = {
         }
         Relationships: []
       }
+      cloud_user_quotas: {
+        Row: {
+          created_at: string
+          quota_bytes: number
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          quota_bytes: number
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          quota_bytes?: number
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       users: {
         Row: {
           avatar_url: string | null
@@ -2191,6 +2420,10 @@ export type Database = {
           old_id: string | null
           passline_tracking: string[]
           roles: string | null
+          shop_email: string | null
+          shop_name: string | null
+          shop_phone: string | null
+          shop_mp_customer_id: string | null
           temp_password: string | null
           user_id: string | null
           username: string | null
@@ -2207,6 +2440,10 @@ export type Database = {
           old_id?: string | null
           passline_tracking?: string[]
           roles?: string | null
+          shop_email?: string | null
+          shop_name?: string | null
+          shop_phone?: string | null
+          shop_mp_customer_id?: string | null
           temp_password?: string | null
           user_id?: string | null
           username?: string | null
@@ -2223,6 +2460,10 @@ export type Database = {
           old_id?: string | null
           passline_tracking?: string[]
           roles?: string | null
+          shop_email?: string | null
+          shop_name?: string | null
+          shop_phone?: string | null
+          shop_mp_customer_id?: string | null
           temp_password?: string | null
           user_id?: string | null
           username?: string | null
@@ -2509,6 +2750,14 @@ export type Database = {
       }
       generate_public_user_id: { Args: never; Returns: string }
       get_my_role: { Args: never; Returns: string }
+      get_my_shop_checkout_data: {
+        Args: never
+        Returns: {
+          shop_email: string | null
+          shop_name: string | null
+          shop_phone: string | null
+        }[]
+      }
       has_media_posts_permission: {
         Args: { check_user_id?: string }
         Returns: boolean
@@ -2723,3 +2972,4 @@ export const Constants = {
     Enums: {},
   },
 } as const
+

@@ -1,0 +1,65 @@
+.events-admin-page .db-table-wrap {
+  overflow-x: auto;
+}
+
+.events-admin-page .db-table {
+  min-width: 1240px;
+}
+
+.events-admin-flyer-cell {
+  min-width: 190px;
+  vertical-align: top;
+}
+
+.events-admin-flyer-preview {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+  color: var(--hr-teal, #00d6be);
+  font-size: 10px;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.events-admin-flyer-preview img {
+  width: 86px;
+  max-height: 112px;
+  object-fit: contain;
+  object-position: left center;
+  border: 1px solid var(--hr-border, rgba(255, 255, 255, .14));
+  background: #0c0c0c;
+}
+
+.events-admin-flyer-empty {
+  margin: 0 0 8px;
+  color: var(--white-dim, rgba(255, 255, 255, .55));
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.events-admin-flyer-actions {
+  display: grid;
+  gap: 6px;
+}
+
+.events-admin-flyer-actions button {
+  min-height: 40px;
+  white-space: normal;
+}
+
+.events-admin-flyer-cell small {
+  display: block;
+  margin-top: 7px;
+  line-height: 1.4;
+}
+
+@media (max-width: 720px) {
+  .events-admin-page .db-main > .hr-container {
+    padding-inline: 16px;
+  }
+
+  .events-admin-page .db-card__inner {
+    padding-inline: 12px;
+  }
+}
+
