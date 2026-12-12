@@ -172,7 +172,6 @@ async function handleGenerateTickets(event) {
   try {
     const nextNumber = await getNextTicketNumber(eventKey);
     const creator = state.user.email || state.user.id;
-    const soldAt = new Date().toISOString();
     const customerName = cleanOptional(formData.get("customer_name"));
     const customerEmail = cleanOptional(formData.get("customer_email"));
     const notes = cleanOptional(formData.get("notes"));
@@ -186,7 +185,7 @@ async function handleGenerateTickets(event) {
         status: "valid",
         ticket_type: ticketType,
         price,
-        sold_at: soldAt,
+        sold_at: null,
         created_by: creator,
         customer_name: customerName,
         customer_email: customerEmail,
