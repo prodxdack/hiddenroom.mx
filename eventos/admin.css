@@ -23,6 +23,52 @@
   min-width: 1240px;
 }
 
+.events-admin-page .db-table th:last-child,
+.events-admin-page .db-table td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  min-width: 164px;
+  background: var(--hr-surface, #151515);
+  box-shadow: -10px 0 18px rgba(0, 0, 0, .24);
+}
+
+.events-admin-page .db-table th:last-child {
+  z-index: 3;
+}
+
+.events-admin-page .db-table td:last-child .db-inline-form {
+  display: grid;
+  gap: 8px;
+}
+
+.events-admin-page .db-table td:last-child button {
+  min-height: 42px;
+  white-space: normal;
+}
+
+.events-admin-save-actions {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.events-admin-save-hint {
+  max-width: 280px;
+  color: var(--white-dim, rgba(255, 255, 255, .55));
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.events-admin-row--dirty td {
+  background-color: rgba(0, 214, 190, .035);
+}
+
+.events-admin-row--dirty td:last-child {
+  background: color-mix(in srgb, var(--hr-surface, #151515) 92%, var(--teal, #00d6be));
+}
+
 .events-admin-flyer-cell {
   min-width: 190px;
   vertical-align: top;
@@ -77,6 +123,15 @@
 
   .events-admin-page .db-card__inner {
     padding-inline: 12px;
+  }
+
+  .events-admin-save-actions {
+    justify-items: stretch;
+  }
+
+  .events-admin-save-hint {
+    max-width: none;
+    text-align: left;
   }
 }
 

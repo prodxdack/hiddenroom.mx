@@ -225,7 +225,7 @@ import { createCloudSourcePicker } from '../assets/js/cloud-source-picker.js?v=2
         + '<td class="db-table-cell--actions">'
           + '<form class="db-inline-form" id="' + escapeAttr(formId) + '" data-events-row-form>'
           + '<input type="hidden" name="original" value="' + escapeAttr(original) + '">'
-          + '<button class="db-btn-secondary" type="submit">Guardar</button>'
+          + '<button class="db-btn-secondary" type="submit">Guardar cambios</button>'
           + '</form>'
         + '</td>'
         + '</tr>';
@@ -280,7 +280,10 @@ import { createCloudSourcePicker } from '../assets/js/cloud-source-picker.js?v=2
       + '    <input data-events-search type="search" placeholder="Buscar evento, lugar o status...">'
       + '    <small data-events-count class="db-field__hint">' + rows.length + ' filas cargadas</small>'
       + '  </label>'
-      + '  <button class="db-btn-secondary" type="button" data-events-save-all>GUARDAR</button>'
+      + '  <div class="events-admin-save-actions">'
+      + '    <small class="events-admin-save-hint">Edita la hora o cualquier campo y después guarda los cambios.</small>'
+      + '    <button class="db-btn-secondary" type="button" data-events-save-all>GUARDAR CAMBIOS</button>'
+      + '  </div>'
       + '</div>'
       + '<div class="db-table-wrap hr-table-wrap">'
       + '  <table class="db-table hr-table hr-table-editable db-table--editor" aria-label="Editor de eventos">'
@@ -309,6 +312,12 @@ import { createCloudSourcePicker } from '../assets/js/cloud-source-picker.js?v=2
       rowForm.addEventListener('submit', (event) => {
         event.preventDefault();
         saveOne(rowForm);
+      });
+      rowForm.addEventListener('change', () => {
+        rowForm.closest('[data-events-row]')?.classList.add('events-admin-row--dirty');
+      });
+      rowForm.addEventListener('input', () => {
+        rowForm.closest('[data-events-row]')?.classList.add('events-admin-row--dirty');
       });
     });
     attachFlyerControls();
