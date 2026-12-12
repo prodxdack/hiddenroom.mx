@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
-import { PaymentForm } from "../store/payment-form.js?v=20261212-payment-methods-v2";
+import { PaymentForm } from "../store/payment-form.js?v=20261212-payment-methods-v3";
 
 const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";
