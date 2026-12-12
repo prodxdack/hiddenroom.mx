@@ -68,6 +68,7 @@ export async function mount({ root = document } = {}) {
     const hasInventory = inventorySummary.available > 0;
     const location = [event.venue, event.city].filter(Boolean).join(" · ");
     const publicName = event.public_name || event.name || event.event_key || "Evento Hidden Room";
+    const eventUrl = `../eventos/event.html?event=${encodeURIComponent(event.event_key || "")}`;
     const media = event.flyer_url
       ? `<img src="${escapeHTML(event.flyer_url)}" alt="Flyer de ${escapeHTML(publicName)}" loading="lazy" decoding="async">`
       : `<div class="ticket-event-card__media-placeholder" aria-label="Flyer no registrado"><i class="ph ph-image-square" aria-hidden="true"></i><span>Flyer no registrado</span></div>`;
@@ -75,7 +76,7 @@ export async function mount({ root = document } = {}) {
       ? `<a class="primary-button hr-btn ticket-event-card__buy" href="./buy.html?event=${encodeURIComponent(event.event_key || "")}"><span>Comprar tickets</span><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>`
       : `<span class="ticket-event-card__buy ticket-event-card__buy--disabled" aria-disabled="true"><span>Compra no disponible</span><i class="ph ph-lock-key" aria-hidden="true"></i></span>`;
     return `
-      <article class="ticket-event-card hr-card">
+      <article class="ticket-event-card hr-card" data-event-url="${escapeHTML(eventUrl)}" tabindex="0" role="link" aria-label="Ver evento ${escapeHTML(publicName)}">
         <div class="ticket-event-card__media">${media}</div>
         <div class="ticket-event-card__body">
           <div class="ticket-event-card__topline">
@@ -100,6 +101,18 @@ export async function mount({ root = document } = {}) {
         </div>
       </article>`;
   };
+  publicEventsGrid?.addEventListener("click", (event) => {
+    const card = event.target.closest?.("[data-event-url]");
+    if (!card || event.target.closest?.("a, button")) return;
+    window.location.href = card.dataset.eventUrl;
+  }, { signal });
+  publicEventsGrid?.addEventListener("keydown", (event) => {
+    if (!["Enter", " "].includes(event.key)) return;
+    const card = event.target.closest?.("[data-event-url]");
+    if (!card || event.target.closest?.("a, button")) return;
+    event.preventDefault();
+    window.location.href = card.dataset.eventUrl;
+  }, { signal });
   const loadPublicEvents = async (supabase) => {
     if (!publicEventsGrid || !publicEventsStatus) return;
     const { data, error } = await supabase

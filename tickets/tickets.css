@@ -1042,6 +1042,7 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    cursor: pointer;
     border-color: var(--hr-border);
     background: linear-gradient(150deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .018));
     transition: transform .25s ease, border-color .25s ease, background .25s ease;
@@ -1051,6 +1052,11 @@
     transform: translateY(-4px);
     border-color: var(--hr-red);
     background: linear-gradient(150deg, rgba(219, 1, 0, .10), rgba(255, 255, 255, .025));
+  }
+
+  .ticket-event-card:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 4px;
   }
 
   .ticket-event-card__media {
