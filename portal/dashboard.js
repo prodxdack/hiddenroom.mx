@@ -2603,22 +2603,31 @@ function closePortalMoreSheet() {
   togglePortalMoreSheet(false);
 }
 
+let portalMobileListenersAttached = false;
+
 function attachPortalMobileListeners() {
-  document.querySelector('.hr-portal-bottom-nav')?.addEventListener('click', (event) => {
-    const sectionButton = event.target.closest('[data-section]');
+  if (portalMobileListenersAttached) return;
+  portalMobileListenersAttached = true;
+
+  document.addEventListener('click', (event) => {
+    const clickedElement = event.target instanceof Element ? event.target : null;
+    const bottomNav = clickedElement?.closest('.hr-portal-bottom-nav');
+    if (!bottomNav) return;
+
+    const sectionButton = clickedElement.closest('[data-section]');
     if (sectionButton) {
       navigate(sectionButton.dataset.section);
       closePortalMoreSheet();
       return;
     }
 
-    const groupButton = event.target.closest('[data-portal-group]');
+    const groupButton = clickedElement.closest('[data-portal-group]');
     if (groupButton && !groupButton.disabled) {
       togglePortalMoreSheet(true, groupButton.dataset.portalGroup);
       return;
     }
 
-    if (event.target.closest('[data-portal-more]')) togglePortalMoreSheet();
+    if (clickedElement.closest('[data-portal-more]')) togglePortalMoreSheet();
   });
 
   document.querySelector('.hr-portal-backdrop')?.addEventListener('click', closePortalMoreSheet);
