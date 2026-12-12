@@ -18,6 +18,28 @@ function cleanText(value: unknown, maxLength: number) {
   return String(value ?? "").trim().slice(0, maxLength);
 }
 
+function hasAdminRole(rawRoles: unknown) {
+  return String(rawRoles ?? "")
+    .split(",")
+    .some((role) => role.trim().toLowerCase() === "admin");
+}
+
+async function isAdminRequest(req: Request, admin: ReturnType<typeof createClient>) {
+  const authorization = req.headers.get("Authorization") ?? "";
+  const bearerToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  if (!bearerToken) return false;
+
+  const { data: authData, error: authError } = await admin.auth.getUser(bearerToken);
+  if (authError || !authData?.user) return false;
+
+  const { data: profile } = await admin
+    .from("users")
+    .select("roles")
+    .eq("id", authData.user.id)
+    .maybeSingle();
+  return hasAdminRole(profile?.roles);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
@@ -30,6 +52,7 @@ Deno.serve(async (req) => {
   if (!eventKey) return json({ error: "Falta el evento." }, 400);
 
   const admin = createClient(supabaseUrl, serviceRoleKey);
+  const isAdmin = await isAdminRequest(req, admin);
   const { data: event, error: eventError } = await admin
     .from("events")
     .select("event_key,name,public_name,event_date,event_time,organizers,venue,city,status,visibility,flyer_url")
@@ -40,13 +63,15 @@ Deno.serve(async (req) => {
   if (eventError) return json({ error: "No se pudo cargar el evento." }, 500);
   if (!event) return json({ error: "Evento no disponible." }, 404);
 
-  const { data: tickets, error: ticketsError } = await admin
+  const ticketsQuery = admin
     .from("event_tickets")
     .select("ticket_type,price,reserved_until,store_order_id,sold_at")
     .eq("event_key", eventKey)
     .eq("status", "valid")
     .neq("ticket_type", "COVER")
     .is("store_order_id", null);
+  if (!isAdmin) ticketsQuery.neq("ticket_type", "TEST");
+  const { data: tickets, error: ticketsError } = await ticketsQuery;
   if (ticketsError) return json({ error: "No se pudo cargar la disponibilidad." }, 500);
 
   const now = Date.now();

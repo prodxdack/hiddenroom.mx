@@ -13,6 +13,7 @@ function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
 function cleanText(value: unknown, maxLength: number) { return String(value ?? "").trim().slice(0, maxLength); }
+function hasAdminRole(rawRoles: unknown) { return String(rawRoles ?? "").split(",").some((role) => role.trim().toLowerCase() === "admin"); }
 function validEmail(value: string) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
 function buyerNameParts(name: string) { const parts = name.split(/\s+/).filter(Boolean); return { first_name: parts.shift() || name, last_name: parts.join(" ") || undefined }; }
 function paymentStatus(value: unknown) {
@@ -65,8 +66,10 @@ Deno.serve(async (req) => {
   const { data: authData, error: authError } = await admin.auth.getUser(bearerToken);
   const authUser = authData?.user;
   if (authError || !authUser) return json({ error: "Tu sesion no es valida. Inicia sesion nuevamente." }, 401);
-  const { data: profile, error: profileError } = await admin.from("users").select("user_id").eq("id", authUser.id).maybeSingle();
+  const { data: profile, error: profileError } = await admin.from("users").select("user_id,roles").eq("id", authUser.id).maybeSingle();
   if (profileError) return json({ error: "No se pudo preparar tu perfil de compra." }, 500);
+  const isAdmin = hasAdminRole(profile?.roles);
+  if (ticketType === "TEST" && !isAdmin) return json({ error: "Este tipo de boleto solo esta disponible para administradores." }, 403);
   const operationalUserId = cleanText(profile?.user_id, 120);
   if (!operationalUserId) return json({ error: "Tu perfil aun no esta listo para comprar. Intenta nuevamente en unos segundos." }, 409);
 

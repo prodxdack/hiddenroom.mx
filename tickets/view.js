@@ -7,7 +7,7 @@ const supabase = createClient(
 
 const TICKET_SITE_ORIGIN = "https://hiddenroom.mx";
 
-const TICKET_TYPES = ["COVER", "ESTÁNDAR", "VIP", "2x1", "3x2", "3x1", "ACREDITACIÓN"];
+const TICKET_TYPES = ["COVER", "ESTÁNDAR", "VIP", "2x1", "3x2", "3x1", "ACREDITACIÓN", "CORTESÍA", "TEST"];
 
 const state = {
   user: null,

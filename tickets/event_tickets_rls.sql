@@ -9,7 +9,7 @@ alter table public.event_tickets
 update public.event_tickets
 set ticket_type = 'COVER'
 where ticket_type is null
-   or ticket_type not in ('COVER', 'ESTÁNDAR', 'VIP', '2x1', '3x2', '3x1', 'ACREDITACIÓN');
+   or ticket_type not in ('COVER', 'ESTÁNDAR', 'VIP', '2x1', '3x2', '3x1', 'ACREDITACIÓN', 'CORTESÍA', 'TEST');
 
 alter table public.event_tickets
   alter column ticket_type set default 'COVER',
@@ -20,7 +20,7 @@ alter table public.event_tickets
 
 alter table public.event_tickets
   add constraint event_tickets_ticket_type_check
-  check (ticket_type in ('COVER', 'ESTÁNDAR', 'VIP', '2x1', '3x2', '3x1', 'ACREDITACIÓN'));
+  check (ticket_type in ('COVER', 'ESTÁNDAR', 'VIP', '2x1', '3x2', '3x1', 'ACREDITACIÓN', 'CORTESÍA', 'TEST'));
 
 alter table public.event_tickets enable row level security;
 
@@ -180,4 +180,5 @@ $$;
 
 revoke all on function public.delete_ticket_batch(text, integer, integer) from public;
 grant execute on function public.delete_ticket_batch(text, integer, integer) to authenticated;
+
 

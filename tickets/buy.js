@@ -66,7 +66,7 @@ async function requireSession() {
 
 async function loadInventory() {
   if (!eventKey) throw new Error("Falta seleccionar el evento.");
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/ticket-inventory?event_key=${encodeURIComponent(eventKey)}`, { headers: { apikey: SUPABASE_ANON_KEY } });
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/ticket-inventory?event_key=${encodeURIComponent(eventKey)}`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${currentSession.access_token}` } });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || "No se pudo cargar la disponibilidad.");
   eventData = { ...(payload.event || {}), service_fee_rate: Number(payload.service_fee_rate) || SERVICE_FEE_RATE };
