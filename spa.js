@@ -116,7 +116,7 @@ async function hrSpaApplyDocument(parsed, url) {
     if (!description) { description = document.createElement('meta'); description.name = 'description'; document.head.appendChild(description); }
     description.content = parsedDescription;
   }
-  const parsedViewport = parsed.querySelector('meta[name="viewport"]')?.getAttribute('content');
+  const parsedViewport = parsed.querySelector('meta[name="viewport"]')?.getAttribute('content') || 'width=device-width, initial-scale=1';
   if (parsedViewport) {
     let viewport = document.querySelector('meta[name="viewport"]');
     if (!viewport) {
