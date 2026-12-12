@@ -2596,7 +2596,12 @@ function togglePortalMoreSheet(forceOpen, filterKey = '') {
   }
   document.body.classList.add('hr-portal-menu-open');
   document.body.classList.toggle('hr-overlay-open', open || document.body.classList.contains('hr-global-menu-open'));
-  if (open) sheet.querySelector('[data-portal-sheet-close]')?.focus();
+  if (open) {
+    sheet.querySelector('[data-portal-sheet-close]')?.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      if (!filterKey) sheet.scrollTo({ top: sheet.scrollHeight, behavior: 'smooth' });
+    });
+  }
 }
 
 function closePortalMoreSheet() {
