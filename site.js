@@ -4,26 +4,13 @@ const GA_MEASUREMENT_ID = "G-VNHC1Z3FXZ";
 const HR_SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
 const HR_SUPABASE_ANON_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";
 const HR_SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
-const HR_CLOUD_ORIGIN = "https://cloud.hiddenroom.mx";
-const HR_PRODUCER_INVITE_CSS = "/store/beat_store/producer-invite.css?v=20261030-legal-consent-v2";
-const HR_PRODUCER_INVITE_MODULE = "/store/beat_store/producer-invite.js?v=20261031-global-legal-gate-v7";
-const HR_LEGAL_SERVICE_MODULE = "/assets/js/legal-service.js?v=20261031-global-legal-gate-v7";
-const HR_LEGAL_CSS = "/assets/css/legal.css?v=20261031-global-legal-gate-v7";
-// Keep the auth session across page changes and deployments.
-// The default storage key is intentional so existing sessions remain valid.
-const HR_SUPABASE_AUTH_OPTIONS = {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true,
-  },
-};
 const ECOSYSTEM_LINKS = [
   ["academia", "/academia/", "Academia"],
   ["games", "/minijuegos/", "Minijuegos"],
   ["media", "/media/", "Media"],
   ["store", "/store/", "Store"],
   ["studio", "/studio/", "Studio"],
+  ["empresas", "/empresas/", "Empresas"],
   ["beat-store", "/store/beat_store/", "Beat Store"],
   ["kairen", "/kairen/", "Kairen AI"],
   ["tickets", "/tickets/", "Tickets"],
@@ -37,7 +24,6 @@ const HR_VIEW_AS_BANNER_POSITION_KEY = "hr_view_as_banner_position";
 const HR_COPY_EDITOR_VISIBLE_KEY = "hr_copy_editor_visible";
 
 let hrViewAsContext = null;
-let hrProducerInviteLoadPromise = null;
 let resolveHrViewAsReady;
 const hrViewAsReady = new Promise((resolve) => {
   resolveHrViewAsReady = resolve;
@@ -746,36 +732,12 @@ function getHiddenRoomSupabaseClient() {
   if (!window.__hiddenRoomSupabaseClientPromise) {
     window.__hiddenRoomSupabaseClientPromise = import(HR_SUPABASE_CDN).then(({ createClient }) => {
       window.__hiddenRoomSupabaseClient = window.__hiddenRoomSupabaseClient
-        || createClient(HR_SUPABASE_URL, HR_SUPABASE_ANON_KEY, HR_SUPABASE_AUTH_OPTIONS);
+        || createClient(HR_SUPABASE_URL, HR_SUPABASE_ANON_KEY);
       return window.__hiddenRoomSupabaseClient;
     });
   }
 
   return window.__hiddenRoomSupabaseClientPromise;
-}
-
-function ensureGlobalProducerInvite() {
-  if (hrProducerInviteLoadPromise) return hrProducerInviteLoadPromise;
-
-  if (!document.getElementById("hr-producer-invite-css")) {
-    const stylesheet = document.createElement("link");
-    stylesheet.id = "hr-producer-invite-css";
-    stylesheet.rel = "stylesheet";
-    stylesheet.href = HR_PRODUCER_INVITE_CSS;
-    document.head.appendChild(stylesheet);
-  }
-
-  hrProducerInviteLoadPromise = import(HR_PRODUCER_INVITE_MODULE).catch((error) => {
-    hrProducerInviteLoadPromise = null;
-    console.error("[HR] No se pudo cargar el modal global de invitación:", error);
-    throw error;
-  });
-
-  return hrProducerInviteLoadPromise;
-}
-
-function shouldLoadGlobalProducerInvite() {
-  return document.body?.dataset.hrContext !== "docs";
 }
 
 window.HiddenRoomSupabase = window.HiddenRoomSupabase || {
@@ -915,6 +877,13 @@ function renderSubNav(module) {
     return [
       item("/tickets/", "Comprar", path.endsWith("/tickets/") || path.endsWith("/tickets/index.html")),
       item("/tickets/admin.html", "Admin", path.endsWith("/admin.html") || path.endsWith("/generate.html") || path.endsWith("/view.html") || path.endsWith("/validate.html"), " data-admin-nav-link hidden"),
+    ].join("");
+  }
+
+  if (module === "events") {
+    return [
+      item("/eventos/", "Eventos", path === "/eventos/" || path.endsWith("/event.html")),
+      item("/eventos/admin.html", "Admin", path.endsWith("/admin.html"), " data-admin-nav-link hidden"),
     ].join("");
   }
 
@@ -1058,14 +1027,7 @@ function globalDisplayName(profile, user) {
 
 function globalAvatarSrc(value) {
   const fallback = "/assets/img/np-negative.webp";
-  let avatar = String(value || "").trim();
-  if (/^\/api\/beat-store\/producer-avatar(?:\?|$)/i.test(avatar)) {
-    try {
-      avatar = new URL(avatar, HR_CLOUD_ORIGIN).href;
-    } catch (_error) {
-      return fallback;
-    }
-  }
+  const avatar = String(value || "").trim();
   if (!/^https?:\/\//i.test(avatar)) return fallback;
 
   try {
@@ -1093,228 +1055,93 @@ function cleanGlobalInstagramUsername(value) {
 
 let instagramUsernamePromptOpen = false;
 let instagramUsernamePromptResolved = false;
-let whatsappPromptOpen = false;
-let whatsappPromptResolved = false;
-let globalProfilePromptUserId = "";
-let globalProfilePromptPromise = null;
 
-let globalModalQueue = Promise.resolve();
-let globalModalActive = 0;
+function showGlobalInstagramUsernamePrompt(profile, user, supabase) {
+  if (!user?.id || profile?.ig_username || instagramUsernamePromptOpen || instagramUsernamePromptResolved) return;
+  if (document.getElementById("js-onboarding-gate")) {
+    window.setTimeout(() => showGlobalInstagramUsernamePrompt(profile, user, supabase), 1800);
+    return;
+  }
 
-function enqueueGlobalModal(task) {
-  const run = () => {
-    globalModalActive += 1;
-    return Promise.resolve()
-      .then(task)
-      .finally(() => { globalModalActive = Math.max(0, globalModalActive - 1); });
-  };
-  const result = globalModalQueue.then(run, run);
-  globalModalQueue = result.then(() => undefined, () => undefined);
-  return result;
-}
-
-window.HiddenRoomModalQueue = window.HiddenRoomModalQueue || {
-  enqueue: enqueueGlobalModal,
-  isActive: () => globalModalActive > 0,
-};
-
-function cleanGlobalWhatsapp(value) {
-  return String(value ?? "").replace(/\D/g, "").slice(0, 15);
-}
-
-function showGlobalProfileFieldPrompt({ profile, user, supabase, field, title, description, label, placeholder, inputType = "text", autocomplete, normalize, validate, invalidMessage, saveError, eventName }) {
-  const promptId = `hr-profile-${field}-gate`;
-  const existing = document.getElementById(promptId);
-  if (existing) return existing._hrCompletion || Promise.resolve(false);
+  document.getElementById("hr-instagram-username-gate")?.remove();
+  instagramUsernamePromptOpen = true;
 
   const displayName = profile?.display_name || profile?.username || user?.email?.split("@")[0] || "Usuario";
   const overlay = document.createElement("div");
-  overlay.id = promptId;
+  overlay.id = "hr-instagram-username-gate";
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
-  overlay.setAttribute("aria-labelledby", `${promptId}-title`);
+  overlay.setAttribute("aria-labelledby", "hr-instagram-username-title");
   overlay.style.cssText = [
     "position:fixed",
     "inset:0",
-    "background:rgba(0,0,0,.88)",
+    "background:rgba(0,0,0,.82)",
     "z-index:var(--hr-z-overlay,10001)",
     "display:flex",
     "align-items:center",
     "justify-content:center",
     "padding:16px",
   ].join(";");
+
   overlay.innerHTML = `
     <div style="width:min(460px,100%);background:#101010;color:#f8f8f8;border:1px solid rgba(255,255,255,.16);border-radius:8px;box-shadow:0 24px 80px rgba(0,0,0,.45);padding:20px;">
-      <h2 id="${promptId}-title" style="margin:0 0 8px;font-size:1.2rem;">${escapeNavText(title)}</h2>
+      <h2 id="hr-instagram-username-title" style="margin:0 0 8px;font-size:1.2rem;">Instagram</h2>
       <p style="margin:0 0 16px;color:#d7d7d7;line-height:1.45;">
-        <strong>${escapeNavText(displayName)}</strong> ${escapeNavText(description)}
+        <strong>${escapeNavText(displayName)}</strong> Escribe tu usuario de instagram, es importante para que no tengas problemas con tus beneficios.
       </p>
-      <form data-hr-profile-prompt-form>
+      <form data-hr-instagram-username-form>
         <label style="display:grid;gap:6px;margin-bottom:14px;">
-          <span style="font-size:.86rem;color:#bdbdbd;">${escapeNavText(label)}</span>
-          <input name="profile_value" type="${escapeNavText(inputType)}" autocomplete="${escapeNavText(autocomplete || "off")}" placeholder="${escapeNavText(placeholder || "")}" required
+          <span style="font-size:.86rem;color:#bdbdbd;">Usuario de Instagram</span>
+          <input name="ig_username" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="tu_usuario" required
             style="width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:#050505;color:#fff;padding:12px;font:inherit;" />
         </label>
-        <button type="submit" style="width:100%;border:0;border-radius:8px;background:#fff;color:#000;padding:12px 14px;font-weight:700;cursor:pointer;">Guardar y continuar</button>
-        <div data-hr-profile-prompt-status hidden style="margin-top:10px;color:#fca5a5;font-size:.86rem;"></div>
+        <button type="submit" style="width:100%;border:0;border-radius:8px;background:#fff;color:#000;padding:12px 14px;font-weight:700;cursor:pointer;">Guardar Instagram</button>
+        <div data-hr-instagram-username-status hidden style="margin-top:10px;color:#fca5a5;font-size:.86rem;"></div>
       </form>
     </div>
   `;
 
-  let resolveCompletion;
-  const completion = new Promise((resolve) => { resolveCompletion = resolve; });
-  overlay._hrCompletion = completion;
   document.body.appendChild(overlay);
-  document.body.classList.add("hr-overlay-open");
-  const input = overlay.querySelector("input[name='profile_value']");
-  input?.focus();
-
-  let settled = false;
-  const finish = (value) => {
-    if (settled) return;
-    settled = true;
-    overlay.remove();
-    document.body.classList.remove("hr-overlay-open");
-    resolveCompletion(value);
-  };
-  overlay._hrFinish = finish;
+  overlay.querySelector("input[name='ig_username']")?.focus();
 
   overlay.querySelector("form")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     const submit = form.querySelector("button[type='submit']");
-    const status = form.querySelector("[data-hr-profile-prompt-status]");
-    const value = normalize(new FormData(form).get("profile_value"));
+    const status = form.querySelector("[data-hr-instagram-username-status]");
+    const igUsername = cleanGlobalInstagramUsername(new FormData(form).get("ig_username"));
 
-    if (!validate(value)) {
+    if (!igUsername || igUsername.length < 2) {
       if (status) {
         status.hidden = false;
-        status.textContent = invalidMessage;
+        status.textContent = "Escribe un usuario de Instagram valido.";
       }
       return;
     }
 
     submit.disabled = true;
     try {
-      const { error } = await supabase.from("users").update({ [field]: value }).eq("id", user.id);
+      const { error } = await supabase
+        .from("users")
+        .update({ ig_username: igUsername })
+        .eq("id", user.id);
+
       if (error) throw error;
-      finish(true);
-      window.dispatchEvent(new CustomEvent(eventName, { detail: { [field]: value } }));
+
+      instagramUsernamePromptResolved = true;
+      instagramUsernamePromptOpen = false;
+      overlay.remove();
+      window.dispatchEvent(new CustomEvent("hiddenroom:ig-username-updated", { detail: { ig_username: igUsername } }));
     } catch (error) {
-      console.info(`[HR] No se pudo guardar ${field}:`, error?.message || error);
+      console.info("[HR] No se pudo guardar Instagram:", error?.message || error);
       submit.disabled = false;
       if (status) {
         status.hidden = false;
-        status.textContent = error?.message || saveError;
+        status.textContent = error?.message || "No se pudo guardar tu Instagram.";
       }
     }
   });
-
-  return completion;
 }
-
-function showGlobalInstagramUsernamePrompt(profile, user, supabase) {
-  if (!user?.id || profile?.ig_username || instagramUsernamePromptOpen || instagramUsernamePromptResolved) return Promise.resolve(true);
-  instagramUsernamePromptOpen = true;
-  const completion = showGlobalProfileFieldPrompt({
-    profile,
-    user,
-    supabase,
-    field: "ig_username",
-    title: "Actualiza tu Instagram",
-    description: "Escribe tu usuario de Instagram; es importante para que no tengas problemas con tus beneficios.",
-    label: "Usuario de Instagram",
-    placeholder: "tu_usuario",
-    autocomplete: "off",
-    normalize: cleanGlobalInstagramUsername,
-    validate: (value) => value.length >= 2,
-    invalidMessage: "Escribe un usuario de Instagram válido.",
-    saveError: "No se pudo guardar tu Instagram.",
-    eventName: "hiddenroom:ig-username-updated",
-  });
-  return completion.finally(() => {
-    instagramUsernamePromptOpen = false;
-    instagramUsernamePromptResolved = true;
-  });
-}
-
-function showGlobalWhatsappPrompt(profile, user, supabase) {
-  if (!user?.id || profile?.whatsapp || whatsappPromptOpen || whatsappPromptResolved) return Promise.resolve(true);
-  whatsappPromptOpen = true;
-  const completion = showGlobalProfileFieldPrompt({
-    profile,
-    user,
-    supabase,
-    field: "whatsapp",
-    title: "Actualiza tu número de celular",
-    description: "Necesitamos un número de WhatsApp para contactarte sobre tu cuenta y beneficios.",
-    label: "WhatsApp / celular",
-    placeholder: "5512345678",
-    inputType: "tel",
-    autocomplete: "tel",
-    normalize: cleanGlobalWhatsapp,
-    validate: (value) => value.length >= 10,
-    invalidMessage: "Escribe un número de celular válido.",
-    saveError: "No se pudo guardar tu número de celular.",
-    eventName: "hiddenroom:whatsapp-updated",
-  });
-  return completion.finally(() => {
-    whatsappPromptOpen = false;
-    whatsappPromptResolved = true;
-  });
-}
-
-function scheduleGlobalProfilePrompts(profile, user, supabase) {
-  if (!user?.id) return Promise.resolve(true);
-  if (globalProfilePromptUserId === user.id && globalProfilePromptPromise) return globalProfilePromptPromise;
-  globalProfilePromptUserId = user.id;
-  globalProfilePromptPromise = enqueueGlobalModal(async () => {
-    if (!profile?.ig_username) {
-      const instagramReady = await showGlobalInstagramUsernamePrompt(profile, user, supabase);
-      if (!instagramReady) return false;
-    }
-    if (!profile?.whatsapp) {
-      const whatsappReady = await showGlobalWhatsappPrompt(profile, user, supabase);
-      if (!whatsappReady) return false;
-    }
-    return true;
-  });
-  return globalProfilePromptPromise;
-}
-
-window.HiddenRoomProfilePrompts = window.HiddenRoomProfilePrompts || {
-  schedule: scheduleGlobalProfilePrompts,
-};
-
-let globalLegalAcceptancePromise = null;
-
-async function ensureGlobalLegalAcceptance(supabase) {
-  if (globalLegalAcceptancePromise) return globalLegalAcceptancePromise;
-  globalLegalAcceptancePromise = (async () => {
-    try {
-      if (!document.getElementById("hr-global-legal-css")) {
-        const stylesheet = document.createElement("link");
-        stylesheet.id = "hr-global-legal-css";
-        stylesheet.rel = "stylesheet";
-        stylesheet.href = HR_LEGAL_CSS;
-        document.head.appendChild(stylesheet);
-      }
-      const legal = await import(HR_LEGAL_SERVICE_MODULE);
-      const service = legal.createLegalService(supabase);
-      const requirements = await service.getRequirements({ module: "global", action: "site_access" });
-      return legal.openGlobalLegalAcceptanceBanner({ service, requirements });
-    } catch (error) {
-      globalLegalAcceptancePromise = null;
-      console.warn("[HR] No se pudo cargar la aceptación legal global:", error?.message || error);
-      return true;
-    }
-  })();
-  return globalLegalAcceptancePromise;
-}
-
-window.HiddenRoomGlobalLegal = window.HiddenRoomGlobalLegal || {
-  ensure: ensureGlobalLegalAcceptance,
-};
 function authenticatedHeaderMarkup(profile, user, unread = 0, drawer = false) {
   const name = globalDisplayName(profile, user);
   const avatarSrc = globalAvatarSrc(profile?.avatar_url);
@@ -1462,8 +1289,6 @@ async function hydrateGlobalSession() {
     const { data: { session } } = await supabase.auth.getSession();
     const user = session?.user || null;
     if (!user) {
-      document.getElementById("hr-beat-store-invite-modal")?.remove();
-      releaseGlobalOverlayState();
       clearViewAsSelection();
       syncViewAsNavigation(null);
       renderViewAsBanner(null);
@@ -1496,29 +1321,12 @@ async function hydrateGlobalSession() {
 
     const { data: profile } = await supabase
       .from("users")
-      .select("user_id,display_name,username,email,whatsapp,avatar_url,roles,ig_username")
+      .select("user_id,display_name,username,email,avatar_url,roles,ig_username")
       .eq("id", user.id)
       .maybeSingle();
 
     const viewAs = await resolveViewAsContext(supabase, user, profile);
-    let effectiveProfile = viewAs.active ? viewAs.profile : profile;
-    if (!viewAs.active) {
-      const { data: producerProfiles, error: producerAvatarError } = await supabase
-        .from("producer_profiles")
-        .select("avatar_url")
-        .eq("user_id", user.id)
-        .eq("is_active", true)
-        .not("avatar_url", "is", null)
-        .limit(1);
-      if (producerAvatarError) {
-        console.info("[HR] No fue posible resolver el avatar de productor para el header:", producerAvatarError.message);
-      } else if (producerProfiles?.[0]?.avatar_url) {
-        effectiveProfile = {
-          ...effectiveProfile,
-          avatar_url: producerProfiles[0].avatar_url,
-        };
-      }
-    }
+    const effectiveProfile = viewAs.active ? viewAs.profile : profile;
     const effectiveUser = viewAs.active ? viewAs.user : user;
     const effectiveRoles = viewAs.roles || resolveEffectivePermissions(effectiveProfile, []).roles;
     const effectivePermissions = viewAs.permissions || [];
@@ -1578,10 +1386,8 @@ async function hydrateGlobalSession() {
     sessionTargets.forEach((target) => { target.hidden = false; });
     drawerTargets.forEach((target) => { target.hidden = false; });
     setGlobalAuthState("authenticated");
-    await ensureGlobalLegalAcceptance(supabase);
-    await scheduleGlobalProfilePrompts(profile, user, supabase);
-    if (shouldLoadGlobalProducerInvite()) void ensureGlobalProducerInvite();
     renderGlobalNotifications(notifications);
+    showGlobalInstagramUsernamePrompt(profile, user, supabase);
   } catch (error) {
     syncViewAsNavigation(null);
     renderViewAsBanner(null);
@@ -1608,19 +1414,15 @@ async function hydrateGlobalInstagramUsernamePrompt() {
 
     const { data: profile } = await supabase
       .from("users")
-        .select("id,display_name,username,email,whatsapp,ig_username")
+      .select("id,display_name,username,email,ig_username")
       .eq("id", user.id)
       .maybeSingle();
 
-    await ensureGlobalLegalAcceptance(supabase);
-    await scheduleGlobalProfilePrompts(profile, user, supabase);
+    showGlobalInstagramUsernamePrompt(profile, user, supabase);
   } catch (error) {
     console.info("[HR] No fue posible validar Instagram global:", error?.message || error);
   }
 }
-
-window.hydrateGlobalSession = hydrateGlobalSession;
-
 async function attachGlobalSessionSync() {
   if (document.body.classList.contains("db-body")) return;
 
@@ -1674,7 +1476,7 @@ function releaseGlobalOverlayState() {
   const drawer = document.getElementById("hr-global-drawer");
   const backdrop = document.querySelector(".hr-global-drawer__backdrop");
   const toggle = document.querySelector(".hr-nav__mobile-toggle");
-  const instagramGate = document.getElementById("hr-profile-ig_username-gate");
+  const instagramGate = document.getElementById("hr-instagram-username-gate");
   const html = document.documentElement;
   const body = document.body;
   const staleBodyScrollMatch = body.style.top.match(/^-([\d.]+)px$/);
@@ -1710,22 +1512,9 @@ function releaseGlobalOverlayState() {
   }
 
   if (instagramGate) {
-    instagramGate._hrFinish?.(false);
     instagramGate.remove();
     instagramUsernamePromptOpen = false;
   }
-
-  const whatsappGate = document.getElementById("hr-profile-whatsapp-gate");
-  whatsappGate?._hrFinish?.(false);
-  whatsappGate?.remove();
-  const globalLegalGate = document.getElementById("hr-global-legal-gate");
-  globalLegalGate?._hrFinish?.(false);
-  globalLegalGate?.remove();
-  whatsappPromptOpen = false;
-  instagramUsernamePromptResolved = false;
-  whatsappPromptResolved = false;
-  globalProfilePromptUserId = "";
-  globalProfilePromptPromise = null;
 }
 
 window.releaseGlobalOverlayState = releaseGlobalOverlayState;
@@ -3485,7 +3274,6 @@ function renderGlobalNav() {
   if (!target) return;
 
   releaseGlobalOverlayState();
-      globalLegalAcceptancePromise = null;
   document.body.classList.add("hr-has-global-nav");
   const module = document.body.dataset.hrContext || "home";
   const accent = module === "media" ? "media" : "brand";
@@ -3856,3 +3644,4 @@ if (track) {
   });
 
 }
+
