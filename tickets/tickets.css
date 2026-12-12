@@ -967,6 +967,33 @@
     line-height: 1.6;
   }
 
+  .tickets-page .ticket-purchase-summary dl,
+  .tickets-page .ticket-purchase-summary__receipt {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .tickets-page .ticket-purchase-summary dl > div,
+  .tickets-page .ticket-purchase-summary__receipt > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .tickets-page .ticket-purchase-summary dt,
+  .tickets-page .ticket-purchase-summary dd {
+    margin: 0;
+  }
+
+  .tickets-page .ticket-purchase-summary dt { color: var(--hr-muted); }
+  .tickets-page .ticket-purchase-summary dd { color: var(--hr-text); font-weight: 600; text-align: right; }
+  .tickets-page .ticket-purchase-summary .is-total { border-top: 1px solid var(--hr-border); padding-top: 10px; margin-top: 4px; }
+  .tickets-page .ticket-purchase-summary .is-total dt,
+  .tickets-page .ticket-purchase-summary .is-total dd { color: var(--hr-text); }
+  .tickets-page .ticket-purchase-summary > p { margin: 10px 0 0; color: var(--hr-muted); font-size: .8rem; }
+  .tickets-page #ticket-status a { color: var(--hr-red); }
+
   .tickets-page #continue-payment {
     min-height: 52px;
     width: 100%;

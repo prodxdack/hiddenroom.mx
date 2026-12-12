@@ -5,6 +5,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
 };
+const SERVICE_FEE_RATE = 0.10;
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -41,16 +42,19 @@ Deno.serve(async (req) => {
 
   const { data: tickets, error: ticketsError } = await admin
     .from("event_tickets")
-    .select("ticket_type,price,reserved_until")
+    .select("ticket_type,price,reserved_until,store_order_id,sold_at")
     .eq("event_key", eventKey)
     .eq("status", "valid")
+    .neq("ticket_type", "COVER")
     .is("store_order_id", null);
   if (ticketsError) return json({ error: "No se pudo cargar la disponibilidad." }, 500);
 
   const now = Date.now();
   const groups = new Map<string, { ticket_type: string; price: number; available: number }>();
   for (const ticket of tickets ?? []) {
-    if (ticket.reserved_until && new Date(ticket.reserved_until).getTime() > now) continue;
+    const reservationExpired = ticket.reserved_until && new Date(ticket.reserved_until).getTime() <= now;
+    const available = !ticket.sold_at && (!ticket.store_order_id || reservationExpired);
+    if (!available) continue;
     const price = Number(ticket.price);
     if (!Number.isFinite(price) || price <= 0) continue;
     const key = `${ticket.ticket_type}::${price.toFixed(2)}`;
@@ -59,7 +63,7 @@ Deno.serve(async (req) => {
     groups.set(key, current);
   }
 
-  return json({ event, inventory: [...groups.values()].sort((a, b) => a.price - b.price || a.ticket_type.localeCompare(b.ticket_type)) });
+  return json({ service_fee_rate: SERVICE_FEE_RATE, event, inventory: [...groups.values()].sort((a, b) => a.price - b.price || a.ticket_type.localeCompare(b.ticket_type)) });
 });
 
 

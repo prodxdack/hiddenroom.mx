@@ -7,6 +7,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const MERCADO_PAGO_API_BASE = "https://api.mercadopago.com";
+const SERVICE_FEE_RATE = 0.10;
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -31,7 +32,6 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   if (!supabaseUrl || !serviceRoleKey) return json({ error: "Mercado Pago no esta configurado." }, 500);
   const admin = createClient(supabaseUrl, serviceRoleKey);
   const { data: runtimeConfig } = await admin.rpc("mp_runtime_config");
@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
   let body: Record<string, any>;
   try { body = await req.json(); } catch { return json({ error: "JSON invalido." }, 400); }
   const eventKey = cleanText(body.event_key, 80).toUpperCase();
-  const ticketType = cleanText(body.ticket_type, 40);
+  const ticketType = cleanText(body.ticket_type, 40).toUpperCase();
   const quantity = Number(body.quantity);
   const customer = (body.customer ?? {}) as Record<string, unknown>;
   const card = (body.card ?? {}) as Record<string, any>;
@@ -49,6 +49,7 @@ Deno.serve(async (req) => {
   const email = cleanText(customer.email || card.payer?.email, 254).toLowerCase();
   const phone = cleanText(customer.phone, 30);
   if (!eventKey || !ticketType || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) return json({ error: "Evento, tipo y cantidad invalidos." }, 400);
+  if (ticketType === "COVER") return json({ error: "Los boletos de cover no se venden en linea." }, 409);
   if (!name || !email || !phone || !validEmail(email)) return json({ error: "Nombre, correo, telefono y un correo valido son obligatorios." }, 400);
 
   const token = cleanText(card.token, 200);
@@ -58,31 +59,37 @@ Deno.serve(async (req) => {
   const identification = (card.payer?.identification ?? {}) as Record<string, any>;
   if (!token || !paymentMethodId || !Number.isInteger(installments) || installments < 1) return json({ error: "Los datos de tarjeta estan incompletos." }, 400);
 
+  const authorization = req.headers.get("Authorization") ?? "";
+  const bearerToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  if (!bearerToken) return json({ error: "Debes iniciar sesion para comprar tickets." }, 401);
+  const { data: authData, error: authError } = await admin.auth.getUser(bearerToken);
+  const authUser = authData?.user;
+  if (authError || !authUser) return json({ error: "Tu sesion no es valida. Inicia sesion nuevamente." }, 401);
+  const { data: profile, error: profileError } = await admin.from("users").select("user_id").eq("id", authUser.id).maybeSingle();
+  if (profileError) return json({ error: "No se pudo preparar tu perfil de compra." }, 500);
+  const operationalUserId = cleanText(profile?.user_id, 120);
+  if (!operationalUserId) return json({ error: "Tu perfil aun no esta listo para comprar. Intenta nuevamente en unos segundos." }, 409);
+
   const { data: event, error: eventError } = await admin.from("events").select("event_key,name,event_date,visibility,status").eq("event_key", eventKey).eq("visibility", "public").neq("status", "cancelled").maybeSingle();
   if (eventError || !event) return json({ error: "El evento no esta disponible." }, 404);
-  const { data: available, error: inventoryError } = await admin.from("event_tickets").select("price").eq("event_key", eventKey).eq("ticket_type", ticketType).eq("status", "valid").is("store_order_id", null);
+  const { data: available, error: inventoryError } = await admin.from("event_tickets").select("price,reserved_until,store_order_id,sold_at").eq("event_key", eventKey).eq("ticket_type", ticketType).neq("ticket_type", "COVER").eq("status", "valid");
   if (inventoryError) return json({ error: "No se pudo validar el inventario." }, 500);
-  const priced = (available ?? []).filter((row: any) => Number.isFinite(Number(row.price)));
+  const now = Date.now();
+  const priced = (available ?? []).filter((row: any) => Number.isFinite(Number(row.price)) && !row.sold_at && (!row.store_order_id || (row.reserved_until && new Date(row.reserved_until).getTime() <= now)));
   if (priced.length < quantity) return json({ error: "Ya no hay suficientes tickets disponibles." }, 409);
   const unitPrice = Number(priced[0].price);
   if (unitPrice <= 0) return json({ error: "Este lote no esta habilitado para venta en linea." }, 409);
   if (priced.some((row: any) => Number(row.price) !== unitPrice)) return json({ error: "El precio de este lote necesita revisión de Admin." }, 409);
-  const total = Math.round(unitPrice * quantity * 100) / 100;
+  const subtotal = Math.round(unitPrice * quantity * 100) / 100;
+  const serviceFee = Math.round(subtotal * SERVICE_FEE_RATE * 100) / 100;
+  const total = Math.round((subtotal + serviceFee) * 100) / 100;
   const reference = `hr_ticket_${crypto.randomUUID()}`;
-
-  const authorization = req.headers.get("Authorization") ?? "";
-  const bearerToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  let userId: string | null = null;
-  if (bearerToken && bearerToken !== anonKey) {
-    const { data: authData } = await admin.auth.getUser(bearerToken);
-    userId = authData.user?.id ?? null;
-  }
-  const { data: storeOrder, error: orderError } = await admin.from("store_orders").insert({ user_id: userId, customer_name: name, customer_email: email, customer_phone: phone, status: "pending", subtotal: total, total, currency: "MXN", provider: "mercadopago", external_reference: reference, ticket_event_key: eventKey, ticket_type: ticketType }).select("id").single();
+  const { data: storeOrder, error: orderError } = await admin.from("store_orders").insert({ user_id: authUser.id, customer_name: name, customer_email: email, customer_phone: phone, status: "pending", subtotal, service_fee: serviceFee, total, currency: "MXN", provider: "mercadopago", external_reference: reference, ticket_event_key: eventKey, ticket_type: ticketType }).select("id").single();
   if (orderError || !storeOrder) return json({ error: "No se pudo crear la orden." }, 500);
 
   const { error: reserveError } = await admin.rpc("reserve_event_tickets", { p_event_key: eventKey, p_ticket_type: ticketType, p_unit_price: unitPrice, p_quantity: quantity, p_store_order_id: storeOrder.id });
   if (reserveError) { await admin.from("store_orders").delete().eq("id", storeOrder.id); return json({ error: reserveError.message || "No hay suficientes tickets disponibles." }, 409); }
-  const { error: genericError } = await admin.from("orders").insert({ user_id: userId, store_order_id: storeOrder.id, status: "pending", reference, provider: "mercadopago", amount: total, currency: "MXN", metadata: { kind: "event_ticket", event_key: eventKey, ticket_type: ticketType, quantity } });
+  const { error: genericError } = await admin.from("orders").insert({ user_id: authUser.id, store_order_id: storeOrder.id, status: "pending", reference, provider: "mercadopago", amount: total, currency: "MXN", metadata: { kind: "event_ticket", event_key: eventKey, ticket_type: ticketType, quantity, subtotal, service_fee: serviceFee, service_fee_rate: SERVICE_FEE_RATE } });
   if (genericError) { await admin.from("store_orders").update({ status: "cancelled" }).eq("id", storeOrder.id); return json({ error: "No se pudo registrar la orden." }, 500); }
 
   const client = new MercadoPagoConfig({ accessToken, options: { timeout: 7000 } });
@@ -94,10 +101,10 @@ Deno.serve(async (req) => {
     const providerPaymentId = paymentIdFrom(mpResult);
     const status = paymentStatus(mpResult.status ?? mpResult.transactions?.payments?.[0]?.status);
     await admin.from("store_orders").update({ provider_order_id: providerOrderId || null, provider_payment_id: providerPaymentId || null }).eq("id", storeOrder.id);
-    const { error: ledgerError } = await admin.rpc("process_store_payment_event", { p_order_id: storeOrder.id, p_provider: "mercadopago", p_provider_event_id: `order:${providerOrderId || reference}:${status}`, p_idempotency_key: reference, p_provider_order_id: providerOrderId || null, p_provider_payment_id: providerPaymentId || providerOrderId || reference, p_event_type: status, p_provider_event_at: null, p_amount: total, p_currency: "MXN", p_payload: { source: "create-ticket-order", reference, status, amount: total, currency: "MXN" } });
+    const { error: ledgerError } = await admin.rpc("process_store_payment_event", { p_order_id: storeOrder.id, p_provider: "mercadopago", p_provider_event_id: `order:${providerOrderId || reference}:${status}`, p_idempotency_key: reference, p_provider_order_id: providerOrderId || null, p_provider_payment_id: providerPaymentId || providerOrderId || reference, p_event_type: status, p_provider_event_at: null, p_amount: total, p_currency: "MXN", p_payload: { source: "create-ticket-order", reference, status, subtotal, service_fee: serviceFee, service_fee_rate: SERVICE_FEE_RATE, amount: total, currency: "MXN" } });
     if (ledgerError) return json({ error: "El pago fue procesado, pero la orden no pudo actualizarse." }, 500);
     const { data: issued } = status === "paid" ? await admin.from("event_tickets").select("event_key,folio,qr_payload,ticket_type,price").eq("store_order_id", storeOrder.id).order("folio") : { data: [] };
-    return json({ order_id: storeOrder.id, reference, status, provider_order_id: providerOrderId, tickets: issued ?? [] });
+    return json({ order_id: storeOrder.id, reference, status, provider_order_id: providerOrderId, subtotal, service_fee: serviceFee, service_fee_rate: SERVICE_FEE_RATE, total, tickets: issued ?? [] });
   } catch (error) {
     await admin.from("store_orders").update({ status: "cancelled" }).eq("id", storeOrder.id);
     const details = providerErrorDetails(error);

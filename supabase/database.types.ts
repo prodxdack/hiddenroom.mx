@@ -334,7 +334,9 @@ export type Database = {
           notes: string | null
           price: number
           qr_payload: string
+          reserved_until: string | null
           sold_at: string | null
+          store_order_id: string | null
           status: string
           ticket_type: string
           updated_at: string
@@ -353,7 +355,9 @@ export type Database = {
           notes?: string | null
           price?: number
           qr_payload: string
+          reserved_until?: string | null
           sold_at?: string | null
+          store_order_id?: string | null
           status?: string
           ticket_type?: string
           updated_at?: string
@@ -372,7 +376,9 @@ export type Database = {
           notes?: string | null
           price?: number
           qr_payload?: string
+          reserved_until?: string | null
           sold_at?: string | null
+          store_order_id?: string | null
           status?: string
           ticket_type?: string
           updated_at?: string
@@ -1943,6 +1949,7 @@ export type Database = {
           provider: string
           provider_order_id: string | null
           provider_payment_id: string | null
+          service_fee: number
           status: string
           stripe_payment_intent: string | null
           stripe_session_id: string | null
@@ -1962,6 +1969,7 @@ export type Database = {
           provider?: string
           provider_order_id?: string | null
           provider_payment_id?: string | null
+          service_fee?: number
           status?: string
           stripe_payment_intent?: string | null
           stripe_session_id?: string | null
@@ -1981,6 +1989,7 @@ export type Database = {
           provider?: string
           provider_order_id?: string | null
           provider_payment_id?: string | null
+          service_fee?: number
           status?: string
           stripe_payment_intent?: string | null
           stripe_session_id?: string | null

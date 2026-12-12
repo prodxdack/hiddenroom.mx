@@ -8,7 +8,7 @@
   <link rel="icon" type="image/webp" href="../assets/img/orange_logo.webp">
   <link rel="stylesheet" href="../assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
   <link rel="stylesheet" href="../styles-20260809.css?v=20261019-footer-mysauth-logo-v2">
-  <link rel="stylesheet" href="tickets.css?v=20261210-ticket-purchase-ux-v3">
+  <link rel="stylesheet" href="tickets.css?v=20261211-ticket-purchase-account-fee-v1">
 </head>
 <body class="tickets-page hr-page" data-hr-chrome data-hr-context="tickets">
   <div id="hr-global-nav"></div>
@@ -28,7 +28,7 @@
           <label class="hr-field"><span>Correo</span><input id="customer-email" class="hr-input" type="email" maxlength="254" required></label>
           <label class="hr-field"><span>Teléfono</span><input id="customer-phone" class="hr-input" type="tel" maxlength="30" required></label>
         </div>
-        <p id="ticket-summary" class="hr-subtitle"></p>
+        <div id="ticket-summary" class="ticket-purchase-summary" aria-live="polite"></div>
         <button id="continue-payment" class="primary-button hr-btn" type="submit">Continuar al pago</button>
       </form>
       <section id="payment-panel" class="payment-panel hr-stack" hidden>
@@ -44,7 +44,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="../site.js?v=20261209-tickets-admin-layout-v1"></script>
   <script src="../store/payment-config.js?v=20260808-mp-test"></script>
-  <script type="module" src="buy.js?v=20261211-ticket-purchase-public-name-v2"></script>
+  <script type="module" src="buy.js?v=20261211-ticket-purchase-account-fee-v1"></script>
 </body>
 </html>
 
