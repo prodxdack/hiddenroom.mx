@@ -1,9 +1,11 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
-import { PaymentForm } from "../store/payment-form.js";
+import { PaymentForm } from "../store/payment-form.js?v=20261212-mercadopago-prepaid-card-v1";
 
 const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabase = await (window.HiddenRoomSupabase?.getClient
+  ? window.HiddenRoomSupabase.getClient()
+  : Promise.resolve(createClient(SUPABASE_URL, SUPABASE_ANON_KEY)));
 const eventKey = new URLSearchParams(window.location.search).get("event")?.trim().toUpperCase() || "";
 const SERVICE_FEE_RATE = 0.10;
 const els = { meta: document.getElementById("ticket-event-meta"), form: document.getElementById("ticket-buy-form"), panel: document.getElementById("ticket-buy-panel"), type: document.getElementById("ticket-type"), quantity: document.getElementById("ticket-quantity"), summary: document.getElementById("ticket-summary"), continue: document.getElementById("continue-payment"), payment: document.getElementById("payment-panel"), back: document.getElementById("payment-back"), status: document.getElementById("ticket-status"), paymentStatus: document.getElementById("payment-status"), result: document.getElementById("ticket-result") };

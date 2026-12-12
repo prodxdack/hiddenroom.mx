@@ -34,6 +34,11 @@ export class PaymentForm {
         ...(this.payer ? { payer: this.payer } : {}),
       },
       customization: {
+        paymentMethods: {
+          creditCard: "all",
+          debitCard: "all",
+          prepaidCard: "all",
+        },
         visual: {
           style: {
             theme: "dark",
@@ -62,3 +67,4 @@ export class PaymentForm {
     this.controller = null;
   }
 }
+

@@ -1,4 +1,4 @@
-import { PaymentForm } from "./payment-form.js";
+import { PaymentForm } from "./payment-form.js?v=20261212-mercadopago-prepaid-card-v1";
 import { beatCardMarkup } from "./beat_store/beat-card.js?v=20261019-beat-card-component-v2";
 
 export const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
@@ -976,3 +976,4 @@ export function escapeHtml(value) {
 
 // Futuras pasarelas:
 // TODO: createPayPalCheckout(customerData, cartItems)
+
