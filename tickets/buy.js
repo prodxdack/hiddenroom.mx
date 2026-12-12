@@ -8,7 +8,7 @@ const supabase = await (window.HiddenRoomSupabase?.getClient
   : Promise.resolve(createClient(SUPABASE_URL, SUPABASE_ANON_KEY)));
 const eventKey = new URLSearchParams(window.location.search).get("event")?.trim().toUpperCase() || "";
 const SERVICE_FEE_RATE = 0.10;
-const els = { meta: document.getElementById("ticket-event-meta"), form: document.getElementById("ticket-buy-form"), panel: document.getElementById("ticket-buy-panel"), type: document.getElementById("ticket-type"), quantity: document.getElementById("ticket-quantity"), summary: document.getElementById("ticket-summary"), continue: document.getElementById("continue-payment"), payment: document.getElementById("payment-panel"), back: document.getElementById("payment-back"), status: document.getElementById("ticket-status"), paymentStatus: document.getElementById("payment-status"), result: document.getElementById("ticket-result") };
+const els = { meta: document.getElementById("ticket-event-meta"), form: document.getElementById("ticket-buy-form"), panel: document.getElementById("ticket-buy-panel"), type: document.getElementById("ticket-type"), quantity: document.getElementById("ticket-quantity"), summary: document.getElementById("ticket-summary"), continue: document.getElementById("continue-payment"), payment: document.getElementById("payment-panel"), back: document.getElementById("payment-back"), status: document.getElementById("ticket-status"), paymentStatus: document.getElementById("payment-status"), result: document.getElementById("ticket-result"), toastRegion: document.getElementById("ticket-toast-region") };
 let inventory = [];
 let eventData = null;
 let paymentForm = null;
@@ -28,6 +28,39 @@ const eventTime = (value) => {
 const setStatus = (message, error = false) => { els.status.textContent = message; els.status.dataset.state = error ? "error" : ""; };
 const roundMoney = (value) => Math.round((Number(value) || 0) * 100) / 100;
 const serviceFeeRate = () => Number(eventData?.service_fee_rate) > 0 ? Number(eventData.service_fee_rate) : SERVICE_FEE_RATE;
+const safeErrorText = (error) => String(error?.message || error || "Error desconocido.")
+  .replace(/\b(?:\d[ -]?){12,19}\b/g, "[datos de tarjeta ocultos]")
+  .replace(/(token|cvv|security.?code|card.?number)\s*[:=]\s*[^\s,;]+/gi, "$1: [oculto]")
+  .slice(0, 500);
+function showErrorToast(error, context = "checkout") {
+  if (!els.toastRegion) return;
+  const message = safeErrorText(error);
+  const code = `HR-${context.toUpperCase()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+  const details = [
+    "Hidden Room · reporte de checkout",
+    `Código: ${code}`,
+    `Evento: ${eventKey || "sin evento"}`,
+    `Mensaje: ${message}`,
+    `URL: ${window.location.href}`,
+    `Fecha: ${new Date().toISOString()}`,
+  ].join("\n");
+  const toast = document.createElement("article");
+  toast.className = "hr-toast hr-toast--error hr-toast--visible ticket-toast";
+  toast.setAttribute("role", "alert");
+  toast.innerHTML = '<span class="hr-toast__dot" aria-hidden="true"></span><div class="ticket-toast__message"><strong>No se pudo completar la compra</strong><span></span><span class="ticket-toast__code"></span><div class="ticket-toast__actions"><button type="button" data-copy-error>Copiar diagnóstico</button><a target="_blank" rel="noopener noreferrer" data-report-error>Enviar por WhatsApp</a></div></div>';
+  toast.querySelector(".ticket-toast__message span").textContent = message;
+  toast.querySelector(".ticket-toast__code").textContent = `Referencia: ${code}`;
+  toast.querySelector("[data-copy-error]").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(details);
+      toast.querySelector("[data-copy-error]").textContent = "Diagnóstico copiado";
+    } catch {
+      toast.querySelector("[data-copy-error]").textContent = "No se pudo copiar";
+    }
+  });
+  toast.querySelector("[data-report-error]").href = `https://wa.me/525542881737?text=${encodeURIComponent(details)}`;
+  els.toastRegion.replaceChildren(toast);
+}
 const calculateTotals = (price, quantity) => {
   const subtotal = roundMoney(Number(price) * Number(quantity));
   const serviceFee = roundMoney(subtotal * serviceFeeRate());
@@ -92,26 +125,33 @@ async function showPayment() {
   paymentForm?.unmount();
   const publicKey = window.VITE_MP_PUBLIC_KEY || "";
   const totals = calculateTotals(selected.price, quantity);
-  paymentForm = new PaymentForm({ publicKey, amount: totals.total, containerId: "cardPaymentBrick_container", payer: { email: document.getElementById("customer-email").value.trim() }, onReady: () => { els.paymentStatus.textContent = "Formulario listo."; }, onError: () => { els.paymentStatus.textContent = "Mercado Pago no pudo cargar el formulario."; }, onSubmit: submitPayment });
+  paymentForm = new PaymentForm({ publicKey, amount: totals.total, containerId: "cardPaymentBrick_container", payer: { email: document.getElementById("customer-email").value.trim() }, onReady: () => { els.paymentStatus.textContent = "Formulario listo."; }, onError: (error) => { const message = safeErrorText(error || "Mercado Pago no pudo cargar el formulario."); els.paymentStatus.textContent = message; showErrorToast(message, "brick"); }, onSubmit: submitPayment });
   await paymentForm.mount();
 }
 
 async function submitPayment(card) {
-  els.paymentStatus.textContent = "Procesando pago…";
-  const selected = selectedInventory();
-  const quantity = Number(els.quantity.value);
-  const { data } = await supabase.auth.getSession();
-  currentSession = data.session;
-  if (!currentSession?.access_token) throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
-  const totals = calculateTotals(selected.price, quantity);
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/create-ticket-order`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${currentSession.access_token}` }, body: JSON.stringify({ event_key: eventKey, ticket_type: selected.ticket_type, quantity, customer: { name: document.getElementById("customer-name").value.trim(), email: document.getElementById("customer-email").value.trim(), phone: document.getElementById("customer-phone").value.trim() }, card }) });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || "No se pudo procesar el pago.");
-  if (payload.status === "paid" && payload.tickets?.length) { els.payment.hidden = true; els.panel.hidden = true; renderResult(payload.tickets, { subtotal: payload.subtotal ?? totals.subtotal, service_fee: payload.service_fee ?? totals.serviceFee, total: payload.total ?? totals.total }); setStatus("Pago confirmado."); }
-  else els.paymentStatus.textContent = "Pago recibido; Mercado Pago está confirmando la orden. Revisa tu correo o contacta a Hidden Room si no recibes tus tickets.";
+  try {
+    els.paymentStatus.textContent = "Procesando pago…";
+    const selected = selectedInventory();
+    const quantity = Number(els.quantity.value);
+    const { data } = await supabase.auth.getSession();
+    currentSession = data.session;
+    if (!currentSession?.access_token) throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
+    const totals = calculateTotals(selected.price, quantity);
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/create-ticket-order`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${currentSession.access_token}` }, body: JSON.stringify({ event_key: eventKey, ticket_type: selected.ticket_type, quantity, customer: { name: document.getElementById("customer-name").value.trim(), email: document.getElementById("customer-email").value.trim(), phone: document.getElementById("customer-phone").value.trim() }, card }) });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || "No se pudo procesar el pago.");
+    if (payload.status === "paid" && payload.tickets?.length) { els.payment.hidden = true; els.panel.hidden = true; renderResult(payload.tickets, { subtotal: payload.subtotal ?? totals.subtotal, service_fee: payload.service_fee ?? totals.serviceFee, total: payload.total ?? totals.total }); setStatus("Pago confirmado."); }
+    else els.paymentStatus.textContent = "Pago recibido; Mercado Pago está confirmando la orden. Revisa tu correo o contacta a Hidden Room si no recibes tus tickets.";
+  } catch (error) {
+    const message = safeErrorText(error);
+    els.paymentStatus.textContent = message;
+    showErrorToast(message, "payment");
+    throw error;
+  }
 }
 
-els.form.addEventListener("submit", async (event) => { event.preventDefault(); try { els.continue.disabled = true; setStatus(""); await showPayment(); } catch (error) { setStatus(error instanceof Error ? error.message : "No se pudo continuar.", true); } finally { els.continue.disabled = false; } });
+els.form.addEventListener("submit", async (event) => { event.preventDefault(); try { els.continue.disabled = true; setStatus(""); await showPayment(); } catch (error) { const message = safeErrorText(error); setStatus(message, true); showErrorToast(message, "checkout"); } finally { els.continue.disabled = false; } });
 els.back.addEventListener("click", () => { paymentForm?.unmount(); els.payment.hidden = true; els.form.hidden = false; });
 els.type.addEventListener("change", updateSummary); els.quantity.addEventListener("input", updateSummary);
 
