@@ -210,6 +210,84 @@
   color: var(--green);
 }
 
+.ticket-toast-region {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--hr-beat-player-offset, 120px) + 20px + env(safe-area-inset-bottom, 0px));
+  z-index: calc(var(--hr-z-toast, 10004) + 5);
+  display: grid;
+  gap: 10px;
+  width: min(440px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.ticket-toast {
+  width: auto;
+  max-width: none;
+  pointer-events: auto;
+}
+
+.ticket-toast__message {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ticket-toast__message strong {
+  color: var(--hr-text);
+  font-family: var(--hr-font-display);
+  font-size: .76rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.ticket-toast__message span {
+  overflow-wrap: anywhere;
+}
+
+.ticket-toast__code {
+  color: var(--hr-muted);
+  font-family: var(--hr-font-mono);
+  font-size: .72rem;
+}
+
+.ticket-toast__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.ticket-toast__actions button,
+.ticket-toast__actions a {
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid var(--hr-border-strong);
+  background: transparent;
+  color: var(--hr-text);
+  font: 600 .7rem var(--hr-font-mono);
+  letter-spacing: .04em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.ticket-toast__actions button:hover,
+.ticket-toast__actions button:focus-visible,
+.ticket-toast__actions a:hover,
+.ticket-toast__actions a:focus-visible {
+  border-color: var(--hr-red);
+  color: var(--hr-red);
+}
+
+@media (max-width: 700px) {
+  .ticket-toast-region {
+    right: 12px;
+    left: 12px;
+    bottom: calc(var(--hr-beat-player-offset, 120px) + 14px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+  }
+}
+
 .tickets-results {
   margin-top: 22px;
   padding-top: 34px;
@@ -1291,8 +1369,6 @@
   }
 }
 
-
-
 @media (max-width: 900px) {
   .tickets-page input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
   .tickets-page select,
@@ -1300,3 +1376,4 @@
     font-size: 16px !important;
   }
 }
+
