@@ -16,7 +16,7 @@ const ECOSYSTEM_LINKS = [
   ["tickets", "/tickets/", "Tickets"],
   ["orbit", "/mysauth_orbit/", "ORBIT", true],
 ];
-const MORE_NAV_KEYS = new Set(["media", "kairen", "store", "empresas", "orbit"]);
+const MORE_NAV_KEYS = new Set(["academia", "kairen", "store", "empresas", "orbit"]);
 const HR_VIEW_AS_STORAGE_KEY = "hr_view_as_user";
 const HR_VIEW_AS_RETURN_KEY = "hr_view_as_return";
 const HR_VIEW_AS_BANNER_VISIBLE_KEY = "hr_view_as_banner_visible";
@@ -3345,10 +3345,23 @@ function renderGlobalNav() {
   });
   if (!document.documentElement.dataset.hrGlobalMoreListener) {
     document.documentElement.dataset.hrGlobalMoreListener = "true";
-    document.addEventListener("click", (event) => {
+    const pointerHandledSummaries = new WeakSet();
+    const handleGlobalMoreToggle = (event) => {
       const target = event.target instanceof Element ? event.target : null;
       const summary = target?.closest("[data-global-more-toggle]");
       if (!summary) return;
+
+      if (event.type === "click" && pointerHandledSummaries.has(summary)) {
+        pointerHandledSummaries.delete(summary);
+        event.preventDefault();
+        return;
+      }
+
+      if (event.type === "pointerup") {
+        pointerHandledSummaries.add(summary);
+        window.setTimeout(() => pointerHandledSummaries.delete(summary), 800);
+      }
+
       event.preventDefault();
       const details = summary.closest("details");
       if (!details) return;
@@ -3359,7 +3372,9 @@ function renderGlobalNav() {
           drawer?.scrollTo({ top: drawer.scrollHeight, behavior: "smooth" });
         });
       }
-    });
+    };
+    document.addEventListener("pointerup", handleGlobalMoreToggle);
+    document.addEventListener("click", handleGlobalMoreToggle);
   }
   document.querySelector(".hr-global-drawer")?.addEventListener("click", (event) => {
     const actionButton = event.target.closest("[data-global-nav-action]");
