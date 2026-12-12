@@ -127,7 +127,7 @@ export async function mount({ root = document } = {}) {
       publicEventsStatus.textContent = "Aún no hay eventos públicos publicados.";
       return;
     }
-    publicEventsStatus.textContent = "Precios y disponibilidad se calculan con los tickets generados en Admin.";
+    publicEventsStatus.textContent = "Compra tus accesos de forma segura con Mercado Pago.";
     const cards = await Promise.all(events.map(async (event) => {
       try {
         return renderEventCard(event, summarizeInventory(await loadInventory(event.event_key), event.status));
