@@ -35,6 +35,9 @@ export class PaymentForm {
       },
       customization: {
         paymentMethods: {
+          types: {
+            excluded: [],
+          },
           creditCard: "all",
           debitCard: "all",
           prepaidCard: "all",
