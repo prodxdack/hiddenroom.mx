@@ -16,7 +16,7 @@ const ECOSYSTEM_LINKS = [
   ["tickets", "/tickets/", "Tickets"],
   ["orbit", "/mysauth_orbit/", "ORBIT", true],
 ];
-const MORE_NAV_KEYS = new Set(["media", "kairen", "tickets", "orbit"]);
+const MORE_NAV_KEYS = new Set(["media", "kairen", "store", "empresas", "orbit"]);
 const HR_VIEW_AS_STORAGE_KEY = "hr_view_as_user";
 const HR_VIEW_AS_RETURN_KEY = "hr_view_as_return";
 const HR_VIEW_AS_BANNER_VISIBLE_KEY = "hr_view_as_banner_visible";
@@ -3351,7 +3351,14 @@ function renderGlobalNav() {
       if (!summary) return;
       event.preventDefault();
       const details = summary.closest("details");
-      if (details) details.open = !details.open;
+      if (!details) return;
+      details.open = !details.open;
+      if (details.open && details.classList.contains("hr-global-drawer__more")) {
+        const drawer = details.closest(".hr-global-drawer");
+        requestAnimationFrame(() => {
+          drawer?.scrollTo({ top: drawer.scrollHeight, behavior: "smooth" });
+        });
+      }
     });
   }
   document.querySelector(".hr-global-drawer")?.addEventListener("click", (event) => {
