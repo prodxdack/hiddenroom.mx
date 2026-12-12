@@ -1,26 +1,24 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta property="og:title" content="Hidden Room Media | Producción, estudio y escena">
   <meta charset="UTF-8">
-  <meta name="robots" content="index, follow">
+  <meta name="robots" content="noindex, follow">
   <meta name="description" content="Historias y guías de Hidden Room sobre producción musical, estudio, licencias y la escena independiente.">
   <meta property="og:type" content="website">
   <meta property="og:description" content="Historias y guías de Hidden Room sobre producción musical, estudio, licencias y la escena independiente.">
-  <meta property="og:image" content="https://hiddenroom.mx/assets/img/social_preview.webp">
-  <meta property="og:url" content="https://hiddenroom.mx/media/">
+  <meta property="og:image" content="https://beta.hiddenroom.mx/assets/img/social_preview.webp">
+  <meta property="og:url" content="https://beta.hiddenroom.mx/media/">
 
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="canonical" href="https://hiddenroom.mx/media/">
+  <link rel="canonical" href="https://beta.hiddenroom.mx/media/">
   <title>Hidden Room Media | Producción, estudio y escena</title>
   <link rel="icon" type="image/webp" href="/assets/img/orange_logo.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Space+Grotesk:wght@400;500;600;700&family=Unbounded:wght@400;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../styles-20260809.css?v=20261020-production-mysauth-logo-v1">
-  <link rel="stylesheet" href="/assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
-  <link rel="stylesheet" href="./media.css?v=20261030-media-composition-v1">
+  <link rel="stylesheet" href="../styles-20260809.css?v=20261019-footer-mysauth-logo-v2">
+  <link rel="stylesheet" href="../assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
 
 </head>
 <body class="media-body hr-page" data-hr-chrome data-hr-context="media" data-hr-accent="media">
@@ -29,41 +27,54 @@
   <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
 
   <main>
-    <section class="media-hero" aria-labelledby="editorial-title">
-      <div class="hr-container media-hero__inner">
-        <div class="media-hero__copy">
-          <span class="media-kicker">Cultura / Producción / Escena</span>
-          <h1 id="editorial-title">Historias para la escena.</h1>
-          <p>Ideas, música y cultura independiente desde Hidden Room.</p>
+    <section class="media-featured hr-section" aria-labelledby="editorial-title">
+      <div class="hr-container hr-stack hr-stack-xl">
+        <div class="media-section-heading hr-cluster">
+          <h2 id="editorial-title" class="hr-section-title">PRUEBA</h2>
         </div>
-        <div class="media-hero__articles">
-          <span class="media-kicker">Destacado · Media</span>
-          <div id="editorial-grid" class="featured-grid hr-card-grid"></div>
-        </div>
+        <p class="hr-subtitle">Contenido de Hidden Room sobre producción, estudio y escena, con un siguiente paso claro para seguir avanzando.</p>
         <div id="editorial-status" class="media-status hr-muted" role="status">Cargando contenido editorial…</div>
+        <div id="editorial-grid" class="featured-grid hr-card-grid"></div>
+        <nav class="article-explore hr-cluster" aria-label="Explora el ecosistema Hidden Room">
+          <a class="hr-btn hr-btn-ghost hr-btn-sm" href="/store/beat_store/"><span>Beat Store</span><small>Licencias y beats</small></a>
+          <a class="hr-btn hr-btn-ghost hr-btn-sm" href="/studio/"><span>Studio</span><small>Grabación y producción</small></a>
+          <a class="hr-btn hr-btn-ghost hr-btn-sm" href="/academia/"><span>Academia</span><small>Aprendizaje</small></a>
+          <a class="hr-btn hr-btn-ghost hr-btn-sm" href="/tickets/"><span>Events</span><small>Escena y accesos</small></a>
+        </nav>
+      </div>
+    </section>
+
+    <section class="media-featured hr-section" id="featured-section" aria-labelledby="featured-title" hidden>
+      <div class="hr-container hr-stack hr-stack-xl">
+      <div class="media-section-heading hr-cluster">
+        <h2 id="featured-title" class="hr-section-title">En portada</h2>
+      </div>
+      <div id="featured-grid" class="featured-grid hr-card-grid"></div>
       </div>
     </section>
 
     <section class="media-feed hr-section" aria-labelledby="feed-title">
       <div class="hr-container hr-stack hr-stack-xl">
-        <div class="media-section-heading">
-          <div><span class="media-kicker">Media / Archivo</span><h2 id="feed-title" class="hr-section-title">Últimas publicaciones</h2></div>
-          <p class="media-section-heading__intro">Historias, guías y conversaciones para seguir haciendo escena.</p>
-        </div>
+      <div class="media-section-heading hr-cluster">
+        <h2 id="feed-title" class="hr-section-title">Últimas publicaciones</h2>
+      </div>
 
-        <div class="media-archive-controls">
-          <nav id="media-category-nav" class="media-category-nav" aria-label="Categorías de Media"></nav>
-          <form class="media-toolbar" id="media-filters" role="search">
-            <label class="media-search hr-search">
-              <span class="sr-only">Buscar publicaciones</span>
-              <input id="media-search" class="hr-search-input" type="search" placeholder="Buscar historias…" autocomplete="off">
-            </label>
-          </form>
-        </div>
+      <form class="media-toolbar hr-filterbar" id="media-filters" role="search">
+        <label class="media-search hr-search">
+          <span class="sr-only">Buscar publicaciones</span>
+          <input id="media-search" class="hr-search-input" type="search" placeholder="Buscar en el archivo…" autocomplete="off">
+        </label>
+        <label class="media-category hr-field">
+          <span class="sr-only">Filtrar por categoría</span>
+          <select id="media-category" class="hr-select">
+            <option value="">Todas las categorías</option>
+          </select>
+        </label>
+      </form>
 
-        <div id="media-status" class="media-status hr-muted" role="status">Cargando publicaciones…</div>
-        <div id="posts-grid" class="posts-grid hr-card-grid"></div>
-        <button id="load-more" class="media-load-more hr-btn hr-btn-cyan" type="button" hidden>Cargar más</button>
+      <div id="media-status" class="media-status hr-muted" role="status">Cargando publicaciones…</div>
+      <div id="posts-grid" class="posts-grid hr-card-grid"></div>
+      <button id="load-more" class="media-load-more hr-btn hr-btn-cyan" type="button" hidden>Cargar más</button>
       </div>
     </section>
   </main>
@@ -73,10 +84,12 @@
     <p>La casa del under · México</p>
   </footer>
 
-<script src="../site.js?v=20261031-global-legal-gate-v7"></script>
+<script src="../site.js?v=20261019-footer-mysauth-logo-v2"></script>
   <script src="../analytics/analytics.js?v=20260830-analytics-minimum"></script>
-  <script type="module" src="./media.js?v=20261030-media-composition-v1"></script>
-  <script type="module" src="./static-articles.js?v=20261030-media-composition-v1"></script>
-<script src="/spa.js?v=20261004-site-copy-editor-v3"></script>
+  <script type="module" src="./media.js?v=20260808-phase3-polish"></script>
+  <script type="module" src="./static-articles.js?v=20260830-media-seo"></script>
+<script src="/spa.js?v=20261212-spa-viewport-sync-v1"></script>
 </body>
 </html>
+
+

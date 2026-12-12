@@ -39,11 +39,7 @@ function hrSpaCanPrefetch(url) {
 }
 function hrSpaEnsureRoot() {
   let root = document.getElementById('hr-spa-content');
-  if (root) {
-    const copyEditor = document.getElementById('hr-copy-editor');
-    if (copyEditor?.parentElement === root) document.body.appendChild(copyEditor);
-    return root;
-  }
+  if (root) return root;
   document.head.querySelectorAll('link[rel="stylesheet"]').forEach((link) => {
     if (!hrSpaIsGlobalStylesheet(link) && link.href.startsWith(window.location.origin)) {
       link.setAttribute('data-hr-spa-page-asset', '');
@@ -51,7 +47,7 @@ function hrSpaEnsureRoot() {
   });
   root = document.createElement('div');
   root.id = 'hr-spa-content';
-  const keep = new Set(['hr-global-nav', 'hr-copy-editor', 'cursor', 'cursorRing', 'hr-beat-player', 'hr-beat-player-fullscreen']);
+  const keep = new Set(['hr-global-nav', 'cursor', 'cursorRing', 'hr-beat-player', 'hr-beat-player-fullscreen']);
   [...document.body.children].forEach((child) => {
     if (keep.has(child.id) || child.matches('.hr-global-drawer, .hr-global-drawer__backdrop') || child.tagName === 'SCRIPT') return;
     root.appendChild(child);
@@ -119,6 +115,16 @@ async function hrSpaApplyDocument(parsed, url) {
     let description = document.querySelector('meta[name="description"]');
     if (!description) { description = document.createElement('meta'); description.name = 'description'; document.head.appendChild(description); }
     description.content = parsedDescription;
+  }
+  const parsedViewport = parsed.querySelector('meta[name="viewport"]')?.getAttribute('content');
+  if (parsedViewport) {
+    let viewport = document.querySelector('meta[name="viewport"]');
+    if (!viewport) {
+      viewport = document.createElement('meta');
+      viewport.name = 'viewport';
+      document.head.appendChild(viewport);
+    }
+    viewport.content = parsedViewport;
   }
   document.body.className = sourceBody.className;
   Object.keys(document.body.dataset).forEach((key) => delete document.body.dataset[key]);
@@ -257,7 +263,7 @@ async function hrSpaNavigate(input, { replace = false, fromPopState = false } = 
     root.removeAttribute("aria-busy");
     if (typeof window.renderGlobalNav === 'function') window.renderGlobalNav();
     if (typeof window.initGlobalFooter === 'function') window.initGlobalFooter();
-    if (typeof window.hydrateGlobalSession === 'function') await window.hydrateGlobalSession();
+    if (typeof window.hydrateGlobalSession === 'function') window.hydrateGlobalSession();
     window.dispatchEvent(new CustomEvent('hr:spa-content-updated', { detail: { url: url.href } }));
     document.querySelectorAll('.site-status').forEach((el) => { el.textContent = window.HiddenRoomSite?.status || el.textContent; });
     await hrSpaMount(parsed, url);
@@ -315,3 +321,4 @@ const hrSpaStyle = document.createElement('style');
 hrSpaStyle.id = 'hr-spa-style';
 hrSpaStyle.textContent = `#hr-spa-content{opacity:1;transform:translateY(0);transition:opacity 160ms ease,transform 180ms ease}#hr-spa-content.hr-spa-content--leaving{opacity:.18;transform:translateY(4px)}#hr-spa-content.hr-spa-content--entering{animation:hr-spa-enter 180ms ease both}body.hr-spa-loading{cursor:progress}@keyframes hr-spa-enter{from{opacity:.72;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){#hr-spa-content{transition:none}#hr-spa-content.hr-spa-content--entering{animation:none}}`;
 document.head.appendChild(hrSpaStyle);
+
