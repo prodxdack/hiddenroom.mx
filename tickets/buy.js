@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
-import { PaymentForm } from "../store/payment-form.js?v=20261212-mercadopago-prepaid-card-v1";
+import { PaymentForm } from "../store/payment-form.js?v=20261212-payment-methods-v2";
 
 const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";
@@ -72,7 +72,11 @@ async function loadInventory() {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || "No se pudo cargar la disponibilidad.");
   eventData = { ...(payload.event || {}), service_fee_rate: Number(payload.service_fee_rate) || SERVICE_FEE_RATE };
-  inventory = payload.inventory || [];
+  inventory = [...(payload.inventory || [])].sort((left, right) => {
+    const leftIsTest = String(left.ticket_type || '').toUpperCase() === 'TEST';
+    const rightIsTest = String(right.ticket_type || '').toUpperCase() === 'TEST';
+    return Number(leftIsTest) - Number(rightIsTest);
+  });
   const publicName = eventData.public_name || eventData.name || eventKey;
   els.meta.textContent = `${publicName} · ${eventDate(eventData.event_date)} · ${eventTime(eventData.event_time)} · ${eventData.venue || "Sede por confirmar"}${eventData.city ? ` · ${eventData.city}` : ""}`;
   if (!inventory.length) { els.type.innerHTML = '<option value="">Agotado</option>'; els.form.hidden = true; els.panel.hidden = true; setStatus("Este evento no tiene tickets disponibles en este momento."); return; }
