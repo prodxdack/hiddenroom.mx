@@ -1,5 +1,22 @@
+.events-admin-page {
+  min-height: 100dvh;
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
+}
+
+.events-admin-page .db-main {
+  min-height: 100dvh;
+  overflow: visible;
+  padding-bottom: calc(var(--hr-beat-player-offset, 120px) + 32px + env(safe-area-inset-bottom));
+}
+
 .events-admin-page .db-table-wrap {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .events-admin-page .db-table {
