@@ -15550,3 +15550,13 @@ body span[data-hr-copy-segment] {
   .store-beat-row { grid-auto-columns: minmax(260px, 78vw); }
   .store-product-grid { grid-template-columns: 1fr; }
 }
+
+
+/* Keep mobile form controls at iOS's no-zoom threshold when focused. */
+@media (max-width: 900px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
