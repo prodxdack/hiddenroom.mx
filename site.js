@@ -3343,13 +3343,17 @@ function renderGlobalNav() {
   document.querySelectorAll("[data-global-drawer-close]").forEach((control) => {
     control.addEventListener("click", () => toggleGlobalDrawer(false));
   });
-  document.querySelectorAll("[data-global-more-toggle]").forEach((summary) => {
-    summary.addEventListener("click", (event) => {
+  if (!document.documentElement.dataset.hrGlobalMoreListener) {
+    document.documentElement.dataset.hrGlobalMoreListener = "true";
+    document.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const summary = target?.closest("[data-global-more-toggle]");
+      if (!summary) return;
       event.preventDefault();
       const details = summary.closest("details");
       if (details) details.open = !details.open;
     });
-  });
+  }
   document.querySelector(".hr-global-drawer")?.addEventListener("click", (event) => {
     const actionButton = event.target.closest("[data-global-nav-action]");
     if (actionButton) {
