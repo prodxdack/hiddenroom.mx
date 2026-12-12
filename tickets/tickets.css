@@ -1291,3 +1291,12 @@
   }
 }
 
+
+
+@media (max-width: 900px) {
+  .tickets-page input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  .tickets-page select,
+  .tickets-page textarea {
+    font-size: 16px !important;
+  }
+}
