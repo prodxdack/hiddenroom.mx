@@ -64,7 +64,7 @@ async function init() {
 async function requireViewSession() {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) {
-    window.location.replace("/portal/login.html");
+    window.location.replace("/portal/");
     return null;
   }
 
