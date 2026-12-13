@@ -138,4 +138,4 @@ Desde un celular conectado a la misma red LAN:
 http://192.168.1.178:8882/
 ```
 
-La segunda URL sirve la copia allowlisted final del frontend, sin `.git`, `.codex`, `.aws`, `.agents`, `node_modules`, configuraciones operativas ni archivos de secretos. La copia LAN final contiene 262 archivos públicos y se sirve solo en la IP local `192.168.1.178`.
+La segunda URL sirve la copia allowlisted final del frontend, sin `.git`, `.codex`, `.aws`, `.agents`, `node_modules`, configuraciones operativas ni archivos de secretos. La copia LAN final contiene 264 archivos públicos y se sirve solo en la IP local `192.168.1.178`.
