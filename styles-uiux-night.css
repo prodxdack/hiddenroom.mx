@@ -51,6 +51,28 @@
 }
 
 @media (min-width: 621px) and (max-width: 900px) {
+  /* Tablet uses the same compact chrome, so retain the brand mark there too. */
+  #hr-global-nav .hr-nav__brand > .hr-nav__brand-primary {
+    display: inline-flex;
+    align-items: center;
+    width: 46px;
+    min-width: 46px;
+    height: 32px;
+  }
+
+  #hr-global-nav .hr-nav__brand > .hr-nav__brand-primary > span {
+    display: none;
+  }
+
+  #hr-global-nav .hr-nav__brand > .hr-nav__brand-primary > img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+@media (min-width: 621px) and (max-width: 900px) {
   /* Tablet keeps the compact menu, but should retain the primary commercial
      doorway that is already present on mobile. */
   #hr-global-nav .hr-nav__mobile-cta {
