@@ -29,6 +29,7 @@ Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. N
 - Reproductor cargado compacto en móvil para que no cubra título, datos ni CTA.
 - La tarjeta desktop reserva espacio inferior dinámico para que “Comprar boletos” no quede detrás del reproductor.
 - La subnavegación ahora muestra “Próximos eventos” y “Mis boletos”; “Comprar” aparece en el flujo de compra.
+- Si un flyer remoto tarda o falla, la tarjeta sustituye el hueco vacío por un placeholder accesible y conserva el flujo de compra.
 
 ### Media
 
@@ -79,6 +80,7 @@ Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. N
 - `f73d342` — `fix(studio): keep hero title words intact`
 - `bf1199b` — `fix(empresas): restore commercial page assets`
 - `11e309e` — `fix(games): restore public minigame assets`
+- `09ec31c` — `fix(tickets): show fallback when flyer fails`
 
 ## Pruebas realizadas
 
@@ -114,6 +116,7 @@ Las capturas están en el directorio de visualizaciones de la sesión:
 - `jingles-desktop-after-css.png`, `jingles-mobile-after-css.png`
 - `lan-tickets-desktop.png`, `lan-tickets-mobile.png`
 - `lan-empresas-mobile.png`, `lan-tickets-mobile-final.png`
+- `lan-8765-empresas-mobile-final.png`, `lan-8765-tickets-mobile-final-v2.png`
 - `flappy-mobile-after-assets.png`, `kien-gana-mobile-after-css.png`
 
 ## Pendientes
@@ -135,7 +138,7 @@ http://127.0.0.1:8880/
 Desde un celular conectado a la misma red LAN:
 
 ```text
-http://192.168.1.178:8882/
+http://192.168.1.178:8765/
 ```
 
 La segunda URL sirve la copia allowlisted final del frontend, sin `.git`, `.codex`, `.aws`, `.agents`, `node_modules`, configuraciones operativas ni archivos de secretos. La copia LAN final contiene 264 archivos públicos y se sirve solo en la IP local `192.168.1.178`.
