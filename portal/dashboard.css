@@ -1149,6 +1149,8 @@
   color: var(--red);
   flex-shrink: 0;
   user-select: none;
+  overflow: hidden;
+  border-radius: 50%;
 }
 
 .db-profile__avatar-wrap {
@@ -1181,6 +1183,83 @@
   font-size: 9px;
   line-height: 1.1;
   white-space: nowrap;
+}
+
+.portal-profile-avatar-editor {
+  display: grid;
+  gap: 12px;
+  width: min(280px, 100%);
+  margin-top: var(--hr-space-sm);
+  padding: 12px;
+  border: 1px solid var(--hr-border);
+  background: var(--hr-surface-2);
+}
+
+.portal-profile-avatar-editor[hidden] {
+  display: none;
+}
+
+.portal-profile-avatar-editor .beat-cover-editor__stage {
+  width: min(240px, 100%);
+  aspect-ratio: 1;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--hr-border-strong);
+  background: var(--hr-bg);
+  touch-action: none;
+  user-select: none;
+}
+
+.portal-profile-avatar-editor .beat-cover-editor__stage::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border: 1px solid rgba(255, 255, 255, .34);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.portal-profile-avatar-editor .beat-cover-editor__stage img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transform-origin: center;
+  pointer-events: none;
+  user-select: none;
+}
+
+.portal-profile-avatar-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Keep the Hidden Room mark visible in the portal header. */
+.db-body #hr-global-nav .hr-nav[data-module="portal"] .hr-nav__brand {
+  width: auto !important;
+  max-width: 180px !important;
+  visibility: visible;
+  opacity: 1;
+}
+
+.db-body #hr-global-nav .hr-nav[data-module="portal"] .hr-nav__brand-primary {
+  display: inline-flex !important;
+  align-items: center;
+}
+
+.db-body #hr-global-nav .hr-nav[data-module="portal"] .hr-nav__brand-primary > img {
+  display: block !important;
+  width: 82px !important;
+  max-width: 82px !important;
+  max-height: 32px;
+}
+
+@media (max-width: 620px) {
+  .db-body #hr-global-nav .hr-nav[data-module="portal"] .hr-nav__brand-primary > img {
+    width: 44px !important;
+    max-width: 44px !important;
+  }
 }
 
 .db-profile__header {

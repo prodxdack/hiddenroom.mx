@@ -18,6 +18,7 @@
 
 import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261018-debian-cloud-picker-v2";
 import { getHrDisclosureState, renderHrDisclosure } from "../assets/js/hr-disclosure.js?v=20261028-hr-disclosure-v2";
+import { initProfileAvatarEditor } from "../assets/js/profile-avatar-editor.js?v=20261213-portal-profile-avatar-v1";
 import { createCrmController } from "./crm.js?v=20261112-crm-commercial-hardening-v1";
 import { createWorkforceController } from "./workforce.js?v=20261213-portal-workforce-v1";
 
@@ -101,6 +102,7 @@ const TRANSACTION_CONCEPT_OPTIONS = [
 ];
 const EVENT_FINANCE_CONCEPT_OPTIONS = ['VENUE APARTADO', 'VENUE LIQUIDACIÓN', 'FLYER', 'OTRO'];
 const CLOUD_HIDDENROOM_URL = 'https://cloud.mysauth.com/';
+const PROFILE_AVATAR_CLOUD_ORIGIN = 'https://cloud.hiddenroom.mx';
 const CLOUD_PUBLIC_HOSTS = new Set(['cloud.mysauth.com', 'cloud.hiddenroom.mx']);
 const CLOUD_FUNCTION_BASE = `${SUPABASE_URL}/functions/v1`;
 const INSTAGRAM_SCRAPER_URL = 'http://127.0.0.1:4317';
@@ -436,6 +438,9 @@ const state = {
   /** Monotonic render guard for async section transitions */
   renderToken: 0,
 
+  /** Cache-bust value after changing the profile photo in this session */
+  avatarVersion: 0,
+
   /** Session may be stale when UI role and API/RLS responses disagree */
   sessionStale: false,
 
@@ -457,6 +462,8 @@ const state = {
     error: '',
   },
 };
+
+let portalAvatarEditorController = null;
 
 /**
  * Immutable-ish state update.
@@ -2284,6 +2291,7 @@ async function renderSection(sectionKey) {
     wrap.innerHTML = `${renderSessionStaleBanner()}${html}`;
     enhancePasswordToggles(wrap);
     restorePersistedTableSearches(wrap);
+    if (sectionKey === 'overview') initPortalProfileAvatarEditor(wrap);
   } catch (error) {
     if (state.renderToken !== renderToken) return;
     console.error('[HR] renderSection:', error);
@@ -2313,6 +2321,94 @@ async function renderSection(sectionKey) {
    Section 7  TOPBAR HELPERS
 ================================================================ */
 
+function resolveDashboardAvatarUrl(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  let resolved = raw;
+  if (/^\/api\/beat-store\/producer-avatar(?:\?|$)/i.test(raw)) {
+    resolved = new URL(raw, PROFILE_AVATAR_CLOUD_ORIGIN).href;
+  } else if (raw.startsWith('/') && !raw.startsWith('//')) {
+    resolved = new URL(raw, window.location.origin).href;
+  }
+  if (state.avatarVersion > 0 && /^(?:https?:|\/)/i.test(resolved)) {
+    resolved += (resolved.includes('?') ? '&' : '?') + 'v=' + state.avatarVersion;
+  }
+  return resolved;
+}
+
+function profileAvatarMarkup(user) {
+  const avatarUrl = resolveDashboardAvatarUrl(user?.avatar_url);
+  if (avatarUrl && !isBlockedAvatarHost(avatarUrl)) {
+    return '<img src="' + escapeAttr(avatarUrl) + '" alt="Foto de perfil">';
+  }
+  return escapeHTML((user?.display_name ?? user?.email ?? '?')[0].toUpperCase());
+}
+
+function portalProfileAvatarChangeMarkup() {
+  return '<div class="portal-profile-avatar-actions"><label class="secondary-button producer-avatar-change" for="portal-profile-avatar-file">Cambiar foto<input id="portal-profile-avatar-file" type="file" accept="image/*,.jpg,.jpeg,.png,.webp" hidden></label></div>';
+}
+
+function portalProfileAvatarEditorMarkup() {
+  return \`
+    <div id="portal-profile-avatar-editor" class="beat-cover-editor portal-profile-avatar-editor" hidden>
+      <div class="beat-cover-editor__stage" id="portal-profile-avatar-stage" aria-label="Recorte de foto de perfil">
+        <img id="portal-profile-avatar-preview" alt="Vista previa de la foto de perfil">
+      </div>
+      <div class="beat-cover-editor__controls">
+        <button id="portal-profile-avatar-reset" class="secondary-button" type="button">Restablecer recorte</button>
+        <label class="hr-label" for="portal-profile-avatar-zoom">Zoom <input id="portal-profile-avatar-zoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+        <div class="portal-profile-avatar-editor__actions">
+          <button id="portal-profile-avatar-save" class="primary-button" type="button">Guardar foto</button>
+          <button id="portal-profile-avatar-cancel" class="secondary-button" type="button">Cancelar</button>
+        </div>
+        <p id="portal-profile-avatar-status" class="producer-avatar-status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  \`;
+}
+
+function initPortalProfileAvatarEditor(root) {
+  const input = root.querySelector('#portal-profile-avatar-file');
+  const editor = root.querySelector('#portal-profile-avatar-editor');
+  if (!input || !editor) return;
+
+  portalAvatarEditorController?.destroy();
+  portalAvatarEditorController = initProfileAvatarEditor({
+    input,
+    editor,
+    preview: root.querySelector('#portal-profile-avatar-preview'),
+    stage: root.querySelector('#portal-profile-avatar-stage'),
+    zoom: root.querySelector('#portal-profile-avatar-zoom'),
+    resetButton: root.querySelector('#portal-profile-avatar-reset'),
+    cancelButton: root.querySelector('#portal-profile-avatar-cancel'),
+    saveButton: root.querySelector('#portal-profile-avatar-save'),
+    status: root.querySelector('#portal-profile-avatar-status'),
+    onSave: async ({ file, crop }) => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Sesión requerida para cambiar la foto.');
+
+      const endpoint = new URL(PROFILE_AVATAR_CLOUD_ORIGIN + '/api/beat-store/producer-avatar');
+      endpoint.searchParams.set('crop', JSON.stringify(crop));
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + session.access_token,
+          'Content-Type': file.type || 'application/octet-stream',
+        },
+        body: file,
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'No se pudo procesar la foto.');
+
+      state.user = { ...state.user, avatar_url: result.avatar_url || state.user.avatar_url };
+      state.avatarVersion = Date.now();
+      hydrateTopbar();
+      await renderSection(state.activeSection);
+      showToast('Foto de perfil actualizada.', 'success');
+    },
+  });
+}
+
 function hydrateTopbar() {
   const nameEl   = document.getElementById('js-user-display-name');
   const avatarEl = document.getElementById('js-user-avatar');
@@ -2323,10 +2419,7 @@ function hydrateTopbar() {
   const shortName = String(fullName).trim().split(/\s+/)[0] || 'Usuario';
   if (nameEl) nameEl.textContent = `Hola, ${shortName}`;
   if (avatarEl) {
-    const avatarUrl = String(state.user.avatar_url ?? '').trim();
-    const resolvedAvatarUrl = /^\/api\/beat-store\/producer-avatar(?:\?|$)/i.test(avatarUrl)
-      ? new URL(avatarUrl, 'https://cloud.hiddenroom.mx').href
-      : avatarUrl;
+    const resolvedAvatarUrl = resolveDashboardAvatarUrl(state.user.avatar_url);
     const renderFallback = () => {
       const fallback = document.createElement('img');
       fallback.src = '/assets/img/np-negative.webp';
@@ -2876,7 +2969,10 @@ function renderClientOverview() {
     + renderPortalSectionHeader('Cliente', 'Hola, ' + firstName, 'section-client-home-title')
     + '<article class="db-card hr-card db-card--profile hr-profile-card db-client-home-profile" aria-label="Perfil de usuario">'
     + '<div class="db-card__inner hr-profile-card__body">'
-    + '<div class="db-profile__avatar" aria-hidden="true">' + escapeHTML((user?.display_name ?? user?.email ?? '?')[0].toUpperCase()) + '</div>'
+    + '<div class="db-profile__avatar-wrap">'
+    + '<div class="db-profile__avatar" aria-hidden="true">' + profileAvatarMarkup(user) + '</div>'
+    + portalProfileAvatarChangeMarkup()
+    + '</div>'
     + '<div class="db-profile__info">'
     + '<h2 class="db-profile__name">' + escapeHTML(user?.display_name ?? '-') + '</h2>'
     + '<dl class="db-profile__meta">'
@@ -2885,6 +2981,7 @@ function renderClientOverview() {
     + '<div class="db-profile__row"><dt>WhatsApp</dt><dd>' + escapeHTML(user?.whatsapp ?? '-') + '</dd></div>'
     + '</dl>'
     + '<div class="db-profile__roles" aria-label="Roles activos">' + roleBadges + '</div>'
+    + portalProfileAvatarEditorMarkup()
     + '</div></div></article>'
     + '<div class="db-client-home-grid">'
     + sections.map((item, index) => '<button class="db-client-home-card' + (item.hasNews ? ' has-news' : '') + '" type="button" data-section="' + escapeAttr(item.section) + '" aria-label="Abrir ' + escapeAttr(item.label) + '">'
@@ -2918,8 +3015,9 @@ function renderOverview() {
 
         <article class="db-card hr-card db-card--profile hr-profile-card" aria-label="Perfil de usuario">
           <div class="db-card__inner hr-profile-card__body">
-            <div class="db-profile__avatar" aria-hidden="true">
-              ${escapeHTML((user?.display_name ?? user?.email ?? '?')[0].toUpperCase())}
+            <div class="db-profile__avatar-wrap">
+              <div class="db-profile__avatar" aria-hidden="true">${profileAvatarMarkup(user)}</div>
+              ${portalProfileAvatarChangeMarkup()}
             </div>
             <div class="db-profile__info">
               <h2 class="db-profile__name">${escapeHTML(user?.display_name ?? '-')}</h2>
@@ -2940,6 +3038,7 @@ function renderOverview() {
               <div class="db-profile__roles" aria-label="Roles activos">
                 ${roleBadges}
               </div>
+              ${portalProfileAvatarEditorMarkup()}
             </div>
           </div>
         </article>
