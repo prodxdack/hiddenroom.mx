@@ -22,7 +22,13 @@
 }
 
 .studio-hero__copy { align-items: start; }
-.studio-hero__copy h1 { margin: 0; max-width: 8ch; line-height: .9; }
+.studio-hero__copy h1 {
+  margin: 0;
+  max-width: 12ch;
+  line-height: .9;
+  overflow-wrap: normal;
+  word-break: normal;
+}
 .studio-hero__copy h1 em { color: var(--red); font-style: normal; }
 .studio-hero__copy .hr-subtitle { max-width: 560px; }
 
