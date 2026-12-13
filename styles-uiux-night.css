@@ -65,6 +65,33 @@
   }
 }
 
+/* Keep guest auth actions visibly clickable while the compact header is active. */
+#hr-global-nav .hr-nav__guest {
+  min-height: 32px;
+  align-items: center;
+}
+
+#hr-global-nav .hr-nav__guest a {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 4px;
+}
+
+@media (max-width: 620px) {
+  #hr-global-nav .hr-nav__guest {
+    min-height: 34px;
+    gap: 4px;
+    font-size: 8px;
+    letter-spacing: .06em;
+  }
+
+  #hr-global-nav .hr-nav__guest a {
+    min-height: 34px;
+    padding-inline: 3px;
+  }
+}
+
 /* Portal onboarding: keep the Instagram gate, but give it the same authored surface as the rest of Hidden Room. */
 body[data-hr-context="portal"] #hr-instagram-username-gate {
   background: rgba(0, 0, 0, .78) !important;
