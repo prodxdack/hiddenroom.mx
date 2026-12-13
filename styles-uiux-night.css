@@ -654,6 +654,14 @@ body[data-hr-context="store"]:not(.beat-store-page) .store-catalog-row {
   gap: 16px;
 }
 
+/* The catalog renderer places sections inside #product-grid. They are
+   sections, not individual cards: prevent the parent card grid from
+   squeezing the whole catalogue into its first column. */
+body[data-page="catalog"] #product-grid > .store-catalog-row {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
 body[data-hr-context="store"]:not(.beat-store-page) .store-catalog-row__header {
   align-items: baseline;
   padding-bottom: 12px;
@@ -970,7 +978,9 @@ body[data-hr-context="games"] #hr-instagram-username-gate {
    controls; the waveform stays in the expanded player view. */
 @media (max-width: 620px) {
   body.tickets-page #hr-beat-player:not(.is-empty),
-  body.media-body #hr-beat-player:not(.is-empty) {
+  body.media-body #hr-beat-player:not(.is-empty),
+  body.store-page #hr-beat-player:not(.is-empty),
+  body.events-page #hr-beat-player:not(.is-empty) {
     min-height: 58px !important;
     height: 58px !important;
     padding: 8px 10px !important;
@@ -980,8 +990,29 @@ body[data-hr-context="games"] #hr-instagram-username-gate {
   }
 
   body.tickets-page #hr-beat-player:not(.is-empty) .hr-beat-player__controls,
-  body.media-body #hr-beat-player:not(.is-empty) .hr-beat-player__controls {
+  body.media-body #hr-beat-player:not(.is-empty) .hr-beat-player__controls,
+  body.store-page #hr-beat-player:not(.is-empty) .hr-beat-player__controls,
+  body.events-page #hr-beat-player:not(.is-empty) .hr-beat-player__controls {
     display: none !important;
+  }
+}
+
+/* The general catalogue is a browse surface: show the available beats as a
+   real grid on larger screens, while keeping the compact listening rail on
+   phones where horizontal browsing is easier to scan. */
+@media (min-width: 901px) {
+  body[data-page="catalog"] .store-catalog-row--beats .store-beat-row {
+    grid-auto-flow: initial;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+  }
+}
+
+@media (min-width: 621px) and (max-width: 900px) {
+  body[data-page="catalog"] .store-catalog-row--beats .store-beat-row {
+    grid-auto-flow: initial;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
   }
 }
 
