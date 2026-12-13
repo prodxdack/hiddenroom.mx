@@ -66,6 +66,12 @@ Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. N
 - Kien Gana: se corrigió la referencia a la hoja local `styles.css`, que estaba apuntando a un archivo inexistente.
 - Ambos fueron comprobados en móvil con Playwright; Flappy muestra su pantalla de inicio y Kien Gana conserva sus controles y estados de invitado.
 
+### Academia y Kairen
+
+- Se auditaron ambas superficies en escritorio y móvil.
+- Academia conserva una entrada clara al curso disponible y el estado de sesión sin errores visuales deterministas.
+- Kairen conserva su acceso autenticado y el formulario de inicio de sesión; no se usaron credenciales ni se modificó su integración.
+
 ## Commits locales
 
 - `1d73341` — `fix(ui): keep tickets actions clear of beat player`
@@ -87,6 +93,7 @@ Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. N
 - Capturas Playwright desktop y móvil de Tickets, Media, Tienda, Studio, Eventos, Beat Store y Portal.
 - Capturas Playwright desktop y móvil de Empresas y Jingles, incluyendo captura completa del formulario de cotización.
 - Capturas Playwright móviles de Flappy Ñero y Kien Gana.
+- Capturas Playwright desktop y móvil de Academia y Kairen como auditoría sin cambios.
 - Verificación HTTP 200 de `http://127.0.0.1:8880/tickets/`.
 - Verificación HTTP 200 de la raíz, Tickets, Empresas, `empresas.css` y `empresas.js` en el preview LAN sanitizado.
 - Verificación HTTP 200 de los recursos públicos corregidos de ambos minijuegos, también en el preview LAN.
