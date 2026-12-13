@@ -470,6 +470,8 @@ export type Database = {
           id: string
           notes: string | null
           price: number
+          promo_artist: string | null
+          promo_code: string | null
           qr_payload: string
           reserved_until: string | null
           sold_at: string | null
@@ -491,6 +493,8 @@ export type Database = {
           id?: string
           notes?: string | null
           price?: number
+          promo_artist?: string | null
+          promo_code?: string | null
           qr_payload: string
           reserved_until?: string | null
           sold_at?: string | null
@@ -512,6 +516,8 @@ export type Database = {
           id?: string
           notes?: string | null
           price?: number
+          promo_artist?: string | null
+          promo_code?: string | null
           qr_payload?: string
           reserved_until?: string | null
           sold_at?: string | null
@@ -2091,6 +2097,8 @@ export type Database = {
           stripe_payment_intent: string | null
           stripe_session_id: string | null
           subtotal: number
+          ticket_promo_artist: string | null
+          ticket_promo_code: string | null
           total: number
           user_id: string | null
         }
@@ -2111,6 +2119,8 @@ export type Database = {
           stripe_payment_intent?: string | null
           stripe_session_id?: string | null
           subtotal?: number
+          ticket_promo_artist?: string | null
+          ticket_promo_code?: string | null
           total?: number
           user_id?: string | null
         }
@@ -2131,6 +2141,8 @@ export type Database = {
           stripe_payment_intent?: string | null
           stripe_session_id?: string | null
           subtotal?: number
+          ticket_promo_artist?: string | null
+          ticket_promo_code?: string | null
           total?: number
           user_id?: string | null
         }

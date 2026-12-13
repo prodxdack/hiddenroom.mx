@@ -95,6 +95,16 @@
           </label>
 
           <label class="ticket-field hr-field">
+            <span>Código promocional <small>opcional</small></span>
+            <input id="ticket-promo-code" class="hr-input" name="promo_code" type="text" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ARTISTA20">
+          </label>
+
+          <label class="ticket-field hr-field">
+            <span>Artista <small>opcional</small></span>
+            <input id="ticket-promo-artist" class="hr-input" name="promo_artist" type="text" maxlength="120" autocomplete="off" placeholder="Nombre del artista">
+          </label>
+
+          <label class="ticket-field hr-field">
             <span>Nombre del cliente <small>opcional</small></span>
             <input id="customer-name" class="hr-input" name="customer_name" type="text" maxlength="160" autocomplete="name">
           </label>
@@ -184,7 +194,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
           crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="../site.js?v=20261213-tickets-header-v1"></script>
-  <script type="module" src="./tickets.js?v=20261212-admin-only-test-ticket-v1"></script>
+  <script type="module" src="./tickets.js?v=20261213-artist-promo-unlock-v1"></script>
 </body>
 </html>
 

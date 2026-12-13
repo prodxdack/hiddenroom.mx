@@ -18,6 +18,10 @@ function cleanText(value: unknown, maxLength: number) {
   return String(value ?? "").trim().slice(0, maxLength);
 }
 
+function normalizePromoCode(value: unknown) {
+  return cleanText(value, 48).toUpperCase().replace(/\s+/g, "");
+}
+
 function hasAdminRole(rawRoles: unknown) {
   return String(rawRoles ?? "")
     .split(",")
@@ -49,6 +53,7 @@ Deno.serve(async (req) => {
   if (!supabaseUrl || !serviceRoleKey) return json({ error: "Inventario no configurado." }, 500);
 
   const eventKey = cleanText(new URL(req.url).searchParams.get("event_key"), 80).toUpperCase();
+  const promoCode = normalizePromoCode(new URL(req.url).searchParams.get("promo_code"));
   if (!eventKey) return json({ error: "Falta el evento." }, 400);
 
   const admin = createClient(supabaseUrl, serviceRoleKey);
@@ -75,7 +80,7 @@ Deno.serve(async (req) => {
 
   const ticketsQuery = admin
     .from("event_tickets")
-    .select("ticket_type,price,reserved_until,store_order_id,sold_at")
+    .select("ticket_type,price,promo_code,reserved_until,store_order_id,sold_at")
     .eq("event_key", eventKey)
     .eq("status", "valid")
     .neq("ticket_type", "COVER")
@@ -86,18 +91,22 @@ Deno.serve(async (req) => {
 
   const now = Date.now();
   const groups = new Map<string, { ticket_type: string; price: number; available: number }>();
+  let promoUnlocked = false;
   for (const ticket of tickets ?? []) {
+    const ticketPromoCode = normalizePromoCode(ticket.promo_code);
+    if (!isAdmin && ticketPromoCode && ticketPromoCode !== promoCode) continue;
     const reservationExpired = ticket.reserved_until && new Date(ticket.reserved_until).getTime() <= now;
     const available = !ticket.sold_at && (!ticket.store_order_id || reservationExpired);
     if (!available) continue;
     const price = Number(ticket.price);
     if (!Number.isFinite(price) || price <= 0) continue;
+    if (promoCode && ticketPromoCode === promoCode) promoUnlocked = true;
     const key = `${ticket.ticket_type}::${price.toFixed(2)}`;
     const current = groups.get(key) ?? { ticket_type: ticket.ticket_type, price, available: 0 };
     current.available += 1;
     groups.set(key, current);
   }
 
-  return json({ providers, service_fee_rate: SERVICE_FEE_RATE, event, inventory: [...groups.values()].sort((a, b) => a.price - b.price || a.ticket_type.localeCompare(b.ticket_type)) });
+  return json({ providers, service_fee_rate: SERVICE_FEE_RATE, event, promo_code: promoCode || null, promo_unlocked: promoUnlocked, inventory: [...groups.values()].sort((a, b) => a.price - b.price || a.ticket_type.localeCompare(b.ticket_type)) });
 });
 

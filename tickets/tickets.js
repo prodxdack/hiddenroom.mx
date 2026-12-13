@@ -32,6 +32,8 @@ const els = {
   printBatchButton: document.getElementById("print-batch-button"),
   downloadPdfButton: document.getElementById("download-pdf-button"),
   refreshButton: document.getElementById("refresh-button"),
+  ticketPromoCode: document.getElementById("ticket-promo-code"),
+  ticketPromoArtist: document.getElementById("ticket-promo-artist"),
   deleteBatchForm: document.getElementById("delete-batch-form"),
   deleteEventKey: document.getElementById("delete-event-key"),
   deleteFolioStart: document.getElementById("delete-folio-start"),
@@ -156,6 +158,8 @@ async function handleGenerateTickets(event) {
   const quantity = Number.parseInt(formData.get("quantity"), 10);
   const price = Number.parseFloat(formData.get("price"));
   const ticketType = cleanTicketType(formData.get("ticket_type"));
+  const promoCode = normalizePromoCode(formData.get("promo_code"));
+  const promoArtist = cleanOptional(formData.get("promo_artist"));
 
   if (!eventKey || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
     showMessage("Selecciona un evento y una cantidad entre 1 y 100.", "error");
@@ -185,6 +189,8 @@ async function handleGenerateTickets(event) {
         status: "valid",
         ticket_type: ticketType,
         price,
+        promo_code: promoCode,
+        promo_artist: promoArtist,
         sold_at: null,
         created_by: creator,
         customer_name: customerName,
@@ -214,6 +220,10 @@ async function handleGenerateTickets(event) {
   } finally {
     setBusy(els.generateButton, false, "Generar tickets");
   }
+}
+
+function normalizePromoCode(value) {
+  return String(value ?? "").trim().toUpperCase().replace(/\s+/g, "");
 }
 
 async function loadDeleteFolioOptions(eventKey) {

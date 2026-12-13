@@ -24,6 +24,8 @@
     <section id="ticket-buy-panel" class="hr-card hr-panel hr-stack">
       <form id="ticket-buy-form" class="hr-stack">
         <div class="hr-form-grid">
+          <label class="hr-field ticket-promo-field"><span>Código promocional del artista <small>opcional</small></span><input id="ticket-promo-code" class="hr-input" type="text" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Escribe tu código"></label>
+          <p id="ticket-promo-status" class="hr-help ticket-promo-status" role="status" aria-live="polite"></p>
           <label class="hr-field"><span>Tipo de ticket</span><select id="ticket-type" class="hr-select" required></select></label>
           <label class="hr-field"><span>Cantidad</span><input id="ticket-quantity" class="hr-input" type="number" min="1" max="10" value="1" required></label>
           <label class="hr-field"><span>Nombre</span><input id="customer-name" class="hr-input" maxlength="120" required></label>
@@ -53,7 +55,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="../site.js?v=20261213-tickets-header-v1"></script>
   <script src="../store/payment-config.js?v=20260808-mp-test"></script>
-  <script type="module" src="buy.js?v=20261213-stripe-only-v1"></script>
+  <script type="module" src="buy.js?v=20261213-artist-promo-unlock-v1"></script>
 </body>
 </html>
 

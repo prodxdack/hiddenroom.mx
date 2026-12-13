@@ -13,6 +13,7 @@ function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
 function cleanText(value: unknown, maxLength: number) { return String(value ?? "").trim().slice(0, maxLength); }
+function normalizePromoCode(value: unknown) { return cleanText(value, 48).toUpperCase().replace(/\s+/g, ""); }
 function hasAdminRole(rawRoles: unknown) { return String(rawRoles ?? "").split(",").some((role) => role.trim().toLowerCase() === "admin"); }
 function validEmail(value: string) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
 function buyerNameParts(name: string) { const parts = name.split(/\s+/).filter(Boolean); return { first_name: parts.shift() || name, last_name: parts.join(" ") || undefined }; }
@@ -43,6 +44,7 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: "JSON invalido." }, 400); }
   const eventKey = cleanText(body.event_key, 80).toUpperCase();
   const ticketType = cleanText(body.ticket_type, 40).toUpperCase();
+  const promoCode = normalizePromoCode(body.promo_code);
   const quantity = Number(body.quantity);
   const customer = (body.customer ?? {}) as Record<string, unknown>;
   const card = (body.card ?? {}) as Record<string, any>;
@@ -75,24 +77,25 @@ Deno.serve(async (req) => {
 
   const { data: event, error: eventError } = await admin.from("events").select("event_key,name,event_date,visibility,status").eq("event_key", eventKey).eq("visibility", "public").neq("status", "cancelled").maybeSingle();
   if (eventError || !event) return json({ error: "El evento no esta disponible." }, 404);
-  const { data: available, error: inventoryError } = await admin.from("event_tickets").select("price,reserved_until,store_order_id,sold_at").eq("event_key", eventKey).eq("ticket_type", ticketType).neq("ticket_type", "COVER").eq("status", "valid");
+  const { data: available, error: inventoryError } = await admin.from("event_tickets").select("price,promo_code,promo_artist,reserved_until,store_order_id,sold_at").eq("event_key", eventKey).eq("ticket_type", ticketType).neq("ticket_type", "COVER").eq("status", "valid");
   if (inventoryError) return json({ error: "No se pudo validar el inventario." }, 500);
   const now = Date.now();
-  const priced = (available ?? []).filter((row: any) => Number.isFinite(Number(row.price)) && !row.sold_at && (!row.store_order_id || (row.reserved_until && new Date(row.reserved_until).getTime() <= now)));
+  const priced = (available ?? []).filter((row: any) => normalizePromoCode(row.promo_code) === promoCode && Number.isFinite(Number(row.price)) && !row.sold_at && (!row.store_order_id || (row.reserved_until && new Date(row.reserved_until).getTime() <= now)));
   if (priced.length < quantity) return json({ error: "Ya no hay suficientes tickets disponibles." }, 409);
   const unitPrice = Number(priced[0].price);
   if (unitPrice <= 0) return json({ error: "Este lote no esta habilitado para venta en linea." }, 409);
   if (priced.some((row: any) => Number(row.price) !== unitPrice)) return json({ error: "El precio de este lote necesita revisión de Admin." }, 409);
+  const promoArtist = cleanText(priced[0]?.promo_artist, 120) || null;
   const subtotal = Math.round(unitPrice * quantity * 100) / 100;
   const serviceFee = Math.round(subtotal * SERVICE_FEE_RATE * 100) / 100;
   const total = Math.round((subtotal + serviceFee) * 100) / 100;
   const reference = `hr_ticket_${crypto.randomUUID()}`;
-  const { data: storeOrder, error: orderError } = await admin.from("store_orders").insert({ user_id: authUser.id, customer_name: name, customer_email: email, customer_phone: phone, status: "pending", subtotal, service_fee: serviceFee, total, currency: "MXN", provider: "mercadopago", external_reference: reference, ticket_event_key: eventKey, ticket_type: ticketType }).select("id").single();
+  const { data: storeOrder, error: orderError } = await admin.from("store_orders").insert({ user_id: authUser.id, customer_name: name, customer_email: email, customer_phone: phone, status: "pending", subtotal, service_fee: serviceFee, total, currency: "MXN", provider: "mercadopago", external_reference: reference, ticket_event_key: eventKey, ticket_type: ticketType, ticket_promo_code: promoCode || null, ticket_promo_artist: promoArtist }).select("id").single();
   if (orderError || !storeOrder) return json({ error: "No se pudo crear la orden." }, 500);
 
-  const { error: reserveError } = await admin.rpc("reserve_event_tickets", { p_event_key: eventKey, p_ticket_type: ticketType, p_unit_price: unitPrice, p_quantity: quantity, p_store_order_id: storeOrder.id });
+  const { error: reserveError } = await admin.rpc("reserve_event_tickets", { p_event_key: eventKey, p_ticket_type: ticketType, p_quantity: quantity, p_unit_price: unitPrice, p_store_order_id: storeOrder.id, p_promo_code: promoCode || null });
   if (reserveError) { await admin.from("store_orders").delete().eq("id", storeOrder.id); return json({ error: reserveError.message || "No hay suficientes tickets disponibles." }, 409); }
-  const { error: genericError } = await admin.from("orders").insert({ user_id: authUser.id, store_order_id: storeOrder.id, status: "pending", reference, provider: "mercadopago", amount: total, currency: "MXN", metadata: { kind: "event_ticket", event_key: eventKey, ticket_type: ticketType, quantity, subtotal, service_fee: serviceFee, service_fee_rate: SERVICE_FEE_RATE } });
+  const { error: genericError } = await admin.from("orders").insert({ user_id: authUser.id, store_order_id: storeOrder.id, status: "pending", reference, provider: "mercadopago", amount: total, currency: "MXN", metadata: { kind: "event_ticket", event_key: eventKey, ticket_type: ticketType, promo_code: promoCode || null, promo_artist: promoArtist, quantity, subtotal, service_fee: serviceFee, service_fee_rate: SERVICE_FEE_RATE } });
   if (genericError) { await admin.from("store_orders").update({ status: "cancelled" }).eq("id", storeOrder.id); return json({ error: "No se pudo registrar la orden." }, 500); }
 
   const client = new MercadoPagoConfig({ accessToken, options: { timeout: 7000 } });
@@ -104,7 +107,7 @@ Deno.serve(async (req) => {
     const providerPaymentId = paymentIdFrom(mpResult);
     const status = paymentStatus(mpResult.status ?? mpResult.transactions?.payments?.[0]?.status);
     await admin.from("store_orders").update({ provider_order_id: providerOrderId || null, provider_payment_id: providerPaymentId || null }).eq("id", storeOrder.id);
-    const { error: ledgerError } = await admin.rpc("process_store_payment_event", { p_order_id: storeOrder.id, p_provider: "mercadopago", p_provider_event_id: `order:${providerOrderId || reference}:${status}`, p_idempotency_key: reference, p_provider_order_id: providerOrderId || null, p_provider_payment_id: providerPaymentId || providerOrderId || reference, p_event_type: status, p_provider_event_at: null, p_amount: total, p_currency: "MXN", p_payload: { source: "create-ticket-order", reference, status, subtotal, service_fee: serviceFee, service_fee_rate: SERVICE_FEE_RATE, amount: total, currency: "MXN" } });
+    const { error: ledgerError } = await admin.rpc("process_store_payment_event", { p_order_id: storeOrder.id, p_provider: "mercadopago", p_provider_event_id: `order:${providerOrderId || reference}:${status}`, p_idempotency_key: reference, p_provider_order_id: providerOrderId || null, p_provider_payment_id: providerPaymentId || providerOrderId || reference, p_event_type: status, p_provider_event_at: null, p_amount: total, p_currency: "MXN", p_payload: { source: "create-ticket-order", reference, status, subtotal, service_fee: serviceFee, service_fee_rate: SERVICE_FEE_RATE, promo_code: promoCode || null, promo_artist: promoArtist, amount: total, currency: "MXN" } });
     if (ledgerError) return json({ error: "El pago fue procesado, pero la orden no pudo actualizarse." }, 500);
     const { data: issued } = status === "paid" ? await admin.from("event_tickets").select("event_key,folio,qr_payload,ticket_type,price").eq("store_order_id", storeOrder.id).order("folio") : { data: [] };
     return json({ order_id: storeOrder.id, reference, status, provider_order_id: providerOrderId, subtotal, service_fee: serviceFee, service_fee_rate: SERVICE_FEE_RATE, total, tickets: issued ?? [] });

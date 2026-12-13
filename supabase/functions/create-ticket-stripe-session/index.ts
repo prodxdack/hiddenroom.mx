@@ -18,6 +18,10 @@ function cleanText(value: unknown, maxLength: number) {
   return String(value ?? "").trim().slice(0, maxLength);
 }
 
+function normalizePromoCode(value: unknown) {
+  return cleanText(value, 48).toUpperCase().replace(/\s+/g, "");
+}
+
 function hasAdminRole(rawRoles: unknown) {
   return String(rawRoles ?? "")
     .split(",")
@@ -78,6 +82,7 @@ Deno.serve(async (req) => {
 
   const eventKey = cleanText(body.event_key, 80).toUpperCase();
   const ticketType = cleanText(body.ticket_type, 40).toUpperCase();
+  const promoCode = normalizePromoCode(body.promo_code);
   const quantity = Number(body.quantity);
   const customer = (body.customer ?? {}) as Record<string, unknown>;
   const name = cleanText(customer.name, 120);
@@ -119,7 +124,7 @@ Deno.serve(async (req) => {
 
   const { data: available, error: inventoryError } = await admin
     .from("event_tickets")
-    .select("price,reserved_until,store_order_id,sold_at")
+    .select("price,promo_code,promo_artist,reserved_until,store_order_id,sold_at")
     .eq("event_key", eventKey)
     .eq("ticket_type", ticketType)
     .neq("ticket_type", "COVER")
@@ -131,7 +136,8 @@ Deno.serve(async (req) => {
     const reservationExpired = row.store_order_id && row.reserved_until
       ? new Date(row.reserved_until).getTime() <= now
       : false;
-    return Number.isFinite(Number(row.price)) && !row.sold_at &&
+    return normalizePromoCode(row.promo_code) === promoCode &&
+      Number.isFinite(Number(row.price)) && !row.sold_at &&
       (!row.store_order_id || reservationExpired);
   });
   if (priced.length < quantity) return json({ error: "Ya no hay suficientes tickets disponibles." }, 409);
@@ -141,6 +147,7 @@ Deno.serve(async (req) => {
   if (priced.some((row: any) => Number(row.price) !== unitPrice)) {
     return json({ error: "El precio de este lote necesita revisión de Admin." }, 409);
   }
+  const promoArtist = cleanText(priced[0]?.promo_artist, 120) || null;
 
   const subtotal = roundMoney(unitPrice * quantity);
   const serviceFee = roundMoney(subtotal * SERVICE_FEE_RATE);
@@ -162,6 +169,8 @@ Deno.serve(async (req) => {
       external_reference: reference,
       ticket_event_key: eventKey,
       ticket_type: ticketType,
+      ticket_promo_code: promoCode || null,
+      ticket_promo_artist: promoArtist,
     })
     .select("id")
     .single();
@@ -173,6 +182,7 @@ Deno.serve(async (req) => {
     p_unit_price: unitPrice,
     p_quantity: quantity,
     p_store_order_id: storeOrder.id,
+    p_promo_code: promoCode || null,
   });
   if (reserveError) {
     await admin.from("store_orders").delete().eq("id", storeOrder.id);
@@ -191,6 +201,8 @@ Deno.serve(async (req) => {
       kind: "event_ticket",
       event_key: eventKey,
       ticket_type: ticketType,
+      promo_code: promoCode || null,
+      promo_artist: promoArtist,
       quantity,
       subtotal,
       service_fee: serviceFee,
@@ -214,6 +226,7 @@ Deno.serve(async (req) => {
     "metadata[event_key]": eventKey,
     "metadata[ticket_type]": ticketType,
     "metadata[quantity]": String(quantity),
+    "metadata[promo_code]": promoCode,
   });
   appendLineItem(params, 0, `${ticketType} · ${event.name}`, unitPrice, quantity, "ticket");
   if (serviceFee > 0) appendLineItem(params, 1, "Comisión de servicio", serviceFee, 1, "service_fee");

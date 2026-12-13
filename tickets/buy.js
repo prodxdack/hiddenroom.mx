@@ -7,7 +7,7 @@ const supabase = await (window.HiddenRoomSupabase?.getClient
   : Promise.resolve(createClient(SUPABASE_URL, SUPABASE_ANON_KEY)));
 const eventKey = new URLSearchParams(window.location.search).get("event")?.trim().toUpperCase() || "";
 const SERVICE_FEE_RATE = 0.10;
-const els = { meta: document.getElementById("ticket-event-meta"), form: document.getElementById("ticket-buy-form"), panel: document.getElementById("ticket-buy-panel"), type: document.getElementById("ticket-type"), quantity: document.getElementById("ticket-quantity"), summary: document.getElementById("ticket-summary"), continue: document.getElementById("continue-payment"), payment: document.getElementById("payment-panel"), paymentTitle: document.getElementById("payment-title"), back: document.getElementById("payment-back"), status: document.getElementById("ticket-status"), paymentStatus: document.getElementById("payment-status"), result: document.getElementById("ticket-result"), toastRegion: document.getElementById("ticket-toast-region") };
+const els = { meta: document.getElementById("ticket-event-meta"), form: document.getElementById("ticket-buy-form"), panel: document.getElementById("ticket-buy-panel"), promoCode: document.getElementById("ticket-promo-code"), promoStatus: document.getElementById("ticket-promo-status"), type: document.getElementById("ticket-type"), quantity: document.getElementById("ticket-quantity"), summary: document.getElementById("ticket-summary"), continue: document.getElementById("continue-payment"), payment: document.getElementById("payment-panel"), paymentTitle: document.getElementById("payment-title"), back: document.getElementById("payment-back"), status: document.getElementById("ticket-status"), paymentStatus: document.getElementById("payment-status"), result: document.getElementById("ticket-result"), toastRegion: document.getElementById("ticket-toast-region") };
 let inventory = [];
 let eventData = null;
 let paymentForm = null;
@@ -68,6 +68,7 @@ const calculateTotals = (price, quantity) => {
 };
 const selectedInventory = () => inventory.find((item) => `${item.ticket_type}::${Number(item.price).toFixed(2)}` === els.type.value);
 const selectedProvider = () => document.querySelector('input[name="payment_provider"]:checked')?.value || "stripe";
+const normalizePromoCode = (value) => String(value ?? "").trim().toUpperCase().replace(/\s+/g, "");
 
 function applyPaymentProviders(providers = {}) {
   paymentProviders = {
@@ -121,7 +122,10 @@ async function requireSession() {
 
 async function loadInventory() {
   if (!eventKey) throw new Error("Falta seleccionar el evento.");
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/ticket-inventory?event_key=${encodeURIComponent(eventKey)}`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${currentSession.access_token}` } });
+  const promoCode = normalizePromoCode(els.promoCode?.value);
+  const inventoryParams = new URLSearchParams({ event_key: eventKey });
+  if (promoCode) inventoryParams.set("promo_code", promoCode);
+  const response = await fetch(SUPABASE_URL + "/functions/v1/ticket-inventory?" + inventoryParams.toString(), { headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + currentSession.access_token } });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || "No se pudo cargar la disponibilidad.");
   applyPaymentProviders(payload.providers);
@@ -131,9 +135,28 @@ async function loadInventory() {
     const rightIsTest = String(right.ticket_type || '').toUpperCase() === 'TEST';
     return Number(leftIsTest) - Number(rightIsTest);
   });
+  if (els.promoStatus) {
+    const hasPromoInventory = payload.promo_unlocked === true;
+    els.promoStatus.textContent = promoCode
+      ? (hasPromoInventory ? "Código aceptado: hay tickets promocionales disponibles." : "No hay tickets disponibles para ese código.")
+      : "";
+    els.promoStatus.dataset.state = promoCode && !hasPromoInventory ? "error" : "success";
+  }
   const publicName = eventData.public_name || eventData.name || eventKey;
   els.meta.textContent = `${publicName} · ${eventDate(eventData.event_date)} · ${eventTime(eventData.event_time)} · ${eventData.venue || "Sede por confirmar"}${eventData.city ? ` · ${eventData.city}` : ""}`;
-  if (!inventory.length) { els.type.innerHTML = '<option value="">Agotado</option>'; els.form.hidden = true; els.panel.hidden = true; setStatus("Este evento no tiene tickets disponibles en este momento."); return; }
+  if (!inventory.length) {
+    els.type.innerHTML = '<option value="">Sin tickets desbloqueados</option>';
+    els.type.disabled = true;
+    els.quantity.disabled = true;
+    els.continue.disabled = true;
+    els.form.hidden = false;
+    els.panel.hidden = false;
+    setStatus(promoCode ? "Ese código no tiene tickets disponibles." : "Escribe un código promocional del artista para desbloquear tickets.");
+    return;
+  }
+  els.type.disabled = false;
+  els.quantity.disabled = false;
+  els.continue.disabled = false;
   els.type.innerHTML = inventory.map((item) => `<option value="${esc(`${item.ticket_type}::${Number(item.price).toFixed(2)}`)}">${esc(item.ticket_type)} · ${money(item.price)} (${item.available} disponibles)</option>`).join("");
   updateSummary();
 }
@@ -171,6 +194,7 @@ async function startStripeCheckout() {
       event_key: eventKey,
       ticket_type: selected.ticket_type,
       quantity,
+      promo_code: normalizePromoCode(els.promoCode?.value),
       customer: {
         name: document.getElementById("customer-name").value.trim(),
         email: document.getElementById("customer-email").value.trim(),
@@ -193,7 +217,7 @@ async function submitPayment(card) {
     currentSession = data.session;
     if (!currentSession?.access_token) throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
     const totals = calculateTotals(selected.price, quantity);
-    const response = await fetch(`${SUPABASE_URL}/functions/v1/create-ticket-order`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${currentSession.access_token}` }, body: JSON.stringify({ event_key: eventKey, ticket_type: selected.ticket_type, quantity, customer: { name: document.getElementById("customer-name").value.trim(), email: document.getElementById("customer-email").value.trim(), phone: document.getElementById("customer-phone").value.trim() }, card }) });
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/create-ticket-order`, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${currentSession.access_token}` }, body: JSON.stringify({ event_key: eventKey, ticket_type: selected.ticket_type, quantity, promo_code: normalizePromoCode(els.promoCode?.value), customer: { name: document.getElementById("customer-name").value.trim(), email: document.getElementById("customer-email").value.trim(), phone: document.getElementById("customer-phone").value.trim() }, card }) });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.error || "No se pudo procesar el pago.");
     if (payload.status === "paid" && payload.tickets?.length) { els.payment.hidden = true; els.panel.hidden = true; renderResult(payload.tickets, { subtotal: payload.subtotal ?? totals.subtotal, service_fee: payload.service_fee ?? totals.serviceFee, total: payload.total ?? totals.total }); setStatus("Pago confirmado."); }
@@ -209,6 +233,11 @@ async function submitPayment(card) {
 els.form.addEventListener("submit", async (event) => { event.preventDefault(); try { els.continue.disabled = true; setStatus(""); if (selectedProvider() === "stripe") await startStripeCheckout(); else await showPayment(); } catch (error) { const message = safeErrorText(error); els.payment.hidden = true; els.form.hidden = false; setStatus(message, true); showErrorToast(message, "checkout"); } finally { els.continue.disabled = false; } });
 els.back.addEventListener("click", () => { paymentForm?.unmount(); els.paymentTitle.textContent = "Pago con Stripe"; els.payment.hidden = true; els.form.hidden = false; });
 els.type.addEventListener("change", updateSummary); els.quantity.addEventListener("input", updateSummary);
+let promoReloadTimer = null;
+els.promoCode?.addEventListener("input", () => {
+  window.clearTimeout(promoReloadTimer);
+  promoReloadTimer = window.setTimeout(() => loadInventory().catch((error) => showErrorToast(error, "promo")), 450);
+});
 
 requireSession().then(loadInventory).catch((error) => { if (!els.status.innerHTML) { els.panel.hidden = true; setStatus(error instanceof Error ? error.message : "No se pudo cargar el evento.", true); } });
 
