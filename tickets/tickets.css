@@ -43,6 +43,21 @@
   text-transform: uppercase;
 }
 
+.tickets-hero h1.tickets-brand {
+  max-width: none;
+  margin: 7px 0 12px;
+  line-height: 0;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.tickets-brand__logo {
+  display: block;
+  width: clamp(148px, 20vw, 230px);
+  height: auto;
+  filter: invert(1);
+}
+
 .tickets-hero--compact h1 {
   font-size: clamp(30px, 7vw, 58px);
 }
