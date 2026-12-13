@@ -70,7 +70,7 @@ export async function mount({ root = document } = {}) {
     const publicName = event.public_name || event.name || event.event_key || "Evento Hidden Room";
     const eventUrl = `../eventos/event.html?event=${encodeURIComponent(event.event_key || "")}`;
     const media = event.flyer_url
-      ? `<img src="${escapeHTML(event.flyer_url)}" alt="Flyer de ${escapeHTML(publicName)}" loading="lazy" decoding="async">`
+      ? `<img data-ticket-flyer src="${escapeHTML(event.flyer_url)}" alt="Flyer de ${escapeHTML(publicName)}" loading="lazy" decoding="async">`
       : `<div class="ticket-event-card__media-placeholder" aria-label="Flyer no registrado"><i class="ph ph-image-square" aria-hidden="true"></i><span>Flyer no registrado</span></div>`;
     const purchase = hasInventory
       ? `<a class="primary-button hr-btn ticket-event-card__buy" href="./buy.html?event=${encodeURIComponent(event.event_key || "")}"><span>Comprar boletos</span><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>`
@@ -142,6 +142,18 @@ export async function mount({ root = document } = {}) {
     }));
     publicEventsGrid.classList.toggle("ticket-home-grid--single", events.length === 1);
     publicEventsGrid.innerHTML = cards.join("");
+    publicEventsGrid.querySelectorAll("img[data-ticket-flyer]").forEach((image) => {
+      const replaceBrokenFlyer = () => {
+        if (!image.isConnected) return;
+        const placeholder = document.createElement("div");
+        placeholder.className = "ticket-event-card__media-placeholder";
+        placeholder.setAttribute("aria-label", "Flyer no disponible");
+        placeholder.innerHTML = '<i class="ph ph-image-square" aria-hidden="true"></i><span>Flyer no disponible</span>';
+        image.replaceWith(placeholder);
+      };
+      image.addEventListener("error", replaceBrokenFlyer, { once: true });
+      if (image.complete && image.naturalWidth === 0) replaceBrokenFlyer();
+    });
   };
 
   try {
