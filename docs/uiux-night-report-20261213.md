@@ -100,6 +100,14 @@ Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. N
 - Verificación HTTP 200 de la raíz, Tickets, Empresas, `empresas.css` y `empresas.js` en el preview LAN sanitizado.
 - Verificación HTTP 200 de los recursos públicos corregidos de ambos minijuegos, también en el preview LAN.
 
+### Verificación de producción autorizada
+
+- Se publicó únicamente frontend en `production/main`, de `5926af0` a `c4e80f6`.
+- El workflow `Build and deploy production Pages` terminó `completed / success` con `head_sha c4e80f6`.
+- Producción respondió 200 en raíz, Tickets, Media, Empresas, `empresas.css`, `empresas.js`, `tickets/home.js`, Flappy Ñero y Kien Gana.
+- Se capturaron Home desktop, Tickets mobile, Empresas mobile y Media desktop directamente desde `https://hiddenroom.mx`.
+- No se probaron pagos, autenticación real, dashboard autenticado ni escrituras remotas; se dejaron fuera deliberadamente.
+
 ## Capturas comparativas
 
 Las capturas están en el directorio de visualizaciones de la sesión:
@@ -117,6 +125,8 @@ Las capturas están en el directorio de visualizaciones de la sesión:
 - `lan-tickets-desktop.png`, `lan-tickets-mobile.png`
 - `lan-empresas-mobile.png`, `lan-tickets-mobile-final.png`
 - `lan-8765-empresas-mobile-final.png`, `lan-8765-tickets-mobile-final-v2.png`
+- `production-home-desktop-after.png`, `production-tickets-mobile-after.png`
+- `production-empresas-mobile-after.png`, `production-media-desktop-after.png`
 - `flappy-mobile-after-assets.png`, `kien-gana-mobile-after-css.png`
 
 ## Pendientes
