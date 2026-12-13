@@ -55,6 +55,11 @@ Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. N
 - El formulario vuelve a tener controles legibles, espaciado responsive, focos visibles y CTA de 44 px; mantiene la preparación local del mensaje y la apertura de WhatsApp solo después de la revisión del usuario.
 - Se verificó también `/empresas/jingles/` en escritorio y móvil para evitar que la reparación rompiera la subpágina comercial.
 
+### Chrome global
+
+- Se corrigió el selector responsive que ocultaba accidentalmente el contenedor del logotipo en Home, Media y Empresas.
+- El logo móvil vuelve a aparecer en las rutas globales; Playwright confirmó que conserva 39 × 32 px, mientras Beat Store mantiene 84 × 34 px y el menú 32 × 32 px, sin solapamiento.
+
 ### Eventos, Beat Store y Portal
 
 - Eventos: auditado en escritorio y móvil; CTA de boletería visible y reproductor compacto móvil.
@@ -127,6 +132,7 @@ Las capturas están en el directorio de visualizaciones de la sesión:
 - `lan-8765-empresas-mobile-final.png`, `lan-8765-tickets-mobile-final-v2.png`
 - `production-home-desktop-after.png`, `production-tickets-mobile-after.png`
 - `production-empresas-mobile-after.png`, `production-media-desktop-after.png`
+- `production-home-mobile-brand-final.png`
 - `flappy-mobile-after-assets.png`, `kien-gana-mobile-after-css.png`
 
 ## Pendientes
