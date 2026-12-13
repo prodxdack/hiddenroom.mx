@@ -17,9 +17,9 @@
 }
 
 .tickets-page .hr-nav[data-module="tickets"] .hr-nav__tickets-brand img {
-  width: 30px;
-  max-width: 30px;
-  max-height: 30px;
+  width: 44px;
+  max-width: 44px;
+  max-height: 44px;
 }
 
 @media (max-width: 620px) {
@@ -43,9 +43,9 @@
   }
 
   #hr-global-nav .hr-nav[data-module="tickets"] .hr-nav__tickets-brand img {
-    width: 24px !important;
-    max-width: 24px !important;
-    max-height: 24px;
+    width: 32px !important;
+    max-width: 32px !important;
+    max-height: 32px;
   }
 
   #hr-global-nav .hr-nav[data-module="tickets"] .hr-nav__tickets-brand {
@@ -88,21 +88,6 @@
   line-height: .98;
   letter-spacing: -.055em;
   text-transform: uppercase;
-}
-
-.tickets-hero h1.tickets-brand {
-  max-width: none;
-  margin: 7px 0 12px;
-  line-height: 0;
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-.tickets-brand__logo {
-  display: block;
-  width: clamp(148px, 20vw, 230px);
-  height: auto;
-  filter: invert(1);
 }
 
 .tickets-hero--compact h1 {
