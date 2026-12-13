@@ -16,7 +16,7 @@
  * ================================================================
  */
 
-// Release marker: 20261213-dashboard-syntax-hotfix-v1
+// Release marker: 20261213-dashboard-syntax-hotfix-v2
 
 import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261018-debian-cloud-picker-v2";
 import { getHrDisclosureState, renderHrDisclosure } from "../assets/js/hr-disclosure.js?v=20261028-hr-disclosure-v2";
@@ -2351,7 +2351,7 @@ function portalProfileAvatarChangeMarkup() {
 }
 
 function portalProfileAvatarEditorMarkup() {
-  return \`
+  return `
     <div id="portal-profile-avatar-editor" class="beat-cover-editor portal-profile-avatar-editor" hidden>
       <div class="beat-cover-editor__stage" id="portal-profile-avatar-stage" aria-label="Recorte de foto de perfil">
         <img id="portal-profile-avatar-preview" alt="Vista previa de la foto de perfil">
@@ -2366,7 +2366,7 @@ function portalProfileAvatarEditorMarkup() {
         <p id="portal-profile-avatar-status" class="producer-avatar-status" role="status" aria-live="polite"></p>
       </div>
     </div>
-  \`;
+  `;
 }
 
 function initPortalProfileAvatarEditor(root) {
