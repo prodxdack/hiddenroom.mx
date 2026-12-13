@@ -1,6 +1,6 @@
-import { renderAgentModal } from '../workforce/agent-modal.js?v=20261212-product-tools';
+import { renderAgentModal } from '../workforce/agent-modal.js?v=20261213-portal-workforce-deps-v1';
 
-import { APPROVAL_PERMISSION_OPTIONS, PRODUCT_CATALOG_OPTIONS, TOOL_OPTIONS, checkedValues, preserveUnlisted } from '../workforce/capabilities.js?v=20261212-product-tools';
+import { APPROVAL_PERMISSION_OPTIONS, PRODUCT_CATALOG_OPTIONS, TOOL_OPTIONS, checkedValues, preserveUnlisted } from '../workforce/capabilities.js?v=20261213-portal-workforce-deps-v1';
 
 const FUNCTION_NAME = 'ai-workforce-admin';
 const GEMINI_CHAT_MODELS = [

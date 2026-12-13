@@ -1,4 +1,4 @@
-import { APPROVAL_PERMISSION_OPTIONS, PRODUCT_CATALOG_OPTIONS, TOOL_OPTIONS, checkedValues } from './capabilities.js?v=20261212-product-tools';
+import { APPROVAL_PERMISSION_OPTIONS, PRODUCT_CATALOG_OPTIONS, TOOL_OPTIONS, checkedValues } from './capabilities.js?v=20261213-portal-workforce-deps-v1';
 
 function esc(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
 function list(value) { return Array.isArray(value) ? value.join('\n') : ''; }

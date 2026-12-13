@@ -19,7 +19,7 @@
 import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261018-debian-cloud-picker-v2";
 import { getHrDisclosureState, renderHrDisclosure } from "../assets/js/hr-disclosure.js?v=20261028-hr-disclosure-v2";
 import { createCrmController } from "./crm.js?v=20261112-crm-commercial-hardening-v1";
-import { createWorkforceController } from "./workforce.js?v=20261122-global-agent-config-v1";
+import { createWorkforceController } from "./workforce.js?v=20261213-portal-workforce-v1";
 
 'use strict';
 
