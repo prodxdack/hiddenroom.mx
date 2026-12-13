@@ -71,7 +71,13 @@ Deno.serve(async (req) => {
     return json({ error: "Payload inválido." }, 400);
   }
 
-  if (event.type !== "checkout.session.completed") {
+  const supportedEvents = new Set([
+    "checkout.session.completed",
+    "checkout.session.async_payment_succeeded",
+    "checkout.session.async_payment_failed",
+    "checkout.session.expired",
+  ]);
+  if (!supportedEvents.has(event.type)) {
     return json({ received: true });
   }
 
@@ -83,6 +89,53 @@ Deno.serve(async (req) => {
     ? session.payment_intent
     : session.payment_intent?.id ?? null;
   const admin = createClient(supabaseUrl, serviceRoleKey);
+
+  const { data: ticketOrder, error: ticketOrderError } = await admin
+    .from("store_orders")
+    .select("id,total,currency,ticket_event_key")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (ticketOrderError) {
+    console.error("Could not load Stripe order", ticketOrderError.message);
+    return json({ error: "No se pudo validar la orden." }, 500);
+  }
+
+  if (ticketOrder?.ticket_event_key) {
+    const eventType = event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed"
+      ? "cancelled"
+      : session?.payment_status === "paid" || event.type === "checkout.session.async_payment_succeeded"
+        ? "paid"
+        : "pending";
+    const amount = Number(session?.amount_total);
+    const { data, error } = await admin.rpc("process_store_payment_event", {
+      p_order_id: orderId,
+      p_provider: "stripe",
+      p_provider_event_id: `stripe:${String(event.id ?? session.id)}`,
+      p_idempotency_key: String(event.id ?? session.id),
+      p_provider_order_id: String(session.id ?? ""),
+      p_provider_payment_id: paymentIntent,
+      p_event_type: eventType,
+      p_provider_event_at: null,
+      p_amount: Number.isFinite(amount) ? amount / 100 : null,
+      p_currency: String(session?.currency ?? ticketOrder.currency ?? "MXN").toUpperCase(),
+      p_payload: {
+        source: "stripe-webhook",
+        event_id: String(event.id ?? ""),
+        event_type: event.type,
+        kind: "event_ticket",
+        event_key: ticketOrder.ticket_event_key,
+        payment_status: String(session?.payment_status ?? ""),
+        amount_total: Number.isFinite(amount) ? amount / 100 : null,
+        currency: String(session?.currency ?? ticketOrder.currency ?? "MXN").toUpperCase(),
+      },
+    });
+    if (error) {
+      console.error("Stripe ticket fulfillment failed", error.message);
+      return json({ error: "No se pudo confirmar la orden de tickets." }, 500);
+    }
+    return json({ received: true, fulfilled: data });
+  }
+
   const { data, error } = await admin.rpc("fulfill_store_order", {
     p_order_id: orderId,
     p_stripe_session_id: String(session.id ?? ""),

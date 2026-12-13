@@ -21,6 +21,12 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/stripe-webhook/index.ts"
 
+[functions.create-ticket-stripe-session]
+enabled = true
+# La función autentica manualmente al comprador y valida el inventario.
+verify_jwt = false
+entrypoint = "./functions/create-ticket-stripe-session/index.ts"
+
 [functions.create-order]
 enabled = true
 # Checkout es publico; la funcion valida catalogo, cantidades y precios.

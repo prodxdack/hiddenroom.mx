@@ -9,7 +9,7 @@
   <link rel="icon" type="image/webp" href="../assets/img/orange_logo.webp">
   <link rel="stylesheet" href="../assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
   <link rel="stylesheet" href="../styles-20260809.css?v=20261212-mobile-input-nozoom-v1">
-  <link rel="stylesheet" href="tickets.css?v=20261212-mobile-input-nozoom-v1">
+  <link rel="stylesheet" href="tickets.css?v=20261212-payment-providers-v1">
 </head>
 <body class="tickets-page hr-page" data-hr-chrome data-hr-context="tickets">
   <div id="hr-global-nav"></div>
@@ -19,7 +19,7 @@
       <p class="hr-eyebrow">Hidden Room / Tickets</p>
       <h1 class="hr-title-xl">COMPRA TU TICKET</h1>
       <p id="ticket-event-meta" class="hr-subtitle">Cargando disponibilidad…</p>
-      <p class="ticket-buy-hero__note"><i class="ph ph-shield-check" aria-hidden="true"></i> Tu compra está segura y protegida con Mercado Pago.</p>
+      <p class="ticket-buy-hero__note"><i class="ph ph-shield-check" aria-hidden="true"></i> El pago se procesa de forma segura con el proveedor que elijas.</p>
     </header>
     <section id="ticket-buy-panel" class="hr-card hr-panel hr-stack">
       <form id="ticket-buy-form" class="hr-stack">
@@ -31,11 +31,22 @@
           <label class="hr-field"><span>Teléfono</span><input id="customer-phone" class="hr-input" type="tel" maxlength="30" required></label>
         </div>
         <div id="ticket-summary" class="ticket-purchase-summary" aria-live="polite"></div>
+        <fieldset id="ticket-payment-methods" class="ticket-payment-methods">
+          <legend>Forma de pago</legend>
+          <label class="ticket-payment-method" data-ticket-provider="stripe">
+            <input type="radio" name="payment_provider" value="stripe" checked>
+            <span><strong>Tarjeta con Stripe</strong><small>Checkout seguro, sin capturar datos en Hidden Room.</small></span>
+          </label>
+          <label class="ticket-payment-method" data-ticket-provider="mercadopago">
+            <input type="radio" name="payment_provider" value="mercadopago">
+            <span><strong>Tarjeta con Mercado Pago</strong><small>Usa el formulario seguro de Mercado Pago.</small></span>
+          </label>
+        </fieldset>
         <button id="continue-payment" class="primary-button hr-btn" type="submit">Continuar al pago</button>
       </form>
       <section id="payment-panel" class="payment-panel hr-stack" hidden>
-        <div class="hr-cluster"><h2 class="hr-title">Pago seguro</h2><button id="payment-back" class="secondary-button hr-btn" type="button">Editar datos</button></div>
-        <p class="hr-help"><i class="ph ph-shield-check" aria-hidden="true"></i> Tu compra está segura y protegida con Mercado Pago.</p>
+        <div class="hr-cluster"><h2 id="payment-title" class="hr-title">Pago con Mercado Pago</h2><button id="payment-back" class="secondary-button hr-btn" type="button">Editar datos</button></div>
+        <p class="hr-help"><i class="ph ph-shield-check" aria-hidden="true"></i> Mercado Pago procesa el pago; Hidden Room no recibe ni almacena los datos de tu tarjeta.</p>
         <div id="cardPaymentBrick_container"></div>
         <p id="payment-status" class="hr-help" role="status" aria-live="polite"></p>
       </section>
@@ -45,8 +56,8 @@
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="../site.js?v=20261212-global-nav-v2"></script>
-  <script src="../store/payment-config.js?v=20261212-mp-production-v1"></script>
-  <script type="module" src="buy.js?v=20261212-ticket-error-toast-v1"></script>
+  <script src="../store/payment-config.js?v=20260808-mp-test"></script>
+  <script type="module" src="buy.js?v=20261212-ticket-payment-providers-v1"></script>
 </body>
 </html>
 

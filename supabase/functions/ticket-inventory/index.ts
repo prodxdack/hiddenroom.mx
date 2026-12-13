@@ -53,6 +53,15 @@ Deno.serve(async (req) => {
 
   const admin = createClient(supabaseUrl, serviceRoleKey);
   const isAdmin = await isAdminRequest(req, admin);
+  const { data: mpConfig } = await admin.rpc("mp_runtime_config");
+  const providers = {
+    mercadopago: Boolean(mpConfig?.access_token || Deno.env.get("MP_ACCESS_TOKEN")),
+    stripe: Boolean(
+      Deno.env.get("STRIPE_SECRET_KEY") &&
+        Deno.env.get("STRIPE_WEBHOOK_SECRET") &&
+        Deno.env.get("SITE_URL"),
+    ),
+  };
   const { data: event, error: eventError } = await admin
     .from("events")
     .select("event_key,name,public_name,event_date,event_time,organizers,venue,city,status,visibility,flyer_url")
@@ -88,7 +97,6 @@ Deno.serve(async (req) => {
     groups.set(key, current);
   }
 
-  return json({ service_fee_rate: SERVICE_FEE_RATE, event, inventory: [...groups.values()].sort((a, b) => a.price - b.price || a.ticket_type.localeCompare(b.ticket_type)) });
+  return json({ providers, service_fee_rate: SERVICE_FEE_RATE, event, inventory: [...groups.values()].sort((a, b) => a.price - b.price || a.ticket_type.localeCompare(b.ticket_type)) });
 });
-
 

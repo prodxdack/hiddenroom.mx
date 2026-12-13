@@ -65,6 +65,7 @@ La tienda espera una llave publica de Mercado Pago en `window.VITE_MP_PUBLIC_KEY
 
 ```powershell
 supabase functions deploy create-checkout-session
+supabase functions deploy create-ticket-stripe-session
 supabase functions deploy stripe-webhook
 supabase functions deploy create-order
 supabase functions deploy mercadopago-webhook --no-verify-jwt
@@ -86,9 +87,33 @@ Suscribe el evento:
 
 ```text
 checkout.session.completed
+checkout.session.async_payment_succeeded
+checkout.session.async_payment_failed
+checkout.session.expired
 ```
 
 Copia el signing secret generado por Stripe a `STRIPE_WEBHOOK_SECRET`.
+
+### Ticketera multiproveedor
+
+La compra de tickets usa la misma orden, reserva de inventario y ledger para
+ambos proveedores:
+
+- `POST /functions/v1/create-ticket-order` mantiene el flujo de Mercado Pago.
+- `POST /functions/v1/create-ticket-stripe-session` crea una sesión Checkout
+  hospedada por Stripe.
+- `stripe-webhook` confirma, deja pendiente o libera la reserva de una orden
+  de tickets mediante `process_store_payment_event`.
+
+La ticketera muestra únicamente los proveedores que tienen configuración
+completa en el entorno. Para Stripe se requieren `STRIPE_SECRET_KEY`,
+`STRIPE_WEBHOOK_SECRET` y `SITE_URL`; la clave secreta nunca se envía al
+frontend. La comisión de servicio se incluye como una línea separada en
+Checkout y se registra en `store_orders`.
+
+No se necesita una migración adicional: la integración reutiliza las columnas
+existentes de proveedor, sesión, pago externo y referencia de `store_orders`,
+además de las RPC de reserva y confirmación.
 
 ### Mercado Pago
 

@@ -8,11 +8,12 @@ const supabase = await (window.HiddenRoomSupabase?.getClient
   : Promise.resolve(createClient(SUPABASE_URL, SUPABASE_ANON_KEY)));
 const eventKey = new URLSearchParams(window.location.search).get("event")?.trim().toUpperCase() || "";
 const SERVICE_FEE_RATE = 0.10;
-const els = { meta: document.getElementById("ticket-event-meta"), form: document.getElementById("ticket-buy-form"), panel: document.getElementById("ticket-buy-panel"), type: document.getElementById("ticket-type"), quantity: document.getElementById("ticket-quantity"), summary: document.getElementById("ticket-summary"), continue: document.getElementById("continue-payment"), payment: document.getElementById("payment-panel"), back: document.getElementById("payment-back"), status: document.getElementById("ticket-status"), paymentStatus: document.getElementById("payment-status"), result: document.getElementById("ticket-result"), toastRegion: document.getElementById("ticket-toast-region") };
+const els = { meta: document.getElementById("ticket-event-meta"), form: document.getElementById("ticket-buy-form"), panel: document.getElementById("ticket-buy-panel"), type: document.getElementById("ticket-type"), quantity: document.getElementById("ticket-quantity"), summary: document.getElementById("ticket-summary"), continue: document.getElementById("continue-payment"), payment: document.getElementById("payment-panel"), paymentTitle: document.getElementById("payment-title"), back: document.getElementById("payment-back"), status: document.getElementById("ticket-status"), paymentStatus: document.getElementById("payment-status"), result: document.getElementById("ticket-result"), toastRegion: document.getElementById("ticket-toast-region") };
 let inventory = [];
 let eventData = null;
 let paymentForm = null;
 let currentSession = null;
+let paymentProviders = { stripe: false, mercadopago: true };
 
 const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
 const money = (value) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(value) || 0);
@@ -67,6 +68,26 @@ const calculateTotals = (price, quantity) => {
   return { subtotal, serviceFee, total: roundMoney(subtotal + serviceFee) };
 };
 const selectedInventory = () => inventory.find((item) => `${item.ticket_type}::${Number(item.price).toFixed(2)}` === els.type.value);
+const selectedProvider = () => document.querySelector('input[name="payment_provider"]:checked')?.value || "mercadopago";
+
+function applyPaymentProviders(providers = {}) {
+  paymentProviders = {
+    stripe: providers.stripe === true,
+    mercadopago: providers.mercadopago !== false,
+  };
+  document.querySelectorAll("[data-ticket-provider]").forEach((label) => {
+    const provider = label.dataset.ticketProvider;
+    const input = label.querySelector("input");
+    const enabled = paymentProviders[provider] === true;
+    label.hidden = !enabled;
+    if (input) input.disabled = !enabled;
+  });
+  const selected = document.querySelector('input[name="payment_provider"]:checked');
+  if (!selected || selected.disabled) {
+    const fallback = document.querySelector(`input[name="payment_provider"][value="${paymentProviders.stripe ? "stripe" : "mercadopago"}"]`);
+    if (fallback) fallback.checked = true;
+  }
+}
 
 function updateSummary() {
   const selected = selectedInventory();
@@ -104,6 +125,7 @@ async function loadInventory() {
   const response = await fetch(`${SUPABASE_URL}/functions/v1/ticket-inventory?event_key=${encodeURIComponent(eventKey)}`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${currentSession.access_token}` } });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || "No se pudo cargar la disponibilidad.");
+  applyPaymentProviders(payload.providers);
   eventData = { ...(payload.event || {}), service_fee_rate: Number(payload.service_fee_rate) || SERVICE_FEE_RATE };
   inventory = [...(payload.inventory || [])].sort((left, right) => {
     const leftIsTest = String(left.ticket_type || '').toUpperCase() === 'TEST';
@@ -121,12 +143,45 @@ async function showPayment() {
   const selected = selectedInventory();
   const quantity = Number(els.quantity.value);
   if (!selected || !Number.isInteger(quantity) || quantity < 1 || quantity > Math.min(10, selected.available)) throw new Error("Selecciona una cantidad disponible.");
-  els.form.hidden = true; els.payment.hidden = false; els.paymentStatus.textContent = "Cargando formulario seguro…";
+  els.form.hidden = true; els.payment.hidden = false; els.paymentTitle.textContent = "Pago con Mercado Pago"; els.paymentStatus.textContent = "Cargando formulario seguro…";
   paymentForm?.unmount();
   const publicKey = window.VITE_MP_PUBLIC_KEY || "";
   const totals = calculateTotals(selected.price, quantity);
   paymentForm = new PaymentForm({ publicKey, amount: totals.total, containerId: "cardPaymentBrick_container", payer: { email: document.getElementById("customer-email").value.trim() }, onReady: () => { els.paymentStatus.textContent = "Formulario listo."; }, onError: (error) => { const message = safeErrorText(error || "Mercado Pago no pudo cargar el formulario."); els.paymentStatus.textContent = message; showErrorToast(message, "brick"); }, onSubmit: submitPayment });
   await paymentForm.mount();
+}
+
+async function startStripeCheckout() {
+  const selected = selectedInventory();
+  const quantity = Number(els.quantity.value);
+  if (!selected || !Number.isInteger(quantity) || quantity < 1 || quantity > Math.min(10, selected.available)) throw new Error("Selecciona una cantidad disponible.");
+  const { data } = await supabase.auth.getSession();
+  currentSession = data.session;
+  if (!currentSession?.access_token) throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
+  paymentForm?.unmount();
+  paymentForm = null;
+  els.form.hidden = true;
+  els.payment.hidden = false;
+  els.paymentTitle.textContent = "Pago con Stripe";
+  els.paymentStatus.textContent = "Preparando checkout seguro…";
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/create-ticket-stripe-session`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${currentSession.access_token}` },
+    body: JSON.stringify({
+      event_key: eventKey,
+      ticket_type: selected.ticket_type,
+      quantity,
+      customer: {
+        name: document.getElementById("customer-name").value.trim(),
+        email: document.getElementById("customer-email").value.trim(),
+        phone: document.getElementById("customer-phone").value.trim(),
+      },
+    }),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload.url) throw new Error(payload.error || "Stripe no está disponible.");
+  els.paymentStatus.textContent = "Redirigiendo a Stripe…";
+  window.location.assign(payload.url);
 }
 
 async function submitPayment(card) {
@@ -142,7 +197,7 @@ async function submitPayment(card) {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.error || "No se pudo procesar el pago.");
     if (payload.status === "paid" && payload.tickets?.length) { els.payment.hidden = true; els.panel.hidden = true; renderResult(payload.tickets, { subtotal: payload.subtotal ?? totals.subtotal, service_fee: payload.service_fee ?? totals.serviceFee, total: payload.total ?? totals.total }); setStatus("Pago confirmado."); }
-    else els.paymentStatus.textContent = "Pago recibido; Mercado Pago está confirmando la orden. Revisa tu correo o contacta a Hidden Room si no recibes tus tickets.";
+    else els.paymentStatus.textContent = "Pago recibido; Mercado Pago está confirmando la orden. Revisa tu Portal si no recibes tus tickets.";
   } catch (error) {
     const message = safeErrorText(error);
     els.paymentStatus.textContent = message;
@@ -151,10 +206,9 @@ async function submitPayment(card) {
   }
 }
 
-els.form.addEventListener("submit", async (event) => { event.preventDefault(); try { els.continue.disabled = true; setStatus(""); await showPayment(); } catch (error) { const message = safeErrorText(error); setStatus(message, true); showErrorToast(message, "checkout"); } finally { els.continue.disabled = false; } });
-els.back.addEventListener("click", () => { paymentForm?.unmount(); els.payment.hidden = true; els.form.hidden = false; });
+els.form.addEventListener("submit", async (event) => { event.preventDefault(); try { els.continue.disabled = true; setStatus(""); if (selectedProvider() === "stripe") await startStripeCheckout(); else await showPayment(); } catch (error) { const message = safeErrorText(error); els.payment.hidden = true; els.form.hidden = false; setStatus(message, true); showErrorToast(message, "checkout"); } finally { els.continue.disabled = false; } });
+els.back.addEventListener("click", () => { paymentForm?.unmount(); els.paymentTitle.textContent = "Pago con Mercado Pago"; els.payment.hidden = true; els.form.hidden = false; });
 els.type.addEventListener("change", updateSummary); els.quantity.addEventListener("input", updateSummary);
 
 requireSession().then(loadInventory).catch((error) => { if (!els.status.innerHTML) { els.panel.hidden = true; setStatus(error instanceof Error ? error.message : "No se pudo cargar el evento.", true); } });
-
 
