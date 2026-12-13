@@ -1028,6 +1028,9 @@ function globalDisplayName(profile, user) {
 function globalAvatarSrc(value) {
   const fallback = "/assets/img/np-negative.webp";
   const avatar = String(value || "").trim();
+  if (/^\/api\/beat-store\/producer-avatar(?:\?|$)/i.test(avatar)) {
+    return new URL(avatar, "https://cloud.hiddenroom.mx").href;
+  }
   if (avatar.startsWith("/") && !avatar.startsWith("//")) return avatar;
   if (!/^https?:\/\//i.test(avatar)) return fallback;
 
@@ -3284,7 +3287,7 @@ function renderGlobalNav() {
   const ticketsBrand = module === "tickets"
     ? `
         <span class="hr-nav__tickets-brand" aria-label="Hidden Tickets">
-          <img src="/assets/img/hidden_tickets_isotipo_1.png" alt="Hidden Tickets">
+          <img src="/assets/img/hidden_tickets_isotipo_1.png" alt="Hidden Tickets" style="filter:invert(1)">
         </span>
       `
     : "";

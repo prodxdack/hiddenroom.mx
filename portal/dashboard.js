@@ -2324,6 +2324,9 @@ function hydrateTopbar() {
   if (nameEl) nameEl.textContent = `Hola, ${shortName}`;
   if (avatarEl) {
     const avatarUrl = String(state.user.avatar_url ?? '').trim();
+    const resolvedAvatarUrl = /^\/api\/beat-store\/producer-avatar(?:\?|$)/i.test(avatarUrl)
+      ? new URL(avatarUrl, 'https://cloud.hiddenroom.mx').href
+      : avatarUrl;
     const renderFallback = () => {
       const fallback = document.createElement('img');
       fallback.src = '/assets/img/np-negative.webp';
@@ -2335,10 +2338,10 @@ function hydrateTopbar() {
     avatarEl.textContent = '';
     avatarEl.replaceChildren();
 
-    const isLocalAvatarPath = avatarUrl.startsWith('/') && !avatarUrl.startsWith('//');
-    if ((isLocalAvatarPath || /^https?:\/\//i.test(avatarUrl)) && !isBlockedAvatarHost(avatarUrl)) {
+    const isLocalAvatarPath = resolvedAvatarUrl.startsWith('/') && !resolvedAvatarUrl.startsWith('//');
+    if ((isLocalAvatarPath || /^https?:\/\//i.test(resolvedAvatarUrl)) && !isBlockedAvatarHost(resolvedAvatarUrl)) {
       const img = document.createElement('img');
-      img.src = avatarUrl;
+      img.src = resolvedAvatarUrl;
       img.alt = '';
       img.referrerPolicy = 'no-referrer';
       img.loading = 'lazy';
