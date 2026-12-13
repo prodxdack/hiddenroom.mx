@@ -92,6 +92,63 @@
   }
 }
 
+/* Mobile header: reserve the CTA/session cluster its own grid track so it
+   cannot overflow into the brand mark on narrow authenticated screens. */
+@media (max-width: 620px) {
+  #hr-global-nav .hr-nav__main {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding-inline: 12px 10px;
+  }
+
+  #hr-global-nav .hr-nav__brand {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  #hr-global-nav .hr-nav__mobile-controls {
+    grid-column: 2;
+    min-width: 0;
+    max-width: calc(100vw - 104px);
+    gap: 5px;
+    overflow: visible;
+  }
+
+  #hr-global-nav .hr-nav__mobile-cta {
+    flex: 0 0 84px;
+    width: 84px;
+    min-width: 84px;
+    max-width: 84px;
+    padding-inline: 5px;
+    font-size: 8px;
+    letter-spacing: .06em;
+  }
+
+  #hr-global-nav .hr-nav__account {
+    width: auto;
+    max-width: 94px;
+    min-width: 0;
+    flex: 0 1 auto;
+    gap: 5px;
+  }
+
+  #hr-global-nav .hr-nav__hello {
+    max-width: 58px;
+  }
+
+  #hr-global-nav .hr-nav__notifications {
+    width: 28px;
+    min-width: 28px;
+    flex-basis: 28px;
+  }
+
+  #hr-global-nav .hr-nav__mobile-toggle {
+    flex-basis: 32px;
+    width: 32px;
+    height: 32px;
+  }
+}
+
 /* Portal onboarding: keep the Instagram gate, but give it the same authored surface as the rest of Hidden Room. */
 body[data-hr-context="portal"] #hr-instagram-username-gate {
   background: rgba(0, 0, 0, .78) !important;
