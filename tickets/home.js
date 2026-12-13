@@ -73,30 +73,32 @@ export async function mount({ root = document } = {}) {
       ? `<img src="${escapeHTML(event.flyer_url)}" alt="Flyer de ${escapeHTML(publicName)}" loading="lazy" decoding="async">`
       : `<div class="ticket-event-card__media-placeholder" aria-label="Flyer no registrado"><i class="ph ph-image-square" aria-hidden="true"></i><span>Flyer no registrado</span></div>`;
     const purchase = hasInventory
-      ? `<a class="primary-button hr-btn ticket-event-card__buy" href="./buy.html?event=${encodeURIComponent(event.event_key || "")}"><span>Comprar tickets</span><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>`
+      ? `<a class="primary-button hr-btn ticket-event-card__buy" href="./buy.html?event=${encodeURIComponent(event.event_key || "")}"><span>Comprar boletos</span><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>`
       : `<span class="ticket-event-card__buy ticket-event-card__buy--disabled" aria-disabled="true"><span>Compra no disponible</span><i class="ph ph-lock-key" aria-hidden="true"></i></span>`;
     return `
       <article class="ticket-event-card hr-card" data-event-url="${escapeHTML(eventUrl)}" tabindex="0" role="link" aria-label="Ver evento ${escapeHTML(publicName)}">
         <div class="ticket-event-card__media">${media}</div>
         <div class="ticket-event-card__body">
-          <div class="ticket-event-card__topline">
-            <span class="ticket-event-card__status ${hasInventory ? "is-available" : ""}">${escapeHTML(inventorySummary.state)}</span>
-            <span class="ticket-event-card__date">${escapeHTML(formatDate(event.event_date))}</span>
-          </div>
+          <time class="ticket-event-card__date" datetime="${escapeHTML(event.event_date || "")}">${escapeHTML(formatWeekday(event.event_date))}</time>
           <h3>${escapeHTML(publicName)}</h3>
-          <dl class="ticket-event-card__details">
-            <div><dt>Fecha</dt><dd>${escapeHTML(formatWeekday(event.event_date))}</dd></div>
-            <div><dt>Hora</dt><dd>${escapeHTML(formatTime(event.event_time))}</dd></div>
-            <div><dt>Organiza</dt><dd>${escapeHTML(event.organizers || "Organizador no registrado")}</dd></div>
-            <div><dt>Venue</dt><dd>${escapeHTML(location || "Sede por confirmar")}</dd></div>
-          </dl>
+          <div class="ticket-event-card__location">
+            <i class="ph ph-map-pin" aria-hidden="true"></i>
+            <span>${escapeHTML(location || "Sede por confirmar")}</span>
+          </div>
+          <div class="ticket-event-card__context">
+            <span>${escapeHTML(formatTime(event.event_time))}</span>
+            ${event.organizers ? `<span>Organiza ${escapeHTML(event.organizers)}</span>` : ""}
+          </div>
           ${event.notes ? `<p class="ticket-event-card__notes">${escapeHTML(event.notes)}</p>` : ""}
           <div class="ticket-event-card__footer">
             <div>
               <span class="ticket-event-card__price-label">${inventorySummary.priceFrom === null ? "Precio" : "Desde"}</span>
               <strong>${inventorySummary.priceFrom === null ? "Por confirmar" : money(inventorySummary.priceFrom)}</strong>
             </div>
-            ${purchase}
+            <div class="ticket-event-card__purchase">
+              <span class="ticket-event-card__status ${hasInventory ? "is-available" : ""}">${escapeHTML(inventorySummary.state)}</span>
+              ${purchase}
+            </div>
           </div>
         </div>
       </article>`;
@@ -124,10 +126,12 @@ export async function mount({ root = document } = {}) {
     if (error) throw error;
     const events = data || [];
     if (!events.length) {
-      publicEventsStatus.textContent = "Aún no hay eventos públicos publicados.";
+      publicEventsStatus.textContent = "Aún no hay eventos publicados.";
+      publicEventsStatus.hidden = false;
       return;
     }
-    publicEventsStatus.textContent = "Compra tus accesos de forma segura con Mercado Pago.";
+    publicEventsStatus.textContent = "";
+    publicEventsStatus.hidden = true;
     const cards = await Promise.all(events.map(async (event) => {
       try {
         return renderEventCard(event, summarizeInventory(await loadInventory(event.event_key), event.status));
@@ -136,6 +140,7 @@ export async function mount({ root = document } = {}) {
         return renderEventCard(event, summarizeInventory([], event.status));
       }
     }));
+    publicEventsGrid.classList.toggle("ticket-home-grid--single", events.length === 1);
     publicEventsGrid.innerHTML = cards.join("");
   };
 
@@ -146,7 +151,10 @@ export async function mount({ root = document } = {}) {
       await loadPublicEvents(supabase);
     } catch (error) {
       console.error("[Tickets] No fue posible cargar los eventos públicos:", error);
-      if (publicEventsStatus) publicEventsStatus.textContent = "No se pudo cargar la agenda en este momento.";
+      if (publicEventsStatus) {
+        publicEventsStatus.textContent = "No se pudo cargar la agenda en este momento.";
+        publicEventsStatus.hidden = false;
+      }
     }
   } catch (error) {
     setMessage(error?.message || "No se pudo cargar la boletera.", "error");
@@ -156,4 +164,3 @@ export async function mount({ root = document } = {}) {
 }
 
 if (!new URL(import.meta.url).searchParams.has("hr_spa")) mount({ root: document.getElementById("hr-spa-content") || document });
-
