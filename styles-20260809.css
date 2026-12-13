@@ -2304,6 +2304,25 @@ body.hr-has-global-nav.hr-has-subnav {
   object-fit: contain;
 }
 
+.hr-nav__brand-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hr-nav__tickets-brand {
+  display: inline-flex;
+  align-items: center;
+  padding-left: 12px;
+  border-left: 1px solid var(--hr-border-strong);
+}
+
+.hr-nav__tickets-brand img {
+  width: 30px;
+  max-height: 30px;
+  filter: invert(1);
+}
+
 .hr-nav__links,
 .hr-nav__actions,
 .hr-nav__sub {

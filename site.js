@@ -1028,6 +1028,7 @@ function globalDisplayName(profile, user) {
 function globalAvatarSrc(value) {
   const fallback = "/assets/img/np-negative.webp";
   const avatar = String(value || "").trim();
+  if (avatar.startsWith("/") && !avatar.startsWith("//")) return avatar;
   if (!/^https?:\/\//i.test(avatar)) return fallback;
 
   try {
@@ -3280,6 +3281,13 @@ function renderGlobalNav() {
   const activeModule = module;
   const navPath = window.location.pathname;
   const subnav = renderSubNav(module);
+  const ticketsBrand = module === "tickets"
+    ? `
+        <span class="hr-nav__tickets-brand" aria-label="Hidden Tickets">
+          <img src="/assets/img/hidden_tickets_isotipo_1.png" alt="Hidden Tickets">
+        </span>
+      `
+    : "";
   const actionsClass = document.body.classList.contains("db-body")
     ? "hr-nav__actions db-topbar__actions"
     : "hr-nav__actions";
@@ -3288,8 +3296,11 @@ function renderGlobalNav() {
     <header class="hr-nav" data-module="${module}" data-accent="${accent}">
       <div class="hr-nav__main">
         <a class="hr-nav__brand" href="/" aria-label="Hidden Room, inicio">
-          <img src="/assets/img/white_logo.webp" alt="">
-          <span>Hidden Room</span>
+          <span class="hr-nav__brand-primary">
+            <img src="/assets/img/white_logo.webp" alt="">
+            <span>Hidden Room</span>
+          </span>
+          ${ticketsBrand}
         </a>
         <nav class="hr-nav__links" aria-label="Navegación principal">
           ${ECOSYSTEM_LINKS

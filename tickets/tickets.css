@@ -6,6 +6,53 @@
   cursor: auto;
 }
 
+.tickets-page .hr-nav[data-module="tickets"] .hr-nav__brand {
+  width: auto;
+  max-width: none;
+  gap: 8px;
+}
+
+.tickets-page .hr-nav[data-module="tickets"] .hr-nav__brand-primary {
+  gap: 8px;
+}
+
+.tickets-page .hr-nav[data-module="tickets"] .hr-nav__tickets-brand img {
+  width: 30px;
+  max-width: 30px;
+  max-height: 30px;
+}
+
+@media (max-width: 620px) {
+  #hr-global-nav .hr-nav[data-module="tickets"] .hr-nav__brand {
+    width: auto !important;
+    max-width: min(72vw, 210px) !important;
+  }
+
+  #hr-global-nav .hr-nav[data-module="tickets"] .hr-nav__brand-primary,
+  #hr-global-nav .hr-nav[data-module="tickets"] .hr-nav__tickets-brand {
+    display: inline-flex !important;
+  }
+
+  #hr-global-nav .hr-nav[data-module="tickets"] .hr-nav__brand-primary > span {
+    display: none;
+  }
+
+  #hr-global-nav .hr-nav[data-module="tickets"] .hr-nav__brand-primary img {
+    width: 44px !important;
+    max-width: 44px !important;
+  }
+
+  #hr-global-nav .hr-nav[data-module="tickets"] .hr-nav__tickets-brand img {
+    width: 24px !important;
+    max-width: 24px !important;
+    max-height: 24px;
+  }
+
+  #hr-global-nav .hr-nav[data-module="tickets"] .hr-nav__tickets-brand {
+    padding-left: 8px;
+  }
+}
+
 .tickets-page button,
 .tickets-page a,
 .tickets-page input,

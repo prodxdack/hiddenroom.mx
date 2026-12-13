@@ -2335,7 +2335,8 @@ function hydrateTopbar() {
     avatarEl.textContent = '';
     avatarEl.replaceChildren();
 
-    if (/^https?:\/\//i.test(avatarUrl) && !isBlockedAvatarHost(avatarUrl)) {
+    const isLocalAvatarPath = avatarUrl.startsWith('/') && !avatarUrl.startsWith('//');
+    if ((isLocalAvatarPath || /^https?:\/\//i.test(avatarUrl)) && !isBlockedAvatarHost(avatarUrl)) {
       const img = document.createElement('img');
       img.src = avatarUrl;
       img.alt = '';
