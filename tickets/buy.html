@@ -37,16 +37,12 @@
             <input type="radio" name="payment_provider" value="stripe" checked>
             <span><strong>Tarjeta con Stripe</strong><small>Checkout seguro, sin capturar datos en Hidden Room.</small></span>
           </label>
-          <label class="ticket-payment-method" data-ticket-provider="mercadopago">
-            <input type="radio" name="payment_provider" value="mercadopago">
-            <span><strong>Tarjeta con Mercado Pago</strong><small>Usa el formulario seguro de Mercado Pago.</small></span>
-          </label>
         </fieldset>
         <button id="continue-payment" class="primary-button hr-btn" type="submit">Continuar al pago</button>
       </form>
       <section id="payment-panel" class="payment-panel hr-stack" hidden>
-        <div class="hr-cluster"><h2 id="payment-title" class="hr-title">Pago con Mercado Pago</h2><button id="payment-back" class="secondary-button hr-btn" type="button">Editar datos</button></div>
-        <p class="hr-help"><i class="ph ph-shield-check" aria-hidden="true"></i> Mercado Pago procesa el pago; Hidden Room no recibe ni almacena los datos de tu tarjeta.</p>
+        <div class="hr-cluster"><h2 id="payment-title" class="hr-title">Pago con Stripe</h2><button id="payment-back" class="secondary-button hr-btn" type="button">Editar datos</button></div>
+        <p class="hr-help"><i class="ph ph-shield-check" aria-hidden="true"></i> Stripe procesa el pago; Hidden Room no recibe ni almacena los datos de tu tarjeta.</p>
         <div id="cardPaymentBrick_container"></div>
         <p id="payment-status" class="hr-help" role="status" aria-live="polite"></p>
       </section>
@@ -57,7 +53,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="../site.js?v=20261212-global-nav-v2"></script>
   <script src="../store/payment-config.js?v=20260808-mp-test"></script>
-  <script type="module" src="buy.js?v=20261212-ticket-payment-providers-v1"></script>
+  <script type="module" src="buy.js?v=20261213-stripe-only-v1"></script>
 </body>
 </html>
 

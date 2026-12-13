@@ -1,5 +1,4 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
-import { PaymentForm } from "../store/payment-form.js?v=20261212-payment-methods-v3";
 
 const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";
@@ -13,7 +12,7 @@ let inventory = [];
 let eventData = null;
 let paymentForm = null;
 let currentSession = null;
-let paymentProviders = { stripe: false, mercadopago: true };
+let paymentProviders = { stripe: false, mercadopago: false };
 
 const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
 const money = (value) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(value) || 0);
@@ -68,12 +67,12 @@ const calculateTotals = (price, quantity) => {
   return { subtotal, serviceFee, total: roundMoney(subtotal + serviceFee) };
 };
 const selectedInventory = () => inventory.find((item) => `${item.ticket_type}::${Number(item.price).toFixed(2)}` === els.type.value);
-const selectedProvider = () => document.querySelector('input[name="payment_provider"]:checked')?.value || "mercadopago";
+const selectedProvider = () => document.querySelector('input[name="payment_provider"]:checked')?.value || "stripe";
 
 function applyPaymentProviders(providers = {}) {
   paymentProviders = {
     stripe: providers.stripe === true,
-    mercadopago: providers.mercadopago !== false,
+    mercadopago: false,
   };
   document.querySelectorAll("[data-ticket-provider]").forEach((label) => {
     const provider = label.dataset.ticketProvider;
@@ -84,7 +83,7 @@ function applyPaymentProviders(providers = {}) {
   });
   const selected = document.querySelector('input[name="payment_provider"]:checked');
   if (!selected || selected.disabled) {
-    const fallback = document.querySelector(`input[name="payment_provider"][value="${paymentProviders.stripe ? "stripe" : "mercadopago"}"]`);
+    const fallback = document.querySelector('input[name="payment_provider"][value="stripe"]');
     if (fallback) fallback.checked = true;
   }
 }
@@ -143,6 +142,7 @@ async function showPayment() {
   const selected = selectedInventory();
   const quantity = Number(els.quantity.value);
   if (!selected || !Number.isInteger(quantity) || quantity < 1 || quantity > Math.min(10, selected.available)) throw new Error("Selecciona una cantidad disponible.");
+  const { PaymentForm } = await import("../store/payment-form.js?v=20261212-payment-methods-v3");
   els.form.hidden = true; els.payment.hidden = false; els.paymentTitle.textContent = "Pago con Mercado Pago"; els.paymentStatus.textContent = "Cargando formulario seguro…";
   paymentForm?.unmount();
   const publicKey = window.VITE_MP_PUBLIC_KEY || "";
@@ -207,7 +207,7 @@ async function submitPayment(card) {
 }
 
 els.form.addEventListener("submit", async (event) => { event.preventDefault(); try { els.continue.disabled = true; setStatus(""); if (selectedProvider() === "stripe") await startStripeCheckout(); else await showPayment(); } catch (error) { const message = safeErrorText(error); els.payment.hidden = true; els.form.hidden = false; setStatus(message, true); showErrorToast(message, "checkout"); } finally { els.continue.disabled = false; } });
-els.back.addEventListener("click", () => { paymentForm?.unmount(); els.paymentTitle.textContent = "Pago con Mercado Pago"; els.payment.hidden = true; els.form.hidden = false; });
+els.back.addEventListener("click", () => { paymentForm?.unmount(); els.paymentTitle.textContent = "Pago con Stripe"; els.payment.hidden = true; els.form.hidden = false; });
 els.type.addEventListener("change", updateSummary); els.quantity.addEventListener("input", updateSummary);
 
 requireSession().then(loadInventory).catch((error) => { if (!els.status.innerHTML) { els.panel.hidden = true; setStatus(error instanceof Error ? error.message : "No se pudo cargar el evento.", true); } });
