@@ -107,8 +107,8 @@ Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. N
 
 ### Verificación de producción autorizada
 
-- Se publicó únicamente frontend en `production/main`, de `5926af0` a `c4e80f6`.
-- El workflow `Build and deploy production Pages` terminó `completed / success` con `head_sha c4e80f6`.
+- Se publicó únicamente frontend en `production/main`, de `5926af0` a `c4e80f6` y después a `e39aba0` para el arreglo del logo móvil.
+- El workflow `Build and deploy production Pages` terminó `completed / success` con `head_sha e39aba0`.
 - Producción respondió 200 en raíz, Tickets, Media, Empresas, `empresas.css`, `empresas.js`, `tickets/home.js`, Flappy Ñero y Kien Gana.
 - Se capturaron Home desktop, Tickets mobile, Empresas mobile y Media desktop directamente desde `https://hiddenroom.mx`.
 - No se probaron pagos, autenticación real, dashboard autenticado ni escrituras remotas; se dejaron fuera deliberadamente.
