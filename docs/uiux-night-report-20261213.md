@@ -1,0 +1,107 @@
+# Hidden Room — informe UI/UX local
+
+Fecha: 13 de diciembre de 2026  
+Rama: `codex/night-frontend-tickets-media-20261213`  
+Base: `5926af0`
+
+## Alcance y seguridad
+
+- Trabajo exclusivamente frontend y local.
+- No se hizo `git push`, despliegue, migración remota, escritura en Supabase ni modificación de producción.
+- Se preservó el reproductor musical y el archivo histórico de eventos.
+- Se trabajó en una copia independiente del repositorio para no sobreescribir el checkout principal, que ya tenía cambios previos.
+
+## Skills auditadas y utilizadas como criterio
+
+Se revisaron desde AI Tools, en modo lectura:
+
+- UI UX Pro Max: tokens, jerarquía, CTA primario, WCAG AA, objetivos táctiles y responsive.
+- Impeccable: consistencia de superficies, estados y ritmo visual. No se adoptó su paleta “Paper and Instruments” porque rompería la identidad negra/roja de Hidden Room.
+- Awesome Design Skills: composición expresiva, tipografía fuerte, estados claros y accesibilidad.
+- 21st.dev: revisión determinista de responsive, overflow, foco, semántica y no-regresión; se conservó la identidad existente.
+
+Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. No se añadió `@playwright/test` como dependencia del proyecto.
+
+## Interfaces intervenidas o auditadas
+
+### Tickets
+
+- Reproductor cargado compacto en móvil para que no cubra título, datos ni CTA.
+- La tarjeta desktop reserva espacio inferior dinámico para que “Comprar boletos” no quede detrás del reproductor.
+- La subnavegación ahora muestra “Próximos eventos” y “Mis boletos”; “Comprar” aparece en el flujo de compra.
+
+### Media
+
+- Se aplicó el mismo estado compacto del reproductor en móvil para proteger la lectura editorial.
+- Se verificó la portada, filtros, archivo y tarjetas en escritorio y móvil.
+
+### Tienda general
+
+- Corrección estructural: las secciones “Beats” y “Catálogo” estaban siendo tratadas como tarjetas del grid padre y quedaban comprimidas a la izquierda.
+- Cada sección ahora ocupa todo el ancho disponible.
+- En escritorio los seis beats visibles se distribuyen en tres columnas; en móvil se conserva el carril horizontal de escucha.
+- El reproductor activo se compacta en móvil.
+
+### Studio
+
+- Se evitó que el título hero cortara `ESTUDIOS` como `ESTUDI / OS`.
+- Se conservaron la tipografía, el logo, la imagen y los CTAs existentes.
+
+### Eventos, Beat Store y Portal
+
+- Eventos: auditado en escritorio y móvil; CTA de boletería visible y reproductor compacto móvil.
+- Beat Store: auditado; los rieles por género son intencionales y funcionan como exploración horizontal en móvil.
+- Portal/Dashboard: sin sesión local muestra correctamente el acceso; no se intentó saltar autenticación ni introducir credenciales.
+
+## Commits locales
+
+- `1d73341` — `fix(ui): keep tickets actions clear of beat player`
+- `3903c4e` — `fix(store): restore full catalogue grid`
+- `f73d342` — `fix(studio): keep hero title words intact`
+
+## Pruebas realizadas
+
+- `git diff --check` sin errores.
+- `node --check site.js`.
+- `node --check store/store.js`.
+- `node --check tickets/tickets.js`.
+- `node --check studio/studio.js`.
+- Capturas Playwright desktop y móvil de Tickets, Media, Tienda, Studio, Eventos, Beat Store y Portal.
+- Verificación HTTP 200 de `http://127.0.0.1:8880/tickets/`.
+- Verificación HTTP 200 del preview LAN sanitizado.
+
+## Capturas comparativas
+
+Las capturas están en el directorio de visualizaciones de la sesión:
+
+- `tickets-desktop-before.png`, `tickets-desktop-after-player-v2.png`
+- `tickets-mobile-before.png`, `tickets-mobile-after-nav.png`
+- `media-desktop-before.png`, `media-desktop-after-player.png`
+- `store-desktop-audit.png`, `store-desktop-after-grid.png`
+- `store-mobile-after-grid.png`
+- `studio-desktop-audit.png`, `studio-desktop-after-title-v2.png`
+- `events-desktop-audit-v2.png`, `events-mobile-audit-v2.png`
+- `lan-tickets-desktop.png`, `lan-tickets-mobile.png`
+
+## Pendientes
+
+- El Dashboard requiere una sesión válida para auditar módulos autenticados; no se usaron credenciales.
+- El proyecto no contiene `@playwright/test`; se usó la CLI de Playwright sin añadir una dependencia innecesaria.
+- El Beat Store conserva rieles horizontales por género; conviene revisar con más inventario real antes de convertirlos en grid.
+- La publicación a producción queda reservada para una aprobación posterior explícita.
+
+## Revisión local
+
+En el equipo anfitrión:
+
+```text
+http://127.0.0.1:8880/
+```
+
+Desde un celular conectado a la misma red LAN:
+
+```text
+http://192.168.1.178:8881/
+```
+
+La segunda URL sirve una copia allowlisted del frontend, sin `.git`, `.codex`, `.aws`, `.agents`, `node_modules`, configuraciones operativas ni archivos de secretos.
