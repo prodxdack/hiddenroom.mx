@@ -964,6 +964,27 @@ body[data-hr-context="games"] #hr-instagram-username-gate {
   }
 }
 
+/* Editorial and purchase pages keep the player present without letting it
+   become a second content layer over the first useful action. Playback and
+   the full-screen transport remain available from the artwork/fullscreen
+   controls; the waveform stays in the expanded player view. */
+@media (max-width: 620px) {
+  body.tickets-page #hr-beat-player:not(.is-empty),
+  body.media-body #hr-beat-player:not(.is-empty) {
+    min-height: 58px !important;
+    height: 58px !important;
+    padding: 8px 10px !important;
+    grid-template-columns: 40px minmax(0, 1fr) 30px 28px !important;
+    grid-template-areas: "art meta more fullscreen" !important;
+    gap: 6px 9px !important;
+  }
+
+  body.tickets-page #hr-beat-player:not(.is-empty) .hr-beat-player__controls,
+  body.media-body #hr-beat-player:not(.is-empty) .hr-beat-player__controls {
+    display: none !important;
+  }
+}
+
 /* Commercial pages keep the player available without letting an idle dock
    cover prices, availability or the primary purchase action. Loaded beats
    retain the full player footprint and controls. */

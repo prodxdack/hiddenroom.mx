@@ -874,8 +874,12 @@ function renderSubNav(module) {
   }
 
   if (module === "tickets") {
+    const isTicketsHome = path.endsWith("/tickets/") || path.endsWith("/tickets/index.html");
+    const isTicketsBuy = path.endsWith("/tickets/buy.html");
     return [
-      item("/tickets/", "Comprar", path.endsWith("/tickets/") || path.endsWith("/tickets/index.html")),
+      item("/tickets/#public-events-section", "Próximos eventos", isTicketsHome),
+      item("/portal/dashboard.html#client-tickets", "Mis boletos", false),
+      ...(isTicketsBuy ? [item("/tickets/buy.html", "Comprar", true)] : []),
       item("/tickets/admin.html", "Admin", path.endsWith("/admin.html") || path.endsWith("/generate.html") || path.endsWith("/view.html") || path.endsWith("/validate.html"), " data-admin-nav-link hidden"),
     ].join("");
   }

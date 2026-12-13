@@ -2164,6 +2164,14 @@
 
 @media (min-width: 1101px) {
   body.tickets-page.hr-has-beat-player .tickets-home .ticket-event-card__body {
-    padding-bottom: 64px;
+    padding-bottom: max(64px, calc(var(--hr-beat-player-offset, 112px) + 16px));
+  }
+}
+
+/* The fixed player is intentionally compact on mobile, but the purchase
+   footer still gets a clear breathing zone for long event titles and prices. */
+@media (max-width: 600px) {
+  body.tickets-page.hr-has-beat-player .tickets-home .ticket-event-card__body {
+    padding-bottom: 26px;
   }
 }
