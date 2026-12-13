@@ -66,7 +66,8 @@ const calculateTotals = (price, quantity) => {
   const serviceFee = roundMoney(subtotal * serviceFeeRate());
   return { subtotal, serviceFee, total: roundMoney(subtotal + serviceFee) };
 };
-const selectedInventory = () => inventory.find((item) => `${item.ticket_type}::${Number(item.price).toFixed(2)}` === els.type.value);
+const inventoryKey = (item) => `${item.ticket_type}::${Number(item.price).toFixed(2)}::${normalizePromoCode(item.promo_code)}`;
+const selectedInventory = () => inventory.find((item) => inventoryKey(item) === els.type.value);
 const selectedProvider = () => document.querySelector('input[name="payment_provider"]:checked')?.value || "stripe";
 const normalizePromoCode = (value) => String(value ?? "").trim().toUpperCase().replace(/\s+/g, "");
 
@@ -157,7 +158,10 @@ async function loadInventory() {
   els.type.disabled = false;
   els.quantity.disabled = false;
   els.continue.disabled = false;
-  els.type.innerHTML = inventory.map((item) => `<option value="${esc(`${item.ticket_type}::${Number(item.price).toFixed(2)}`)}">${esc(item.ticket_type)} · ${money(item.price)} (${item.available} disponibles)</option>`).join("");
+  els.type.innerHTML = inventory.map((item) => {
+    const artistLabel = item.promo_artist ? ` · ${item.promo_artist}` : item.promo_code ? " · Promocional" : "";
+    return `<option value="${esc(inventoryKey(item))}">${esc(item.ticket_type)}${esc(artistLabel)} · ${money(item.price)} (${item.available} disponibles)</option>`;
+  }).join("");
   updateSummary();
 }
 

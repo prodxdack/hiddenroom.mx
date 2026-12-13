@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
   if (ticketsError) return json({ error: "No se pudo cargar la disponibilidad." }, 500);
 
   const now = Date.now();
-  const groups = new Map<string, { ticket_type: string; price: number; available: number }>();
+  const groups = new Map<string, { ticket_type: string; price: number; promo_code: string | null; promo_artist: string | null; available: number }>();
   let promoUnlocked = false;
   for (const ticket of tickets ?? []) {
     const ticketPromoCode = normalizePromoCode(ticket.promo_code);
@@ -101,12 +101,18 @@ Deno.serve(async (req) => {
     const price = Number(ticket.price);
     if (!Number.isFinite(price) || price <= 0) continue;
     if (promoCode && ticketPromoCode === promoCode) promoUnlocked = true;
-    const key = `${ticket.ticket_type}::${price.toFixed(2)}`;
-    const current = groups.get(key) ?? { ticket_type: ticket.ticket_type, price, available: 0 };
+    const key = `${ticket.ticket_type}::${price.toFixed(2)}::${ticketPromoCode}`;
+    const current = groups.get(key) ?? {
+      ticket_type: ticket.ticket_type,
+      price,
+      promo_code: ticketPromoCode || null,
+      promo_artist: cleanText(ticket.promo_artist, 120) || null,
+      available: 0,
+    };
     current.available += 1;
     groups.set(key, current);
   }
 
-  return json({ providers, service_fee_rate: SERVICE_FEE_RATE, event, promo_code: promoCode || null, promo_unlocked: promoUnlocked, inventory: [...groups.values()].sort((a, b) => a.price - b.price || a.ticket_type.localeCompare(b.ticket_type)) });
+  return json({ providers, service_fee_rate: SERVICE_FEE_RATE, event, promo_code: promoCode || null, promo_unlocked: promoUnlocked, inventory: [...groups.values()].sort((a, b) => a.price - b.price || a.ticket_type.localeCompare(b.ticket_type) || String(a.promo_artist || '').localeCompare(String(b.promo_artist || ''))) });
 });
 
