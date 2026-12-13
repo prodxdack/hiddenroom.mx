@@ -3277,7 +3277,7 @@ function injectUiuxNightStyles() {
   if (document.querySelector("link[data-hr-uiux-night]")) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "/styles-uiux-night.css?v=20261213-uiux-night-v1";
+  link.href = "/styles-uiux-night.css?v=20261213-uiux-night-v2";
   link.dataset.hrUiuxNight = "true";
   document.head.append(link);
 }
