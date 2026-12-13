@@ -8,49 +8,66 @@ import {
 } from "./config.js?v=20261015-view-as-readonly-v1";
 
 const PAGE_SIZE = 9;
-const STATIC_ARTICLES_URL = "./articles/index.json";
-const state = { page: 0, loading: false, done: false };
+const state = { page: 0, loading: false, done: false, editorialIds: [] };
 const postsGrid = document.getElementById("posts-grid");
+const featuredGrid = document.getElementById("featured-grid");
+const featuredSection = document.getElementById("featured-section");
+const editorialStatus = document.getElementById("editorial-status");
 const status = document.getElementById("media-status");
 const loadMore = document.getElementById("load-more");
 const search = document.getElementById("media-search");
+const category = document.getElementById("media-category");
 const categoryNav = document.getElementById("media-category-nav");
-let currentCategory = new URLSearchParams(window.location.search).get("category") || "";
-let staticPostsPromise;
 
-const categoryNames = [...new Set([
-  "",
-  "Studio",
-  "Escena",
-  ...MEDIA_CATEGORIES,
-])];
+MEDIA_CATEGORIES.forEach((name) => {
+  const option = document.createElement("option");
+  option.value = name;
+  option.textContent = name;
+  category.append(option);
+});
 
-function renderCategoryNav() {
-  categoryNav.innerHTML = categoryNames.map((name) => `
-    <button type="button" class="${name === currentCategory ? "is-active" : ""}" data-category="${escapeHTML(name)}" aria-pressed="${name === currentCategory}">
-      ${escapeHTML(name || "Todo")}
-    </button>
-  `).join("");
+const requestedCategory = new URLSearchParams(window.location.search).get("category");
+if (MEDIA_CATEGORIES.includes(requestedCategory)) category.value = requestedCategory;
+
+categoryNav.innerHTML = [
+  ["", "Todo"],
+  ...MEDIA_CATEGORIES.map((name) => [name, name]),
+].map(([value, label]) => `
+  <a href="/media/${value ? `?category=${encodeURIComponent(value)}` : ""}"
+     data-media-category="${escapeHTML(value)}"
+     ${value === category.value ? 'aria-current="page"' : ""}>${escapeHTML(label)}</a>
+`).join("");
+
+function contentType(post) {
+  return post.content_type || post.type || "Artículo";
 }
 
-function card(post, featured = false) {
-  const date = post.published_at || post.created_at;
-  const href = escapeHTML(post.url || postURL(post.slug));
+function card(post, variant = "standard") {
   const cover = post.cover_image
-    ? `<img src="${escapeHTML(post.cover_image)}" alt="" loading="lazy">`
-    : `<div class="media-card__placeholder" aria-hidden="true">HR</div>`;
+    ? `<a class="media-card__image" href="${postURL(post.slug)}" aria-label="Abrir ${escapeHTML(post.title)}"><img src="${escapeHTML(post.cover_image)}" alt="" loading="lazy"></a>`
+    : "";
+  const published = post.published_at || post.created_at;
+  const author = post.author_name || "Hidden Room";
+  const meta = `
+    <div class="media-card__meta">
+      <span class="media-card__category">${escapeHTML(post.category || "Media")}</span>
+      <span class="media-card__type">${escapeHTML(contentType(post))}</span>
+    </div>`;
+  const footer = `
+    <div class="media-card__footer">
+      <span>${escapeHTML(author)}</span>
+      ${published ? `<time datetime="${escapeHTML(published)}">${formatDate(published, { day: "2-digit", month: "short", year: "numeric" })}</time>` : ""}
+    </div>`;
 
   return `
-    <article class="media-card hr-media-card hr-hover-lift ${featured ? "media-card--featured" : ""}">
-      <a class="media-card__image" href="${href}">${cover}</a>
-      <div class="media-card__body hr-card-body hr-stack">
-        <div class="media-card__meta hr-cluster">
-          <span>${escapeHTML(post.category || "Media")}</span>
-          <time datetime="${escapeHTML(date || "")}">${formatDate(date)}</time>
-        </div>
-        <h3><a href="${href}">${escapeHTML(post.title)}</a></h3>
-        <p>${escapeHTML(post.excerpt || "")}</p>
-        <a class="media-card__read hr-btn hr-btn-ghost hr-btn-sm" href="${href}">Leer artículo <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+    <article class="media-card media-card--${escapeHTML(variant)}">
+      ${cover}
+      <div class="media-card__body">
+        ${meta}
+        <h3><a href="${postURL(post.slug)}">${escapeHTML(post.title)}</a></h3>
+        ${post.excerpt ? `<p>${escapeHTML(post.excerpt)}</p>` : ""}
+        ${footer}
+        <a class="media-card__read" href="${postURL(post.slug)}">Abrir historia <span aria-hidden="true">↗</span></a>
       </div>
     </article>
   `;
@@ -64,42 +81,60 @@ function filteredQuery() {
     .lte("published_at", new Date().toISOString())
     .order("published_at", { ascending: false });
 
-  if (currentCategory) query = query.eq("category", currentCategory);
+  if (category.value) query = query.eq("category", category.value);
   const term = search.value.trim().replace(/[,%()]/g, " ");
   if (term) query = query.or(`title.ilike.%${term}%,excerpt.ilike.%${term}%`);
+  if (state.editorialIds.length) query = query.not("id", "in", `(${state.editorialIds.join(",")})`);
   return query;
 }
 
-async function getStaticPosts() {
-  staticPostsPromise ||= fetch(STATIC_ARTICLES_URL, { headers: { Accept: "application/json" } })
-    .then(async (response) => {
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const payload = await response.json();
-      if (payload.schemaVersion !== 1 || !Array.isArray(payload.articles)) throw new Error("Contenido editorial inválido");
-      return payload.articles.map((article) => ({
-        id: `static-${article.slug}`,
-        slug: article.slug,
-        title: article.title,
-        excerpt: article.excerpt,
-        cover_image: article.coverImage,
-        category: article.category,
-        author_name: article.author,
-        published_at: article.publishedAt,
-        created_at: article.publishedAt,
-        url: article.url,
-      }));
-    });
-  return staticPostsPromise;
+async function loadFeatured() {
+  const { data, error } = await supabase
+    .from("media_posts")
+    .select("id,slug,title,excerpt,cover_image,category,author_name,published_at,created_at,featured")
+    .eq("status", "published")
+    .lte("published_at", new Date().toISOString())
+    .order("featured", { ascending: false })
+    .order("published_at", { ascending: false })
+    .limit(3);
+
+  if (error) {
+    console.error("[Media] editorial selection:", error);
+    await loadStaticFallback();
+    return;
+  }
+  if (!data?.length) {
+    await loadStaticFallback();
+    return;
+  }
+  state.editorialIds = data.map((post) => post.id).filter(Boolean);
+  featuredGrid.innerHTML = data.map((post, index) => card(post, index === 0 ? "lead" : "secondary")).join("");
+  featuredSection.hidden = false;
 }
 
-function filterStaticPosts(posts) {
-  const term = search.value.trim().toLowerCase();
-  return posts.filter((post) => {
-    const matchesCategory = !currentCategory || post.category === currentCategory;
-    const matchesTerm = !term || [post.title, post.excerpt, post.category]
-      .some((value) => String(value || "").toLowerCase().includes(term));
-    return matchesCategory && matchesTerm;
-  });
+async function loadStaticFallback() {
+  try {
+    const response = await fetch("./articles/index.json", { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+    if (payload.schemaVersion !== 1 || !Array.isArray(payload.articles) || !payload.articles.length) return;
+
+    const posts = payload.articles.map((article) => ({
+      slug: article.slug,
+      title: article.title,
+      excerpt: article.excerpt,
+      category: article.category,
+      author_name: article.author,
+      published_at: article.publishedAt,
+      cover_image: article.coverImage,
+    }));
+    featuredGrid.innerHTML = posts.slice(0, 3).map((post, index) => card(post, index === 0 ? "lead" : "secondary")).join("");
+    featuredSection.hidden = false;
+    editorialStatus.hidden = true;
+    state.staticFallback = posts;
+  } catch (error) {
+    console.error("[Media] static editorial fallback:", error);
+  }
 }
 
 async function loadPosts(reset = false) {
@@ -107,8 +142,7 @@ async function loadPosts(reset = false) {
   if (reset) {
     state.page = 0;
     state.done = false;
-    status.hidden = false;
-    postsGrid.innerHTML = '<div class="hr-skeleton-grid hr-skeleton-grid--media" aria-hidden="true">' + Array.from({ length: 3 }, () => '<article class="hr-skeleton-card"><div class="hr-skeleton-block hr-skeleton-block--media"></div><div class="hr-skeleton-line hr-skeleton-line--short"></div><div class="hr-skeleton-line"></div><div class="hr-skeleton-line hr-skeleton-line--medium"></div></article>').join("") + "</div>";
+    postsGrid.innerHTML = '<div class="media-loading" aria-hidden="true"><span></span><span></span><span></span></div>';
   }
   if (state.done) return;
 
@@ -118,44 +152,34 @@ async function loadPosts(reset = false) {
   loadMore.hidden = true;
 
   const from = state.page * PAGE_SIZE;
-  let { data, error, count } = await filteredQuery().range(from, from + PAGE_SIZE - 1);
-  let source = "database";
-
-  if (error || (!data?.length && from === 0)) {
-    try {
-      const fallback = filterStaticPosts(await getStaticPosts());
-      data = fallback.slice(from, from + PAGE_SIZE);
-      count = fallback.length;
-      error = null;
-      source = "static";
-    } catch (fallbackError) {
-      console.error("[Media] archivo estático:", fallbackError);
-    }
-  }
-
+  const { data, error, count } = await filteredQuery().range(from, from + PAGE_SIZE - 1);
   state.loading = false;
   postsGrid.classList.remove("hr-filtering");
-  postsGrid.querySelector(".hr-skeleton-grid")?.remove();
 
   if (error) {
     console.error("[Media] feed:", error);
-    status.textContent = "No se pudo cargar el archivo Media.";
+    postsGrid.querySelector(".media-loading")?.remove();
+    status.textContent = "El archivo Media no está disponible en este momento.";
     return;
   }
 
-  const rendered = data || [];
-  postsGrid.insertAdjacentHTML("beforeend", rendered.map((post) => card(post)).join(""));
+  postsGrid.querySelector(".media-loading")?.remove();
+  const fallbackTerm = search.value.trim().toLowerCase();
+  const fallbackPosts = (state.staticFallback || []).filter((post) => {
+    const matchesCategory = !category.value || post.category === category.value;
+    const haystack = `${post.title} ${post.excerpt}`.toLowerCase();
+    return matchesCategory && (!fallbackTerm || haystack.includes(fallbackTerm));
+  });
+  const posts = data?.length ? data : fallbackPosts;
+  postsGrid.insertAdjacentHTML("beforeend", posts.map((post) => card(post)).join(""));
   state.page += 1;
-  state.done = from + rendered.length >= (count || 0) || rendered.length < PAGE_SIZE;
+  state.done = state.staticFallback ? true : from + (data?.length || 0) >= (count || 0) || (data?.length || 0) < PAGE_SIZE;
 
-  if (!postsGrid.querySelector(".media-card")) {
-    status.hidden = true;
-    postsGrid.innerHTML = '<div class="hr-empty-state"><p>No encontramos publicaciones con esos filtros.</p></div>';
+  if (!postsGrid.children.length) {
+    status.textContent = "No encontramos publicaciones con esos filtros.";
+    postsGrid.innerHTML = '<div class="media-empty"><h2>Sin publicaciones</h2><p>Prueba otra búsqueda o categoría.</p></div>';
   } else {
-    status.hidden = false;
-    status.textContent = source === "static"
-      ? `${count || 0} publicaciones en el archivo.`
-      : `${count || postsGrid.querySelectorAll(".media-card").length} publicaciones en el archivo.`;
+    status.textContent = `${count || postsGrid.children.length} publicaciones en el archivo.`;
   }
   loadMore.hidden = state.done;
 }
@@ -163,21 +187,31 @@ async function loadPosts(reset = false) {
 let searchTimer;
 const hrMediaLifecycle = () => window.clearTimeout(searchTimer);
 window.HiddenRoomApp?.register(hrMediaLifecycle);
-
-renderCategoryNav();
-categoryNav.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-category]");
-  if (!button) return;
-  currentCategory = button.dataset.category || "";
-  renderCategoryNav();
-  loadPosts(true);
-});
-
 search.addEventListener("input", () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => loadPosts(true), 280);
 });
+function syncCategoryNav() {
+  categoryNav.querySelectorAll("[data-media-category]").forEach((link) => {
+    link.toggleAttribute("aria-current", link.dataset.mediaCategory === category.value);
+  });
+}
+
+category.addEventListener("change", () => {
+  syncCategoryNav();
+  loadPosts(true);
+});
+categoryNav.addEventListener("click", (event) => {
+  const link = event.target.closest("[data-media-category]");
+  if (!link) return;
+  event.preventDefault();
+  category.value = link.dataset.mediaCategory || "";
+  history.replaceState(null, "", link.href);
+  syncCategoryNav();
+  loadPosts(true);
+});
 loadMore.addEventListener("click", () => loadPosts());
 
-loadPosts(true);
+loadFeatured().finally(() => loadPosts(true));
 revealMediaAdminLink();
+
