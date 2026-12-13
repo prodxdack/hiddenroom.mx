@@ -60,12 +60,19 @@ Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. N
 - Beat Store: auditado; los rieles por género son intencionales y funcionan como exploración horizontal en móvil.
 - Portal/Dashboard: sin sesión local muestra correctamente el acceso; no se intentó saltar autenticación ni introducir credenciales.
 
+### Minijuegos
+
+- Flappy Ñero: la ruta pública devolvía 404 para `game.js` y `style.css` porque los recursos estaban en una carpeta con nombre codificado incorrectamente. Se restauraron en la ruta pública sin retirar la copia anterior.
+- Kien Gana: se corrigió la referencia a la hoja local `styles.css`, que estaba apuntando a un archivo inexistente.
+- Ambos fueron comprobados en móvil con Playwright; Flappy muestra su pantalla de inicio y Kien Gana conserva sus controles y estados de invitado.
+
 ## Commits locales
 
 - `1d73341` — `fix(ui): keep tickets actions clear of beat player`
 - `3903c4e` — `fix(store): restore full catalogue grid`
 - `f73d342` — `fix(studio): keep hero title words intact`
 - `bf1199b` — `fix(empresas): restore commercial page assets`
+- `11e309e` — `fix(games): restore public minigame assets`
 
 ## Pruebas realizadas
 
@@ -75,10 +82,14 @@ Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. N
 - `node --check tickets/tickets.js`.
 - `node --check studio/studio.js`.
 - `node --check empresas/empresas.js`.
+- `node --check minijuegos/flappy_ñero/game.js`.
+- `node --check minijuegos/kien_gana/app.js`.
 - Capturas Playwright desktop y móvil de Tickets, Media, Tienda, Studio, Eventos, Beat Store y Portal.
 - Capturas Playwright desktop y móvil de Empresas y Jingles, incluyendo captura completa del formulario de cotización.
+- Capturas Playwright móviles de Flappy Ñero y Kien Gana.
 - Verificación HTTP 200 de `http://127.0.0.1:8880/tickets/`.
 - Verificación HTTP 200 de la raíz, Tickets, Empresas, `empresas.css` y `empresas.js` en el preview LAN sanitizado.
+- Verificación HTTP 200 de los recursos públicos corregidos de ambos minijuegos, también en el preview LAN.
 
 ## Capturas comparativas
 
@@ -96,12 +107,14 @@ Las capturas están en el directorio de visualizaciones de la sesión:
 - `jingles-desktop-after-css.png`, `jingles-mobile-after-css.png`
 - `lan-tickets-desktop.png`, `lan-tickets-mobile.png`
 - `lan-empresas-mobile.png`, `lan-tickets-mobile-final.png`
+- `flappy-mobile-after-assets.png`, `kien-gana-mobile-after-css.png`
 
 ## Pendientes
 
 - El Dashboard requiere una sesión válida para auditar módulos autenticados; no se usaron credenciales.
 - El proyecto no contiene `@playwright/test`; se usó la CLI de Playwright sin añadir una dependencia innecesaria.
 - El Beat Store conserva rieles horizontales por género; conviene revisar con más inventario real antes de convertirlos en grid.
+- El barrido de referencias también encontró archivos HTML operativos o copias históricas fuera de las rutas públicas; se dejaron intactos porque no forman parte del frontend público que se está auditando.
 - La publicación a producción queda reservada para una aprobación posterior explícita.
 
 ## Revisión local
