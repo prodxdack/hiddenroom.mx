@@ -47,6 +47,13 @@ Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. N
 - Se evitó que el título hero cortara `ESTUDIOS` como `ESTUDI / OS`.
 - Se conservaron la tipografía, el logo, la imagen y los CTAs existentes.
 
+### Empresas y Jingles
+
+- Se reparó un bloqueo de carga: `empresas/index.html` enlazaba `empresas/empresas.css` y `empresas/empresas.js`, pero ambos recursos no estaban presentes en la copia de trabajo.
+- Se restauró la capa frontend original de la página comercial: hero, tarjetas de servicios, proceso, FAQ y formulario de cotización.
+- El formulario vuelve a tener controles legibles, espaciado responsive, focos visibles y CTA de 44 px; mantiene la preparación local del mensaje y la apertura de WhatsApp solo después de la revisión del usuario.
+- Se verificó también `/empresas/jingles/` en escritorio y móvil para evitar que la reparación rompiera la subpágina comercial.
+
 ### Eventos, Beat Store y Portal
 
 - Eventos: auditado en escritorio y móvil; CTA de boletería visible y reproductor compacto móvil.
@@ -58,6 +65,7 @@ Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. N
 - `1d73341` — `fix(ui): keep tickets actions clear of beat player`
 - `3903c4e` — `fix(store): restore full catalogue grid`
 - `f73d342` — `fix(studio): keep hero title words intact`
+- `bf1199b` — `fix(empresas): restore commercial page assets`
 
 ## Pruebas realizadas
 
@@ -66,9 +74,11 @@ Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. N
 - `node --check store/store.js`.
 - `node --check tickets/tickets.js`.
 - `node --check studio/studio.js`.
+- `node --check empresas/empresas.js`.
 - Capturas Playwright desktop y móvil de Tickets, Media, Tienda, Studio, Eventos, Beat Store y Portal.
+- Capturas Playwright desktop y móvil de Empresas y Jingles, incluyendo captura completa del formulario de cotización.
 - Verificación HTTP 200 de `http://127.0.0.1:8880/tickets/`.
-- Verificación HTTP 200 del preview LAN sanitizado.
+- Verificación HTTP 200 de la raíz, Tickets, Empresas, `empresas.css` y `empresas.js` en el preview LAN sanitizado.
 
 ## Capturas comparativas
 
@@ -81,7 +91,11 @@ Las capturas están en el directorio de visualizaciones de la sesión:
 - `store-mobile-after-grid.png`
 - `studio-desktop-audit.png`, `studio-desktop-after-title-v2.png`
 - `events-desktop-audit-v2.png`, `events-mobile-audit-v2.png`
+- `empresas-desktop-audit.png`, `empresas-mobile-audit.png`
+- `empresas-desktop-after-full.png`, `empresas-mobile-quote-after.png`
+- `jingles-desktop-after-css.png`, `jingles-mobile-after-css.png`
 - `lan-tickets-desktop.png`, `lan-tickets-mobile.png`
+- `lan-empresas-mobile.png`, `lan-tickets-mobile-final.png`
 
 ## Pendientes
 
@@ -101,7 +115,7 @@ http://127.0.0.1:8880/
 Desde un celular conectado a la misma red LAN:
 
 ```text
-http://192.168.1.178:8881/
+http://192.168.1.178:8882/
 ```
 
-La segunda URL sirve una copia allowlisted del frontend, sin `.git`, `.codex`, `.aws`, `.agents`, `node_modules`, configuraciones operativas ni archivos de secretos.
+La segunda URL sirve la copia allowlisted final del frontend, sin `.git`, `.codex`, `.aws`, `.agents`, `node_modules`, configuraciones operativas ni archivos de secretos. La copia LAN final contiene 262 archivos públicos y se sirve solo en la IP local `192.168.1.178`.
