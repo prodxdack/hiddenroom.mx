@@ -4,12 +4,6 @@ import { beatLicenseAssignmentIsSelectable, beatLicenseModalMarkup } from "./lic
 
 const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
 const BEAT_STORE_INVITE_NOTIFICATION_TYPE = "beat-store-invite";
-const BEAT_UPLOAD_PERMISSION_KEY = "beats.upload";
-const BEAT_UPLOAD_PLAN_OPTIONS = [
-  { value: "socio_embajador", label: "Socio Embajador" },
-  { value: "pago", label: "Pago" },
-];
-const BEAT_UPLOAD_PLAN_LABELS = Object.fromEntries(BEAT_UPLOAD_PLAN_OPTIONS.map((option) => [option.value, option.label]));
 import { createCloudSourcePicker } from '../../assets/js/cloud-source-picker.js';
 
 const SUPABASE_ANON_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";
@@ -22,7 +16,7 @@ const CLOUD_FUNCTION_BASE = `${SUPABASE_URL}/functions/v1`;
 const supabase = await window.HiddenRoomSupabase.getClient();
 const hrBeatStoreLifecycle = new AbortController();
 window.HiddenRoomApp?.register(() => hrBeatStoreLifecycle.abort());
-const state = { products: [], adminProducts: [], beats: [], items: [], searchIndex: new Map(), genreIndex: new Map(), renderVersion: 0, renderedKey: "", licenses: [], assignments: [], producerProfiles: [], beatUploadUsers: [], beatUploadPermissions: [], beatUploadPermissionsError: null, mercadoPagoConfig: null, mercadoPagoConfigError: null, globalPlayerBeatId: "", globalPlayerSettingError: null, durationDetections: new Set(), isAdmin: false, canEditOwnBeats: false, currentUserId: null, currentUsername: "", hasBeatMetadata: true, hasBeatLicenses: true, hasBeatPreviews: true, hasBeatDeliveryPaths: true, hasBeatAutodetectFlags: true };
+const state = { products: [], adminProducts: [], beats: [], items: [], searchIndex: new Map(), genreIndex: new Map(), renderVersion: 0, renderedKey: "", licenses: [], assignments: [], producerProfiles: [], beatUploadUsers: [], beatUploadPermissions: [], beatUploadPermissionsError: null, mercadoPagoConfig: null, mercadoPagoConfigError: null, stripeConfig: null, stripeConfigError: null, globalPlayerBeatId: "", globalPlayerSettingError: null, durationDetections: new Set(), isAdmin: false, canEditOwnBeats: false, currentUserId: null, currentUsername: "", hasBeatMetadata: true, hasBeatLicenses: true, hasBeatPreviews: true, hasBeatDeliveryPaths: true, hasBeatAutodetectFlags: true };
 
 const grid = document.getElementById("beat-grid");
 const searchInput = document.getElementById("beat-search");
@@ -76,6 +70,9 @@ const beatUploadPermissionsSearch = document.getElementById("beat-upload-permiss
 const beatMercadoPagoForm = document.getElementById("beat-mercadopago-form");
 const beatMercadoPagoStatus = document.getElementById("beat-mercadopago-status");
 const beatMercadoPagoError = document.getElementById("beat-mercadopago-error");
+const beatStripeForm = document.getElementById("beat-stripe-form");
+const beatStripeStatus = document.getElementById("beat-stripe-status");
+const beatStripeError = document.getElementById("beat-stripe-error");
 const beatLicenseModal = document.getElementById("beat-license-modal");
 
 
@@ -101,7 +98,7 @@ async function initBeatStore() {
   updateCartCount();
   if (beatFilterPanel && beatFilterPanel.parentElement !== document.body) document.body.appendChild(beatFilterPanel);
   state.isAdmin = await currentUserIsAdmin();
-  const [products, beats, licenses, producerProfiles, beatUploadAccess, mercadoPagoConfig, globalPlayerSetting] = await Promise.all([fetchBeatProducts(state.isAdmin), fetchCloudBeats(), fetchBeatLicenses(state.isAdmin), fetchProducerProfiles(state.isAdmin), fetchBeatUploadAccess(state.isAdmin), fetchMercadoPagoConfig(state.isAdmin), fetchGlobalBeatPlayerSetting()]);
+  const [products, beats, licenses, producerProfiles, beatUploadAccess, mercadoPagoConfig, stripeConfig, globalPlayerSetting] = await Promise.all([fetchBeatProducts(state.isAdmin), fetchCloudBeats(), fetchBeatLicenses(state.isAdmin), fetchProducerProfiles(state.isAdmin), fetchBeatUploadAccess(state.isAdmin), fetchMercadoPagoConfig(state.isAdmin), fetchStripeConfig(state.isAdmin), fetchGlobalBeatPlayerSetting()]);
   state.products = products;
   state.adminProducts = state.isAdmin ? products : [];
   state.globalPlayerBeatId = globalPlayerSetting.id;
@@ -114,6 +111,8 @@ async function initBeatStore() {
   state.beatUploadPermissionsError = beatUploadAccess.error;
   state.mercadoPagoConfig = mercadoPagoConfig.data;
   state.mercadoPagoConfigError = mercadoPagoConfig.error;
+  state.stripeConfig = stripeConfig.data;
+  state.stripeConfigError = stripeConfig.error;
   state.assignments = await fetchBeatLicenseAssignments(products.map((product) => product.id), true);
   state.items = mergeProductsAndBeats(products, beats);
   buildBeatSearchIndex();
@@ -223,9 +222,9 @@ async function initBeatStore() {
   beatUploadPermissionsList?.addEventListener("click", handleBeatUploadPermissionClick);
   beatUploadPermissionsSearch?.addEventListener("input", handleBeatUploadPermissionsSearch);
   beatMercadoPagoForm?.addEventListener("submit", handleMercadoPagoConfigSubmit);
+  beatStripeForm?.addEventListener("submit", handleStripeConfigSubmit);
   beatLicenseForm?.addEventListener("submit", handleBeatLicenseSubmit);
   beatLicenseList?.addEventListener("click", handleBeatLicenseListClick);
-  beatLicenseModal?.addEventListener("submit", handleBeatUploadAccessModalSubmit);
   beatLicenseCancel?.addEventListener("click", resetBeatLicenseForm);
   beatLicenseForm?.addEventListener("input", updateBeatLicenseRangeWarning);
   document.getElementById("beat-license-unlimited")?.addEventListener("change", syncBeatLicenseStreamLimitState);
@@ -377,11 +376,11 @@ function wantsAdminMode() {
 
 function requestedAdminTab() {
   const tab = new URLSearchParams(window.location.search).get("tab");
-  return ["upload", "licenses", "upload-permissions", "mercadopago"].includes(tab) ? tab : "beats";
+  return ["upload", "licenses", "upload-permissions", "mercadopago", "stripe"].includes(tab) ? tab : "beats";
 }
 
 function setAdminTab(tab = "beats", syncUrl = false) {
-  const activeTab = ["upload", "licenses", "upload-permissions", "mercadopago"].includes(tab) ? tab : "beats";
+  const activeTab = ["upload", "licenses", "upload-permissions", "mercadopago", "stripe"].includes(tab) ? tab : "beats";
   adminTabButtons.forEach((button) => {
     const isActive = button.dataset.adminTab === activeTab;
     button.classList.toggle("is-active", isActive);
@@ -608,45 +607,12 @@ async function fetchProducerProfiles(includeInactive = false) {
   return data ?? [];
 }
 
-function normalizePermissionKey(value) {
-  return String(value || "").trim().toLowerCase();
-}
-
-function beatUploadPermissionRowsForUser(userId) {
-  return state.beatUploadPermissions.filter((permission) => String(permission.user_id) === String(userId));
-}
-
-function beatUploadAccessConfig(userId) {
-  const keys = beatUploadPermissionRowsForUser(userId)
-    .map((permission) => normalizePermissionKey(permission.permission_key));
-  const planKey = keys.find((key) => key.startsWith(`${BEAT_UPLOAD_PERMISSION_KEY}.plan.`));
-  const limitKey = keys.find((key) => key.startsWith(`${BEAT_UPLOAD_PERMISSION_KEY}.limit.`));
-  const plan = planKey?.slice(`${BEAT_UPLOAD_PERMISSION_KEY}.plan.`.length) || "";
-  const limitValue = limitKey?.slice(`${BEAT_UPLOAD_PERMISSION_KEY}.limit.`.length) || "";
-  return {
-    plan: BEAT_UPLOAD_PLAN_LABELS[plan] ? plan : "",
-    limit: /^\d+$/.test(limitValue) ? limitValue : "",
-  };
-}
-
-function beatUploadPermissionIdsForUser(userId, includeBase = true) {
-  return beatUploadPermissionRowsForUser(userId)
-    .filter((permission) => {
-      const key = normalizePermissionKey(permission.permission_key);
-      return (includeBase && key === BEAT_UPLOAD_PERMISSION_KEY)
-        || key.startsWith(`${BEAT_UPLOAD_PERMISSION_KEY}.plan.`)
-        || key.startsWith(`${BEAT_UPLOAD_PERMISSION_KEY}.limit.`);
-    })
-    .map((permission) => permission.id)
-    .filter(Boolean);
-}
-
 async function fetchBeatUploadAccess(includeAdmin = false, searchTerm = "") {
   if (!includeAdmin) return { users: [], permissions: [], error: null };
   const { data: permissions, error: permissionsError } = await supabase
     .from("user_permissions")
     .select("id, user_id, permission_key")
-    .like("permission_key", `${BEAT_UPLOAD_PERMISSION_KEY}%`);
+    .eq("permission_key", "beats.upload");
   if (permissionsError) return { users: [], permissions: [], error: permissionsError };
 
   const normalizedSearch = String(searchTerm || "").trim();
@@ -659,10 +625,7 @@ async function fetchBeatUploadAccess(includeAdmin = false, searchTerm = "") {
   if (safeSearch) {
     userQuery = userQuery.or(`display_name.ilike.%${safeSearch}%,username.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%`);
   } else {
-    const authorizedIds = permissions
-      .filter((permission) => normalizePermissionKey(permission.permission_key) === BEAT_UPLOAD_PERMISSION_KEY)
-      .map((permission) => String(permission.user_id))
-      .filter(Boolean);
+    const authorizedIds = permissions.map((permission) => String(permission.user_id)).filter(Boolean);
     const adminUsers = await supabase
       .from("users")
       .select("id, display_name, username, email, roles")
@@ -684,6 +647,12 @@ async function fetchBeatUploadAccess(includeAdmin = false, searchTerm = "") {
 async function fetchMercadoPagoConfig(includeAdmin = false) {
   if (!includeAdmin) return { data: null, error: null };
   const { data, error } = await supabase.rpc("mp_config_status");
+  return { data, error };
+}
+
+async function fetchStripeConfig(includeAdmin = false) {
+  if (!includeAdmin) return { data: null, error: null };
+  const { data, error } = await supabase.rpc("stripe_config_status");
   return { data, error };
 }
 
@@ -1608,6 +1577,7 @@ function initializeAdminPanel() {
   renderBeatLicenseAdmin();
   renderBeatUploadPermissions();
   renderMercadoPagoConfig();
+  renderStripeConfig();
   renderBeatLicenseAssignmentFields();
 }
 
@@ -1675,121 +1645,45 @@ function renderBeatUploadPermissions() {
     const userId = String(user.id || "");
     const isAdmin = String(user.roles || "").split(",").map((role) => role.trim().toLowerCase()).includes("admin");
     const hasPermission = isAdmin || granted.has(userId);
-    const accessConfig = beatUploadAccessConfig(userId);
     const label = user.display_name || user.username || user.email || "Usuario";
     const detail = [user.username ? `@${String(user.username).replace(/^@+/, "")}` : "", user.email || ""].filter(Boolean).join(" · ");
-    const accessSummary = hasPermission && !isAdmin
-      ? `${accessConfig.plan ? escapeHtml(BEAT_UPLOAD_PLAN_LABELS[accessConfig.plan]) : "Plan pendiente"} · ${accessConfig.limit ? `${escapeHtml(accessConfig.limit)} subidas` : "Límite pendiente"}`
-      : "";
-    return `<article class="admin-product-row beat-admin-row"><div><span class="product-category">${isAdmin ? "Admin · acceso automático" : hasPermission ? "Autorizado" : "Sin autorización"}</span><h3>${escapeHtml(label)}</h3><p>${escapeHtml(detail || userId)}</p>${accessSummary ? `<p class="beat-admin-row__music">${accessSummary}</p>` : ""}</div><div class="admin-actions">${isAdmin ? '<span class="db-field__hint">Admin</span>' : `<button class="secondary-button" type="button" data-beat-upload-permission-config="${escapeHtml(userId)}">${hasPermission ? "Editar acceso" : "Configurar acceso"}</button>${hasPermission ? `<button class="secondary-button" type="button" data-beat-upload-permission-revoke="${escapeHtml(userId)}">Revocar</button>` : ""}`}</div></article>`;
+    return `<article class="admin-product-row beat-admin-row"><div><span class="product-category">${isAdmin ? "Admin · acceso automático" : hasPermission ? "Autorizado" : "Sin autorización"}</span><h3>${escapeHtml(label)}</h3><p>${escapeHtml(detail || userId)}</p></div><div class="admin-actions">${isAdmin ? '<span class="db-field__hint">Admin</span>' : `<button class="secondary-button" type="button" data-beat-upload-permission-toggle="${escapeHtml(userId)}" data-granted="${hasPermission}">${hasPermission ? "Revocar" : "Autorizar"}</button>`}</div></article>`;
   }).join("");
 }
 
 async function handleBeatUploadPermissionClick(event) {
-  const configButton = event.target.closest("[data-beat-upload-permission-config]");
-  const revokeButton = event.target.closest("[data-beat-upload-permission-revoke]");
-  if (!state.isAdmin || (!configButton && !revokeButton)) return;
-  if (configButton) {
-    openBeatUploadAccessModal(configButton.dataset.beatUploadPermissionConfig, configButton);
-    return;
-  }
-
-  const button = revokeButton;
-  const userId = button.dataset.beatUploadPermissionRevoke;
+  const button = event.target.closest("[data-beat-upload-permission-toggle]");
+  if (!button || !state.isAdmin) return;
+  const userId = button.dataset.beatUploadPermissionToggle;
   const targetUser = state.beatUploadUsers.find((user) => String(user.id) === userId);
+  const granted = button.dataset.granted === "true";
   button.disabled = true;
-  const result = await supabase.rpc("admin_revoke_beat_upload_access", { p_user_id: userId });
+  const result = granted
+    ? await supabase.from("user_permissions").delete().eq("user_id", userId).eq("permission_key", "beats.upload")
+    : await supabase.from("user_permissions").insert({ user_id: userId, permission_key: "beats.upload" });
   if (result.error) {
     showNotice(result.error.message || "No se pudo actualizar el permiso.", true);
     button.disabled = false;
     return;
   }
-  showNotice(`Acceso de ${String(targetUser?.display_name || targetUser?.username || "productor")} revocado.`);
-  await refreshBeatUploadPermissions();
-}
-
-function openBeatUploadAccessModal(userId, trigger = null) {
-  if (!beatLicenseModal || !beatLicenseModalContent) return;
-  const user = state.beatUploadUsers.find((candidate) => String(candidate.id) === String(userId));
-  if (!user) return;
-  const config = beatUploadAccessConfig(userId);
-  const label = user.display_name || user.username || user.email || "Productor";
-  beatLicenseLastTrigger = trigger;
-  beatLicenseModalContent.innerHTML = `
-    <div class="beat-license-modal__header">
-      <p class="eyebrow">Beat Store · acceso de productor</p>
-      <h2>${escapeHtml(config.plan ? "Editar acceso" : "Dar acceso")}</h2>
-      <p>Configura el acceso de ${escapeHtml(label)} antes de enviar la bienvenida.</p>
-    </div>
-    <form class="beat-upload-access-form hr-stack" data-beat-upload-access-form data-user-id="${escapeHtml(userId)}">
-      <label class="field hr-field">
-        <span class="hr-label">Plan</span>
-        <select class="hr-select" name="plan" required>
-          <option value="">Selecciona un plan</option>
-          ${BEAT_UPLOAD_PLAN_OPTIONS.map((option) => `<option value="${escapeHtml(option.value)}" ${config.plan === option.value ? "selected" : ""}>${escapeHtml(option.label)}</option>`).join("")}
-        </select>
-      </label>
-      <label class="field hr-field">
-        <span class="hr-label">Límite de subidas</span>
-        <input class="hr-input" name="limit" type="number" min="1" max="1000" step="1" value="${escapeHtml(config.limit)}" placeholder="Ej. 10" required>
-        <small class="db-field__hint">Número máximo de beats que podrá subir este productor.</small>
-      </label>
-      <div class="product-actions hr-cluster">
-        <button class="secondary-button" type="button" data-license-modal-close>Cancelar</button>
-        <button class="primary-button" type="submit" data-beat-upload-access-save>Guardar y autorizar</button>
-      </div>
-    </form>`;
-  if (beatLicenseModal.parentElement !== document.body) document.body.appendChild(beatLicenseModal);
-  beatLicenseModal.hidden = false;
-  document.body.classList.add("beat-license-modal-open");
-  beatLicenseModal.querySelector("[name=plan]")?.focus?.();
-}
-
-async function handleBeatUploadAccessModalSubmit(event) {
-  const form = event.target.closest("[data-beat-upload-access-form]");
-  if (!form || !state.isAdmin) return;
-  event.preventDefault();
-  const userId = form.dataset.userId;
-  const plan = String(form.elements.plan?.value || "").trim();
-  const limit = Number(form.elements.limit?.value);
-  const submitButton = form.querySelector("[data-beat-upload-access-save]");
-  if (!BEAT_UPLOAD_PLAN_LABELS[plan] || !Number.isInteger(limit) || limit < 1 || limit > 1000) {
-    showNotice("Selecciona un plan y un límite entre 1 y 1000.", true);
-    return;
-  }
-
-  submitButton.disabled = true;
-  const existingRows = beatUploadPermissionRowsForUser(userId);
-  const hadBasePermission = existingRows.some((permission) => normalizePermissionKey(permission.permission_key) === BEAT_UPLOAD_PERMISSION_KEY);
-
-  try {
-    const { error: accessError } = await supabase.rpc("admin_set_beat_upload_access", {
-      p_user_id: userId,
-      p_plan_key: plan,
-      p_upload_limit: limit,
+  if (granted) {
+    showNotice("Permiso de subida revocado.");
+  } else {
+    const username = String(targetUser?.username || targetUser?.display_name || "productor").trim().replace(/^@+/, "") || "productor";
+    const { error: invitationError } = await supabase.from("notifications").insert({
+      user_id: userId,
+      message: `Invitación a Beat Store para @${username}`,
+      type: BEAT_STORE_INVITE_NOTIFICATION_TYPE,
+      read: false,
     });
-    if (accessError) throw accessError;
-
-    if (!hadBasePermission) {
-      const targetUser = state.beatUploadUsers.find((user) => String(user.id) === String(userId));
-      const username = String(targetUser?.username || targetUser?.display_name || "productor").trim().replace(/^@+/, "") || "productor";
-      const { error: invitationError } = await supabase.from("notifications").insert({
-        user_id: userId,
-        message: `Invitación a Beat Store para @${username} · Plan: ${BEAT_UPLOAD_PLAN_LABELS[plan]} · Límite: ${limit} subidas`,
-        type: BEAT_STORE_INVITE_NOTIFICATION_TYPE,
-        read: false,
-      });
-      if (invitationError) showNotice("Acceso guardado, pero no se pudo enviar la invitación.", true);
-      else showNotice("Acceso autorizado y bienvenida enviada.");
-    } else {
-      showNotice("Plan y límite de subida actualizados.");
-    }
-    closeBeatLicensesModal();
-    await refreshBeatUploadPermissions();
-  } catch (error) {
-    showNotice(error.message || "No se pudo guardar el acceso.", true);
-    submitButton.disabled = false;
+    showNotice(
+      invitationError
+        ? "Usuario autorizado, pero no se pudo enviar la invitación."
+        : "Usuario autorizado y bienvenida enviada.",
+      Boolean(invitationError),
+    );
   }
+  await refreshBeatUploadPermissions();
 }
 
 function handleBeatUploadPermissionsSearch() {
@@ -1819,6 +1713,19 @@ function renderMercadoPagoConfig() {
   const config = state.mercadoPagoConfig || {};
   const ready = [config.public_key_configured, config.access_token_configured, config.webhook_secret_configured].filter(Boolean).length;
   beatMercadoPagoStatus.textContent = `${ready}/3 claves configuradas.`;
+}
+
+function renderStripeConfig() {
+  if (!beatStripeStatus || !beatStripeError) return;
+  if (state.stripeConfigError) {
+    beatStripeStatus.textContent = "Migración pendiente o configuración no disponible.";
+    beatStripeError.textContent = state.stripeConfigError.message || "No se pudo leer la configuración.";
+    return;
+  }
+  beatStripeError.textContent = "";
+  const config = state.stripeConfig || {};
+  const ready = [config.publishable_key_configured, config.secret_key_configured, config.webhook_secret_configured, config.site_url_configured].filter(Boolean).length;
+  beatStripeStatus.textContent = `${ready}/4 valores configurados.`;
 }
 
 async function handleMercadoPagoConfigSubmit(event) {
@@ -1851,6 +1758,40 @@ async function handleMercadoPagoConfigSubmit(event) {
   state.mercadoPagoConfigError = null;
   renderMercadoPagoConfig();
   showNotice("Configuración de Mercado Pago guardada.");
+}
+
+async function handleStripeConfigSubmit(event) {
+  event.preventDefault();
+  if (!state.isAdmin) return;
+  beatStripeError.textContent = "";
+  const publishableKey = document.getElementById("beat-stripe-publishable-key")?.value.trim() || null;
+  const secretKey = document.getElementById("beat-stripe-secret-key")?.value.trim() || null;
+  const webhookSecret = document.getElementById("beat-stripe-webhook-secret")?.value.trim() || null;
+  const siteUrl = document.getElementById("beat-stripe-site-url")?.value.trim() || null;
+  if (!publishableKey && !secretKey && !webhookSecret && !siteUrl) {
+    beatStripeError.textContent = "Escribe al menos un valor nuevo.";
+    return;
+  }
+  const submitButton = beatStripeForm.querySelector("button[type=submit]");
+  submitButton.disabled = true;
+  beatStripeStatus.textContent = "Guardando de forma segura…";
+  const { data, error } = await supabase.rpc("set_stripe_config", {
+    p_publishable_key: publishableKey,
+    p_secret_key: secretKey,
+    p_webhook_secret: webhookSecret,
+    p_site_url: siteUrl,
+  });
+  submitButton.disabled = false;
+  if (error) {
+    beatStripeError.textContent = error.message || "No se pudo guardar la configuración.";
+    renderStripeConfig();
+    return;
+  }
+  beatStripeForm.reset();
+  state.stripeConfig = data;
+  state.stripeConfigError = null;
+  renderStripeConfig();
+  showNotice("Configuración de Stripe guardada.");
 }
 
 function renderBeatLicenseAssignmentFields() {
@@ -2706,6 +2647,9 @@ async function reloadBeatStore(options = {}) {
   const mercadoPagoConfig = await fetchMercadoPagoConfig(state.isAdmin);
   state.mercadoPagoConfig = mercadoPagoConfig.data;
   state.mercadoPagoConfigError = mercadoPagoConfig.error;
+  const stripeConfig = await fetchStripeConfig(state.isAdmin);
+  state.stripeConfig = stripeConfig.data;
+  state.stripeConfigError = stripeConfig.error;
   state.items = mergeProductsAndBeats(products, state.beats);
   buildBeatSearchIndex();
   renderGenreOptions();
@@ -2715,6 +2659,7 @@ async function reloadBeatStore(options = {}) {
   renderBeatLicenseAdmin();
   renderBeatUploadPermissions();
   renderMercadoPagoConfig();
+  renderStripeConfig();
   renderBeatLicenseAssignmentFields();
   syncProducerProfileButton();
 }
@@ -2995,3 +2940,4 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
 }
+

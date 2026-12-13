@@ -50,11 +50,17 @@ async function verifyStripeSignature(payload: string, signatureHeader: string, s
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
-  const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!stripeSecretKey || !webhookSecret || !supabaseUrl || !serviceRoleKey) {
+  if (!supabaseUrl || !serviceRoleKey) {
+    return json({ error: "Webhook no configurado." }, 500);
+  }
+
+  const admin = createClient(supabaseUrl, serviceRoleKey);
+  const { data: stripeConfig } = await admin.rpc("stripe_runtime_config");
+  const stripeSecretKey = stripeConfig?.secret_key || Deno.env.get("STRIPE_SECRET_KEY");
+  const webhookSecret = stripeConfig?.webhook_secret || Deno.env.get("STRIPE_WEBHOOK_SECRET");
+  if (!stripeSecretKey || !webhookSecret) {
     return json({ error: "Webhook no configurado." }, 500);
   }
 
@@ -88,8 +94,6 @@ Deno.serve(async (req) => {
   const paymentIntent = typeof session.payment_intent === "string"
     ? session.payment_intent
     : session.payment_intent?.id ?? null;
-  const admin = createClient(supabaseUrl, serviceRoleKey);
-
   const { data: ticketOrder, error: ticketOrderError } = await admin
     .from("store_orders")
     .select("id,total,currency,ticket_event_key")

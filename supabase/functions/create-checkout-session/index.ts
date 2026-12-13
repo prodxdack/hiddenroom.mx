@@ -91,13 +91,11 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const siteUrl = Deno.env.get("SITE_URL")?.replace(/\/+$/, "");
 
-  if (!stripeSecretKey || !supabaseUrl || !serviceRoleKey || !siteUrl) {
+  if (!supabaseUrl || !serviceRoleKey) {
     return json({ error: "El checkout no está configurado." }, 500);
   }
 
@@ -128,6 +126,12 @@ Deno.serve(async (req) => {
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey);
+  const { data: stripeConfig } = await admin.rpc("stripe_runtime_config");
+  const stripeSecretKey = stripeConfig?.secret_key || Deno.env.get("STRIPE_SECRET_KEY");
+  const siteUrl = String(stripeConfig?.site_url || Deno.env.get("SITE_URL") || "").replace(/\/+$/, "");
+  if (!stripeSecretKey || !siteUrl) {
+    return json({ error: "El checkout no está configurado." }, 500);
+  }
   const authorization = req.headers.get("Authorization") ?? "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
   let userId: string | null = null;
@@ -165,6 +169,20 @@ Deno.serve(async (req) => {
     }
   }
 
+  if (userId) {
+    const { error: shopProfileError } = await admin
+      .from("users")
+      .upsert({
+        id: userId,
+        shop_name: name,
+        shop_email: email,
+        shop_phone: phone,
+      }, { onConflict: "id" });
+    if (shopProfileError) {
+      console.error("Unable to save checkout buyer profile", shopProfileError);
+      return json({ error: "No se pudieron guardar los datos del comprador." }, 500);
+    }
+  }
   const currency = [...currencies][0];
   const subtotal = products.reduce((sum, product) => (
     sum + Number(product.price) * (requestedItems.get(product.id) ?? 0)

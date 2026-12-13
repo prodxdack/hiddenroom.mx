@@ -53,9 +53,15 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
-  const siteUrl = Deno.env.get("SITE_URL")?.replace(/\/+$/, "");
-  if (!supabaseUrl || !serviceRoleKey || !stripeSecretKey || !siteUrl) {
+  if (!supabaseUrl || !serviceRoleKey) {
+    return json({ error: "Stripe no está configurado para tickets." }, 500);
+  }
+
+  const admin = createClient(supabaseUrl, serviceRoleKey);
+  const { data: stripeConfig } = await admin.rpc("stripe_runtime_config");
+  const stripeSecretKey = stripeConfig?.secret_key || Deno.env.get("STRIPE_SECRET_KEY");
+  const siteUrl = String(stripeConfig?.site_url || Deno.env.get("SITE_URL") || "").replace(/\/+$/, "");
+  if (!stripeSecretKey || !siteUrl) {
     return json({ error: "Stripe no está configurado para tickets." }, 500);
   }
 
@@ -85,7 +91,6 @@ Deno.serve(async (req) => {
     return json({ error: "Nombre, correo, teléfono y un correo válido son obligatorios." }, 400);
   }
 
-  const admin = createClient(supabaseUrl, serviceRoleKey);
   const { data: authData, error: authError } = await admin.auth.getUser(bearerToken);
   const authUser = authData?.user;
   if (authError || !authUser) return json({ error: "Tu sesión no es válida. Inicia sesión nuevamente." }, 401);

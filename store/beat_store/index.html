@@ -152,6 +152,7 @@
           <button class="beat-admin__tab" type="button" role="tab" aria-selected="false" aria-controls="beat-admin-licenses-tab" id="beat-admin-tab-licenses" data-admin-tab="licenses">Licencias</button>
           <button class="beat-admin__tab" type="button" role="tab" aria-selected="false" aria-controls="beat-admin-upload-permissions-tab" id="beat-admin-tab-upload-permissions" data-admin-tab="upload-permissions">Permisos de subida</button>
           <button class="beat-admin__tab" type="button" role="tab" aria-selected="false" aria-controls="beat-admin-mercadopago-tab" id="beat-admin-tab-mercadopago" data-admin-tab="mercadopago">Mercado Pago</button>
+          <button class="beat-admin__tab" type="button" role="tab" aria-selected="false" aria-controls="beat-admin-stripe-tab" id="beat-admin-tab-stripe" data-admin-tab="stripe">Stripe</button>
           <a class="beat-admin__tab beat-admin__tab-link" href="review.html">Revisión <i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>
         </nav>
 
@@ -334,6 +335,25 @@
             <div class="product-actions hr-cluster"><button class="primary-button hr-btn hr-btn-primary" type="submit">Guardar configuración</button></div>
           </form>
         </section>
+
+        <section id="beat-admin-stripe-tab" class="beat-license-admin beat-admin__tab-panel hr-stack hr-stack-lg" aria-labelledby="beat-admin-tab-stripe" data-admin-panel="stripe" role="tabpanel" hidden>
+          <div class="section-heading hr-grid hr-grid-2">
+            <div>
+              <p class="eyebrow hr-eyebrow">Pagos</p>
+              <h2 class="hr-section-title">Stripe</h2>
+              <p>Configura Checkout y su webhook. Las claves privadas se guardan en Supabase Vault y nunca se muestran después de guardarlas.</p>
+            </div>
+            <div class="beat-admin__status hr-stack hr-stack-sm"><p id="beat-stripe-status">Cargando configuración…</p></div>
+          </div>
+          <form id="beat-stripe-form" class="checkout-form admin-form producer-ready-form beat-license-form hr-card hr-panel">
+            <div class="field hr-field"><label class="hr-label" for="beat-stripe-publishable-key">Publishable key</label><input class="hr-input" id="beat-stripe-publishable-key" autocomplete="off" placeholder="pk_live_… o pk_test_…"></div>
+            <div class="field hr-field"><label class="hr-label" for="beat-stripe-secret-key">Secret key</label><input class="hr-input" id="beat-stripe-secret-key" type="password" autocomplete="new-password" placeholder="sk_live_… o sk_test_… · dejar vacío para conservar"></div>
+            <div class="field hr-field"><label class="hr-label" for="beat-stripe-webhook-secret">Webhook secret</label><input class="hr-input" id="beat-stripe-webhook-secret" type="password" autocomplete="new-password" placeholder="whsec_… · dejar vacío para conservar"></div>
+            <div class="field hr-field"><label class="hr-label" for="beat-stripe-site-url">URL del sitio</label><input class="hr-input" id="beat-stripe-site-url" type="url" autocomplete="url" placeholder="https://hiddenroom.mx"></div>
+            <p id="beat-stripe-error" class="form-error hr-error" role="alert"></p>
+            <div class="product-actions hr-cluster"><button class="primary-button hr-btn hr-btn-primary" type="submit">Guardar configuración</button></div>
+          </form>
+        </section>
       </div>
     </section>
   </main>
@@ -350,11 +370,10 @@
 
   <footer class="hr-universal-footer" aria-label="Pie de página"></footer>
 
-<script src="../../site.js?v=20261212-global-nav-v2"></script>
+<script src="../../site.js?v=20261212-global-nav-v1"></script>
   <script src="../../analytics/analytics.js?v=20261002-runtime-assets-v1"></script>
 <script type="module" src="producer-invite.js?v=20261029-beat-store-invite-v1"></script>
-<script type="module" src="bs.js?v=20261029-beat-store-invite-v1"></script>
+<script type="module" src="bs.js?v=20261213-stripe-admin-v1"></script>
 <script src="/spa.js?v=20261212-spa-viewport-sync-v2"></script>
 </body>
 </html>
-

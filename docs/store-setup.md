@@ -59,6 +59,12 @@ supabase secrets list
 
 El panel `Beat Store > Admin > Mercado Pago` guarda `public_key`, `access_token` y `webhook_secret` en Supabase Vault mediante las funciones `set_mp_config` y `mp_config_status`. Los Edge Functions de checkout y webhook leen el token y la firma desde `mp_runtime_config`; las variables `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` quedan como fallback de compatibilidad.
 
+El panel `Beat Store > Admin > Stripe` guarda `publishable_key`, `secret_key`,
+`webhook_secret` y `site_url` en Supabase Vault mediante `set_stripe_config` y
+`stripe_config_status`. El `secret_key` y `webhook_secret` nunca se muestran ni
+se envían al navegador; los Edge Functions los leen mediante
+`stripe_runtime_config` y conservan las variables de entorno como fallback.
+
 La tienda espera una llave publica de Mercado Pago en `window.VITE_MP_PUBLIC_KEY` para montar Card Payment Brick. En produccion puede inyectarse como variable publica `VITE_MP_PUBLIC_KEY`; nunca uses `MP_ACCESS_TOKEN` ni `MP_WEBHOOK_SECRET` en archivos del frontend.
 
 ## 3. Desplegar funciones
@@ -94,27 +100,6 @@ checkout.session.expired
 
 Copia el signing secret generado por Stripe a `STRIPE_WEBHOOK_SECRET`.
 
-### Ticketera multiproveedor
-
-La compra de tickets usa la misma orden, reserva de inventario y ledger para
-ambos proveedores:
-
-- `POST /functions/v1/create-ticket-order` mantiene el flujo de Mercado Pago.
-- `POST /functions/v1/create-ticket-stripe-session` crea una sesión Checkout
-  hospedada por Stripe.
-- `stripe-webhook` confirma, deja pendiente o libera la reserva de una orden
-  de tickets mediante `process_store_payment_event`.
-
-La ticketera muestra únicamente los proveedores que tienen configuración
-completa en el entorno. Para Stripe se requieren `STRIPE_SECRET_KEY`,
-`STRIPE_WEBHOOK_SECRET` y `SITE_URL`; la clave secreta nunca se envía al
-frontend. La comisión de servicio se incluye como una línea separada en
-Checkout y se registra en `store_orders`.
-
-No se necesita una migración adicional: la integración reutiliza las columnas
-existentes de proveedor, sesión, pago externo y referencia de `store_orders`,
-además de las RPC de reserva y confirmación.
-
 ### Mercado Pago
 
 Crea un endpoint para:
@@ -132,6 +117,27 @@ Pagos
 La funcion valida `x-signature` con el secreto del webhook, obtiene el `payment_id`/`data.id`, consulta el recurso real en Mercado Pago con `MP_ACCESS_TOKEN`, busca `external_reference`, compara monto y moneda contra `store_orders`, y actualiza `orders`, `payments` y `store_orders` mediante `fulfill_store_order_provider`.
 
 No confies solo en el cuerpo recibido por el webhook: el cuerpo sirve para ubicar la notificacion, pero la fuente de verdad del estado es la consulta directa a Mercado Pago.
+
+### Ticketera multiproveedor
+
+La compra de tickets usa la misma orden, reserva de inventario y ledger para
+ambos proveedores:
+
+- `POST /functions/v1/create-ticket-order` mantiene el flujo de Mercado Pago.
+- `POST /functions/v1/create-ticket-stripe-session` crea una sesión Checkout
+  hospedada por Stripe.
+- `stripe-webhook` confirma, deja pendiente o libera la reserva de una orden
+  de tickets mediante `process_store_payment_event`.
+
+La ticketera muestra únicamente los proveedores que tienen configuración
+completa en el entorno. Para Stripe se requieren `STRIPE_SECRET_KEY`,
+`STRIPE_WEBHOOK_SECRET` y `SITE_URL`; la clave secreta nunca se envía al
+frontend. El importe de la comisión de servicio se incluye como una línea
+separada en Checkout y se registra en `store_orders`.
+
+No se necesita una migración adicional: la integración reutiliza las columnas
+existentes de proveedor, sesión, pago externo y referencia de `store_orders`,
+además de las RPC de reserva y confirmación.
 
 ## 5. Productos digitales
 

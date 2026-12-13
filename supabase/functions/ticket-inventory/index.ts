@@ -54,12 +54,13 @@ Deno.serve(async (req) => {
   const admin = createClient(supabaseUrl, serviceRoleKey);
   const isAdmin = await isAdminRequest(req, admin);
   const { data: mpConfig } = await admin.rpc("mp_runtime_config");
+  const { data: stripeConfig } = await admin.rpc("stripe_runtime_config");
   const providers = {
     mercadopago: Boolean(mpConfig?.access_token || Deno.env.get("MP_ACCESS_TOKEN")),
     stripe: Boolean(
-      Deno.env.get("STRIPE_SECRET_KEY") &&
-        Deno.env.get("STRIPE_WEBHOOK_SECRET") &&
-        Deno.env.get("SITE_URL"),
+      (stripeConfig?.secret_key || Deno.env.get("STRIPE_SECRET_KEY")) &&
+        (stripeConfig?.webhook_secret || Deno.env.get("STRIPE_WEBHOOK_SECRET")) &&
+        (stripeConfig?.site_url || Deno.env.get("SITE_URL")),
     ),
   };
   const { data: event, error: eventError } = await admin
