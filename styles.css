@@ -18302,6 +18302,12 @@ body span[data-hr-copy-segment] {
 }
 
 /* Shared responsive header component: greeting, avatar, notifications, menu. */
+#hr-global-nav .hr-nav__mobile-cta {
+  /* The UIUX layer is injected by site.js. Keep its mobile-only CTA out of
+     the initial grid until that layer can apply the breakpoint styling. */
+  display: none;
+}
+
 #hr-global-nav .hr-nav__mobile-controls {
   display: contents;
 }

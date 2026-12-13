@@ -38,6 +38,17 @@ categoryNav.innerHTML = [
      ${value === category.value ? 'aria-current="page"' : ""}>${escapeHTML(label)}</a>
 `).join("");
 
+function revealActiveCategory() {
+  if (!category.value) return;
+  categoryNav.querySelector('[aria-current="page"]')?.scrollIntoView({
+    block: "nearest",
+    inline: "center",
+    behavior: "auto",
+  });
+}
+
+if (category.value) requestAnimationFrame(revealActiveCategory);
+
 function contentType(post) {
   return post.content_type || post.type || "Artículo";
 }
@@ -208,10 +219,10 @@ categoryNav.addEventListener("click", (event) => {
   category.value = link.dataset.mediaCategory || "";
   history.replaceState(null, "", link.href);
   syncCategoryNav();
+  revealActiveCategory();
   loadPosts(true);
 });
 loadMore.addEventListener("click", () => loadPosts());
 
 loadFeatured().finally(() => loadPosts(true));
 revealMediaAdminLink();
-

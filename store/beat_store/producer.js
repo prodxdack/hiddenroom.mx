@@ -261,7 +261,7 @@ function producerCardOptionsMarkup(product) {
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9L12 15L18 9"></path></svg>
       </summary>
       <div class="beat-card__options-menu">
-        <button class="beat-card__share-action" type="button" data-share-beat="${escapeHtml(product.id)}">Compartir</button>
+        <button class="beat-card__share-action" type="button" data-share-beat="${escapeHtml(product.id)}" aria-label="Compartir ${escapeHtml(product.name || "Beat")}">Compartir</button>
       </div>
     </details>`;
 }

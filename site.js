@@ -3273,6 +3273,28 @@ function attachGlobalDrawerSwipe(drawer) {
   }, { passive: true });
 }
 
+function injectUiuxNightStyles() {
+  if (document.querySelector("link[data-hr-uiux-night]")) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = "/styles-uiux-night.css?v=20261213-uiux-night-v1";
+  link.dataset.hrUiuxNight = "true";
+  document.head.append(link);
+}
+
+function improveUiuxNightLabels() {
+  const labels = {
+    "#media-search": "Buscar en el archivo Media",
+    "#media-category": "Filtrar Media por categoría",
+    "#product-search": "Buscar productos y beats",
+    "#category-filter": "Filtrar productos por categoría",
+  };
+  Object.entries(labels).forEach(([selector, label]) => {
+    const control = document.querySelector(selector);
+    if (control && !control.getAttribute("aria-label")) control.setAttribute("aria-label", label);
+  });
+}
+
 function renderGlobalNav() {
   const target = document.getElementById("hr-global-nav");
   if (!target) return;
@@ -3313,6 +3335,7 @@ function renderGlobalNav() {
           ${renderMoreNav(activeModule, navPath)}
         </nav>
         <div class="hr-nav__mobile-controls">
+          <a class="hr-nav__mobile-cta" href="/store/beat_store/" data-hr-funnel-event="store_entry">Beat Store</a>
           <div class="${actionsClass}">${renderNavActions(module)}</div>
           <button class="hr-nav__mobile-toggle" type="button" aria-label="Abrir menú"
             aria-controls="hr-global-drawer" aria-expanded="false">
@@ -3538,6 +3561,8 @@ document.addEventListener("click", (event) => {
   openViewAsSelector();
 });
 
+injectUiuxNightStyles();
+improveUiuxNightLabels();
 renderGlobalNav();
 attachGlobalNotificationListeners();
 hydrateGlobalSession();

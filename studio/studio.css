@@ -26,6 +26,15 @@
 .studio-hero__copy h1 em { color: var(--red); font-style: normal; }
 .studio-hero__copy .hr-subtitle { max-width: 560px; }
 
+@media (max-width: 840px) {
+  .studio-hero__copy h1 {
+    max-width: 100%;
+    font-size: clamp(48px, 7.2vw, 70px);
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}
+
 .studio-hero__visual { margin: 0; padding: 0; overflow: hidden; background: #111; }
 .studio-hero__visual img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; filter: saturate(.78) contrast(1.05); }
 .studio-hero__visual figcaption { display: flex; padding: 14px 16px; color: var(--hr-muted); font: 11px/1.4 var(--font-mono); }
@@ -84,6 +93,7 @@
 }
 
 @media (max-width: 480px) {
+  .studio-hero__copy h1 { font-size: clamp(44px, 13vw, 58px); }
   .studio-services__grid { grid-template-columns: 1fr; }
   .studio-service-card { min-height: 0; }
   .studio-request__steps li { grid-template-columns: 1fr; }

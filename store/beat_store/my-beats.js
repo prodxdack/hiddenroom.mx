@@ -28,7 +28,7 @@ async function init() {
   }
   const roles = String(account?.roles || '').split(',').map((role) => role.trim().toLowerCase());
   const canUpload = roles.includes('admin') || Boolean(hasBeatUploadPermission);
-  if (!canUpload) { introElement.textContent = 'Acceso restringido.'; renderEmpty('Tu cuenta no tiene permiso para administrar sus beats.'); return; }
+  if (!canUpload) { introElement.textContent = 'Acceso restringido.'; renderAccessDenied(); return; }
   state.user = account;
   state.profile = profile;
   newLink.hidden = false;
@@ -67,6 +67,19 @@ function producerDisplayName(value) {
 }
 
 function renderEmpty(message) { listElement.innerHTML = `<div class="producer-ready-panel"><h2>Sin beats todavía</h2><p>${escapeHtml(message)}</p></div>`; }
+function renderAccessDenied() {
+  listElement.innerHTML = `
+    <div class="producer-ready-panel producer-ready-access-state">
+      <p class="hr-eyebrow">Producer Ready</p>
+      <h2>Convierte tus beats en catálogo</h2>
+      <p>Tu cuenta todavía no tiene permiso para administrar beats. Solicita acceso y te ayudamos a preparar tu primer lanzamiento.</p>
+      <div class="producer-ready-actions">
+        <a class="primary-button" href="https://wa.me/5215542881737?text=Hola%2C%20quiero%20solicitar%20acceso%20de%20productor%20en%20Hidden%20Room" target="_blank" rel="noopener noreferrer">Solicitar acceso</a>
+        <a class="secondary-button" href="./">Explorar catálogo</a>
+      </div>
+    </div>
+  `;
+}
 function showError(message) { statusElement.textContent = message; statusElement.classList.add('is-error'); }
 function labelStatus(status) { return ({ pending: 'pendiente', approved: 'aprobado', rejected: 'rechazado', suspended: 'suspendido', draft: 'borrador', pending_review: 'en revisión', published: 'publicado', inactive: 'inactivo' })[status] || status || 'sin estado'; }
 function formatDate(value) { return value ? new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium' }).format(new Date(value)) : 'sin fecha'; }

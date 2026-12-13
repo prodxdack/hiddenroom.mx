@@ -756,12 +756,19 @@ function renderBeats() {
   window.requestAnimationFrame(() => grid.classList.remove("hr-filtering"));
 
   if (!filtered.length) {
-    grid.innerHTML = `<div class="empty-state hr-empty-state beat-empty"><h2>Sin beats</h2><p>${query ? "Prueba otra búsqueda." : "No hay beats activos publicados."}</p></div>`;
+    grid.innerHTML = renderBeatEmptyState();
     return;
   }
 
   grid.innerHTML = renderGenreRows(filtered);
   hydrateMissingBeatDurations(filtered);
+}
+
+function renderBeatEmptyState() {
+  if (hasBeatFilters()) {
+    return '<div class="empty-state hr-empty-state beat-empty beat-empty--filtered"><h2>Sin coincidencias</h2><p>Prueba otra búsqueda o ajusta los filtros del catálogo.</p><button class="secondary-button hr-btn hr-btn-outline" type="button" data-beat-empty-clear>Limpiar filtros</button></div>';
+  }
+  return '<div class="empty-state hr-empty-state beat-empty beat-empty--catalogue"><div class="beat-empty__copy"><span class="hr-eyebrow">Beat Store</span><h2>El catálogo está tomando forma.</h2><p>Aún no hay beats activos publicados. Mientras llega la siguiente tanda, conoce el Studio o sigue el archivo de Hidden Room.</p></div><div class="beat-empty__actions"><a class="primary-button hr-btn hr-btn-primary hr-btn-sm" href="/studio/">Conocer Studio <span aria-hidden="true">↗</span></a><a class="secondary-button hr-btn hr-btn-ghost hr-btn-sm" href="/media/articles/">Explorar Media <span aria-hidden="true">↗</span></a></div></div>';
 }
 
 function renderGenreRows(items) {
@@ -1113,6 +1120,7 @@ function handleGridKeydown(event) {
   toggleBeatPreview(playTarget.dataset.playBeat);
 }
 function handleGridClick(event) {
+  const emptyClearButton = event.target.closest("[data-beat-empty-clear]");
   const genreButton = event.target.closest("[data-genre-filter]");
   const playButton = event.target.closest("[data-play-beat]");
   const addButton = event.target.closest("[data-add-beat]");

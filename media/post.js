@@ -15,7 +15,7 @@ const status = document.getElementById("post-status");
 function relatedCard(post) {
   return `
     <article class="media-card hr-media-card hr-hover-lift">
-      <a class="media-card__image" href="${postURL(post.slug)}">
+      <a class="media-card__image" href="${postURL(post.slug)}" aria-label="Abrir ${escapeHTML(post.title)}">
         ${post.cover_image
           ? `<img src="${escapeHTML(post.cover_image)}" alt="" loading="lazy">`
           : `<div class="media-card__placeholder" aria-hidden="true">HR</div>`}
@@ -67,6 +67,44 @@ function setupShare(post) {
     await navigator.clipboard.writeText(url);
     event.currentTarget.textContent = "Copiado";
   });
+}
+
+function nextStepFor(post) {
+  const category = String(post.category || "").toLowerCase();
+  const slugValue = String(post.slug || "").toLowerCase();
+  if (slugValue.includes("licencia") || category.includes("producc")) {
+    return {
+      eyebrow: "Si la idea ya está lista",
+      title: "Encuentra el beat que la empuja.",
+      copy: "Explora beats, revisa sus licencias y elige una base que puedas llevar a tu siguiente lanzamiento.",
+      label: "Explorar Beat Store",
+      href: "/store/beat_store/",
+    };
+  }
+  if (category.includes("escena") || category.includes("live")) {
+    return {
+      eyebrow: "Sal del cuarto",
+      title: "La escena también se escucha en vivo.",
+      copy: "Revisa las próximas fechas de Hidden Room y encuentra dónde volver a encontrarte con la comunidad.",
+      label: "Ver próximos eventos",
+      href: "/eventos/",
+    };
+  }
+  return {
+    eyebrow: "Siguiente paso",
+    title: "Dale forma a tu siguiente track.",
+    copy: "Si la idea ya tiene dirección, conoce el Studio de Hidden Room y prepara una sesión con el equipo.",
+    label: "Conocer Studio",
+    href: "/studio/",
+  };
+}
+
+function renderNextStep(post) {
+  const section = document.getElementById("post-next-step");
+  if (!section) return;
+  const nextStep = nextStepFor(post);
+  section.innerHTML = `<div class="media-next-step__copy"><p class="hr-eyebrow">${escapeHTML(nextStep.eyebrow)}</p><h2 id="post-next-step-title">${escapeHTML(nextStep.title)}</h2><p>${escapeHTML(nextStep.copy)}</p></div><a class="hr-btn hr-btn-primary" href="${escapeHTML(nextStep.href)}">${escapeHTML(nextStep.label)} <span aria-hidden="true">↗</span></a>`;
+  section.hidden = false;
 }
 
 async function loadRelated(post) {
@@ -125,6 +163,7 @@ async function init() {
   }
 
   setupShare(post);
+  renderNextStep(post);
   status.hidden = true;
   article.hidden = false;
   supabase.functions.invoke("register-media-post-view", { body: { slug: post.slug } }).catch(() => {});
