@@ -106,6 +106,28 @@
     min-width: 0;
   }
 
+  /* The legacy mobile rule hides every span inside the brand, including the
+     wrapper that owns the logo. Keep only the wordmark hidden; the mark must
+     remain visible beside the CTA on every route. */
+  #hr-global-nav .hr-nav__brand > .hr-nav__brand-primary {
+    display: inline-flex;
+    align-items: center;
+    width: clamp(38px, 10vw, 46px);
+    min-width: clamp(38px, 10vw, 46px);
+    height: 32px;
+  }
+
+  #hr-global-nav .hr-nav__brand > .hr-nav__brand-primary > span {
+    display: none;
+  }
+
+  #hr-global-nav .hr-nav__brand > .hr-nav__brand-primary > img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+
   #hr-global-nav .hr-nav__mobile-controls {
     grid-column: 2;
     min-width: 0;
