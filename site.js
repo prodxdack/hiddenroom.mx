@@ -740,6 +740,15 @@ function getHiddenRoomSupabaseClient() {
   return window.__hiddenRoomSupabaseClientPromise;
 }
 
+async function claimPendingGuestLegalAcceptances(supabase) {
+  try {
+    const legalGuest = await import("/assets/js/legal-guest.js?v=20261214-guest-legal-v1");
+    await legalGuest.claimStoredGuestAcceptances(supabase);
+  } catch (error) {
+    console.info("[HR] No se pudieron vincular las aceptaciones legales pendientes:", error?.message || error);
+  }
+}
+
 window.HiddenRoomSupabase = window.HiddenRoomSupabase || {
   url: HR_SUPABASE_URL,
   anonKey: HR_SUPABASE_ANON_KEY,
@@ -1382,6 +1391,7 @@ async function hydrateGlobalSession() {
     setAdminNavigationVisibility(canSeeAdminNav);
     setGlobalCopyEditorAccess(roleListIncludesAdmin(profile?.roles) && !viewAs.active);
     globalSessionSnapshot = { profile: effectiveProfile, user: effectiveUser, notifications, unread };
+    void claimPendingGuestLegalAcceptances(supabase);
     syncViewAsNavigation(viewAs);
     renderViewAsBanner(viewAs);
 

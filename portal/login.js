@@ -1,3 +1,5 @@
+import { claimStoredGuestAcceptances } from "../assets/js/legal-guest.js?v=20261214-guest-legal-v1";
+
 const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";
 const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
@@ -28,6 +30,14 @@ let registerMode = new URLSearchParams(window.location.search).get("mode") === "
 let passwordResetCooldownUntil = 0;
 let passwordResetCooldownTimer = null;
 let passwordResetBusy = false;
+
+async function claimPendingLegalAcceptances() {
+  try {
+    await claimStoredGuestAcceptances(supabase);
+  } catch (error) {
+    console.info("[HR] No se pudieron vincular las aceptaciones legales pendientes:", error?.message || error);
+  }
+}
 
 const getSafeRedirect = () => {
   const fallback = "./dashboard.html";
@@ -263,6 +273,7 @@ form.addEventListener("submit", async (event) => {
     }
 
     if (signUpData?.session) {
+      await claimPendingLegalAcceptances();
       window.location.href = getSafeRedirect();
       return;
     }
@@ -277,6 +288,7 @@ form.addEventListener("submit", async (event) => {
       return;
     }
 
+    await claimPendingLegalAcceptances();
     window.location.href = getSafeRedirect();
     return;
   }
@@ -292,6 +304,7 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
+  await claimPendingLegalAcceptances();
   window.location.href = getSafeRedirect();
 });
 
