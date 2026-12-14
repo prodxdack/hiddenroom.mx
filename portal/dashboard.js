@@ -13801,6 +13801,35 @@ function filterUserPicker(search, { clearSelection = false } = {}) {
   menu.hidden = false;
 }
 
+function selectUserPickerOption(userOption) {
+  const picker = userOption?.closest('.db-user-picker');
+  const hidden = picker?.querySelector('input[type="hidden"]');
+  const search = picker?.querySelector('[data-user-search]');
+  const pickerUsers = picker?.dataset.membershipUserPicker === 'true'
+    ? state.data.membershipDashboardUsers
+    : state.data.users;
+  const user = (pickerUsers ?? []).find((item) => (
+    String(item.user_id ?? '') === String(userOption.dataset.userId ?? '')
+    || String(item.id ?? '') === String(userOption.dataset.userValue ?? '')
+  ));
+
+  if (hidden) hidden.value = userOption.dataset.userValue ?? '';
+  if (search) search.value = userOption.dataset.userDisplay || userLabel(userOption.dataset.userId);
+  syncUserAutofillFields(picker, user);
+  updateDownloadMembershipOptions(picker?.closest('form'), user?.user_id ?? '');
+  picker?.querySelector('.db-user-picker__menu')?.setAttribute('hidden', '');
+  picker?.querySelectorAll('.db-user-option').forEach((option) => {
+    option.hidden = false;
+    option.style.display = '';
+  });
+  if (user) search?.setAttribute('aria-label', usernameLabel(user));
+
+  if (picker?.dataset.membershipUserPicker === 'true') {
+    setAdminTableSearch('membership_dashboard', hidden?.value || '');
+    navigate('admin-table-editor');
+  }
+}
+
 
 /* ================================================================
    Section 14  EVENT DELEGATION - MAIN AREA
@@ -13808,6 +13837,16 @@ function filterUserPicker(search, { clearSelection = false } = {}) {
 
 function attachMainDelegation() {
   const main = document.getElementById('js-main');
+
+  // Touch browsers may delay the synthetic click until after focusout closes
+  // the menu. Select immediately on pointerdown so tapping an option is reliable.
+  main?.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    const userOption = e.target.closest?.('.db-user-option[data-user-value]');
+    if (!userOption) return;
+    e.preventDefault();
+    selectUserPickerOption(userOption);
+  });
 
   main?.addEventListener('click', (e) => {
     if (workforceController.handleClick(e)) return;
@@ -13906,28 +13945,8 @@ function attachMainDelegation() {
 
     const userOption = e.target.closest('.db-user-option[data-user-value]');
     if (userOption) {
-      const picker = userOption.closest('.db-user-picker');
-      const hidden = picker?.querySelector('input[type="hidden"]');
-      const search = picker?.querySelector('[data-user-search]');
-      const pickerUsers = picker?.dataset.membershipUserPicker === 'true'
-        ? state.data.membershipDashboardUsers
-        : state.data.users;
-      const user = (pickerUsers ?? []).find((u) => String(u.user_id) === String(userOption.dataset.userId));
-      if (hidden) hidden.value = userOption.dataset.userValue ?? '';
-      if (search) search.value = userOption.dataset.userDisplay || userLabel(userOption.dataset.userId);
-      syncUserAutofillFields(picker, user);
-      updateDownloadMembershipOptions(picker?.closest('form'), user?.user_id ?? '');
-      picker?.querySelector('.db-user-picker__menu')?.setAttribute('hidden', '');
-      picker?.querySelectorAll('.db-user-option').forEach((option) => {
-        option.hidden = false;
-        option.style.display = '';
-      });
-      if (user) search?.setAttribute('aria-label', usernameLabel(user));
-      if (picker?.dataset.membershipUserPicker === 'true') {
-        setAdminTableSearch('membership_dashboard', hidden?.value || '');
-        navigate('admin-table-editor');
-        return;
-      }
+      selectUserPickerOption(userOption);
+      return;
     }
 
     const taskCard = e.target.closest('.db-task-card[data-task-id]');
