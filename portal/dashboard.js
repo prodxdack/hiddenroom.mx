@@ -18,7 +18,7 @@
 
 // Release marker: 20261213-dashboard-syntax-hotfix-v2
 
-import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261213-cloud-folder-transfer-v3";
+import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261213-cloud-folder-transfer-v4";
 import { getHrDisclosureState, renderHrDisclosure } from "../assets/js/hr-disclosure.js?v=20261028-hr-disclosure-v2";
 import { initProfileAvatarEditor } from "../assets/js/profile-avatar-editor.js?v=20261213-portal-profile-avatar-v1";
 import { createCrmController } from "./crm.js?v=20261112-crm-commercial-hardening-v1";
@@ -13984,8 +13984,8 @@ function attachMainDelegation() {
   main?.addEventListener('pointerdown', (e) => {
     const cloudButton = e.target.closest?.('[data-download-cloud], [data-beat-sale-cloud]');
     if (cloudButton) {
-      if (e.pointerType === 'mouse') return;
       e.preventDefault();
+      cloudButton.dataset.hrCloudPickerHandled = 'true';
       openCloudPickerFromButton(cloudButton);
       return;
     }
@@ -14041,12 +14041,20 @@ function attachMainDelegation() {
 
     const beatSaleCloudButton = e.target.closest("[data-beat-sale-cloud]");
     if (beatSaleCloudButton) {
+      if (beatSaleCloudButton.dataset.hrCloudPickerHandled === 'true') {
+        delete beatSaleCloudButton.dataset.hrCloudPickerHandled;
+        return;
+      }
       openCloudPickerFromButton(beatSaleCloudButton);
       return;
     }
 
     const downloadCloudButton = e.target.closest("[data-download-cloud]");
     if (downloadCloudButton) {
+      if (downloadCloudButton.dataset.hrCloudPickerHandled === 'true') {
+        delete downloadCloudButton.dataset.hrCloudPickerHandled;
+        return;
+      }
       openCloudPickerFromButton(downloadCloudButton);
       return;
     }
