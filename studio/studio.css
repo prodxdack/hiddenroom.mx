@@ -33,6 +33,7 @@
 .studio-hero__copy .hr-subtitle { max-width: 560px; }
 
 @media (max-width: 840px) {
+  .studio-hero__grid { grid-template-columns: 1fr; }
   .studio-hero__copy h1 {
     max-width: 100%;
     font-size: clamp(48px, 7.2vw, 70px);
@@ -84,6 +85,8 @@
 }
 
 @media (max-width: 760px) {
+  .studio-hero__grid,
+  .studio-request__grid { grid-template-columns: 1fr; }
   .studio-hero__grid,
   .studio-request__grid,
   .studio-hero__visual { max-width: 560px; }
