@@ -1,4 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+import { enterPaymentStep, returnToDetailsStep } from "../checkout/checkout-ui.js?v=20261214-unified-checkout-v1";
 
 const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";
@@ -168,7 +169,7 @@ async function showPayment() {
   const quantity = Number(els.quantity.value);
   if (!selected || !Number.isInteger(quantity) || quantity < 1 || quantity > Math.min(10, selected.available)) throw new Error("Selecciona una cantidad disponible.");
   const { PaymentForm } = await import("../store/payment-form.js?v=20261212-payment-methods-v3");
-  els.form.hidden = true; els.payment.hidden = false; els.paymentTitle.textContent = "Pago con Mercado Pago"; els.paymentStatus.textContent = "Cargando formulario seguro…";
+  enterPaymentStep({ form: els.form, paymentPanel: els.payment, button: els.continue, titleElement: els.paymentTitle, title: "Pago con Mercado Pago", status: els.paymentStatus, buttonLabel: "Cargando pago…" });
   paymentForm?.unmount();
   const publicKey = window.VITE_MP_PUBLIC_KEY || "";
   const totals = calculateTotals(selected.price, quantity);
@@ -184,10 +185,7 @@ async function startStripeCheckout() {
   currentSession = data.session;
   paymentForm?.unmount();
   paymentForm = null;
-  els.form.hidden = true;
-  els.payment.hidden = false;
-  els.paymentTitle.textContent = "Pago con Stripe";
-  els.paymentStatus.textContent = "Preparando checkout seguro…";
+  enterPaymentStep({ form: els.form, paymentPanel: els.payment, button: els.continue, titleElement: els.paymentTitle, title: "Pago con Stripe", status: els.paymentStatus });
   const response = await fetch(`${SUPABASE_URL}/functions/v1/create-ticket-stripe-session`, {
     method: "POST",
     headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, ...(currentSession?.access_token ? { Authorization: `Bearer ${currentSession.access_token}` } : {}) },
@@ -231,7 +229,7 @@ async function submitPayment(card) {
 }
 
 els.form.addEventListener("submit", async (event) => { event.preventDefault(); try { els.continue.disabled = true; setStatus(""); if (selectedProvider() === "stripe") await startStripeCheckout(); else await showPayment(); } catch (error) { const message = safeErrorText(error); els.payment.hidden = true; els.form.hidden = false; setStatus(message, true); showErrorToast(message, "checkout"); } finally { els.continue.disabled = false; } });
-els.back.addEventListener("click", () => { paymentForm?.unmount(); els.paymentTitle.textContent = "Pago con Stripe"; els.payment.hidden = true; els.form.hidden = false; });
+els.back.addEventListener("click", () => { paymentForm?.unmount(); returnToDetailsStep({ form: els.form, paymentPanel: els.payment, button: els.continue, buttonLabel: "Continuar al pago" }); });
 els.type.addEventListener("change", updateSummary); els.quantity.addEventListener("input", updateSummary);
 let promoReloadTimer = null;
 els.promoCode?.addEventListener("input", () => {

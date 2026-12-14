@@ -1,4 +1,5 @@
 import { PaymentForm } from "./payment-form.js?v=20261212-payment-methods-v3";
+import { enterPaymentStep, returnToDetailsStep } from "../checkout/checkout-ui.js?v=20261214-unified-checkout-v1";
 import { beatCardMarkup } from "./beat_store/beat-card.js?v=20261019-beat-card-component-v2";
 
 export const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
@@ -645,11 +646,7 @@ async function initializeCheckout() {
   const showCheckoutForm = () => {
     paymentForm?.unmount();
     paymentForm = null;
-    paymentPanel.hidden = true;
-    form.hidden = false;
-    button.disabled = false;
-    button.textContent = "Continuar al pago";
-    form.querySelector("[name=\"name\"]")?.focus({ preventScroll: true });
+    returnToDetailsStep({ form, paymentPanel, button, focusSelector: '[name="name"]' });
   };
 
   paymentBack?.addEventListener("click", showCheckoutForm);
@@ -708,11 +705,8 @@ async function initializeCheckout() {
         throw new Error("Completa nombre, correo y teléfono.");
       }
 
-      button.disabled = true;
-      button.textContent = "Preparando pago...";
       trackStoreEvent("payment_attempt", { provider: "mercadopago" });
-      form.hidden = true;
-      paymentPanel.hidden = false;
+      enterPaymentStep({ form, paymentPanel, button, titleElement: document.getElementById("payment-title"), title: "Pago con Card Payment Brick", status: paymentStatus, buttonLabel: "Preparando pago…" });
       paymentStatus.textContent = "Carga el formulario seguro para ingresar tu tarjeta.";
 
       const total = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
