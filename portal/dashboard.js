@@ -8793,6 +8793,7 @@ async function renderErpAuthAudit() {
     Number(totals.auth_without_public_profile ?? 0)
     + Number(totals.public_profiles_without_auth ?? 0)
     + Number(totals.duplicate_emails ?? 0)
+    + Number(totals.duplicate_whatsapp ?? 0)
     + Number(totals.duplicate_user_ids ?? 0);
 
   return sectionShell('ERP', 'Auth / Registros', 'title-erp-auth-audit', `
@@ -8800,14 +8801,16 @@ async function renderErpAuthAudit() {
     <div class="db-grid hr-grid hr-grid-3 db-grid--3col">
       ${renderStatCard('Auth users', String(totals.auth_users ?? 0))}
       ${renderStatCard('Perfiles public.users', String(totals.public_profiles ?? 0))}
-      ${renderStatCard('Alertas de fusión', String(alerts))}
+      ${renderStatCard('Alertas de coincidencia', String(alerts))}
     </div>
+    <p class="db-note">Las coincidencias por email o WhatsApp solo se reportan para revisión administrativa. No se fusionan automáticamente.</p>
     <p class="db-empty">Generado: ${escapeHTML(generatedAt)}</p>
     ${renderAuthUsersTable('Últimos usuarios logueados', audit?.recent_logins ?? [], 'last_sign_in_at', ['auth'], 'js-auth-logins')}
     ${renderAuthUsersTable('Últimos usuarios creados en Auth', audit?.recent_created ?? [], 'created_at', ['auth'], 'js-auth-created')}
     ${renderAuthUsersTable('Auth sin perfil public.users', audit?.possible_merges?.auth_without_public_profile ?? [], 'created_at', ['auth', 'alerts', 'missing-profile'], 'js-auth-missing-profile')}
     ${renderPublicProfilesTable('public.users sin Auth', audit?.possible_merges?.public_profiles_without_auth ?? [], ['public', 'alerts'], 'js-public-without-auth')}
     ${renderDuplicateEmailAudit(audit?.possible_merges?.duplicate_emails ?? [], ['alerts'], 'js-duplicate-emails')}
+    ${renderDuplicateWhatsappAudit(audit?.possible_merges?.duplicate_whatsapp ?? [], ['alerts'], 'js-duplicate-whatsapp')}
     ${renderDuplicateUserIdAudit(audit?.possible_merges?.duplicate_user_ids ?? [], ['alerts'], 'js-duplicate-user-ids')}
   `);
 }
@@ -8822,7 +8825,7 @@ function renderAuthAuditFilterBar(activeFilter = 'all') {
             ['all', 'Todos'],
             ['auth', 'Auth users'],
             ['public', 'Perfiles public.users'],
-            ['alerts', 'Alertas de fusión'],
+            ['alerts', 'Alertas de coincidencia'],
             ['missing-profile', 'Sin perfil'],
           ].map(([value, label]) => optionHTML(value, label, activeFilter)).join('')}
         </select>
@@ -9013,6 +9016,47 @@ function renderDuplicateUserIdAudit(userIdGroups = [], groups = ['alerts'], tabl
               <th scope="col">User ID</th>
               <th scope="col">Perfiles</th>
               <th scope="col">Emails posibles</th>
+            </tr>
+          </thead>
+          <tbody id="${escapeAttr(tableId)}">${rows}</tbody>
+        </table>
+      </div>
+    </article>
+  `;
+}
+
+function renderDuplicateWhatsappAudit(whatsappGroups = [], groups = ['alerts'], tableId = 'js-duplicate-whatsapp') {
+  const rows = whatsappGroups.length
+    ? whatsappGroups.map((group) => {
+      const possibleProfiles = (group.public_profiles ?? []).map((profile) => profile.user_id || profile.display_name || profile.id).join(', ') || '-';
+      const searchText = [
+        group.whatsapp,
+        possibleProfiles,
+        ...(group.auth_users ?? []).map((user) => user.phone || user.id),
+      ].filter(Boolean).join(' ');
+      return `
+        <tr data-search-row data-search-text="${escapeAttr(searchText)}">
+          <td>${escapeHTML(group.whatsapp ?? '-')}</td>
+          <td>${escapeHTML(String(group.auth_users?.length ?? 0))}</td>
+          <td>${escapeHTML(String(group.public_profiles?.length ?? 0))}</td>
+          <td>${escapeHTML(possibleProfiles)}</td>
+        </tr>
+      `;
+    }).join('')
+    : '<tr class="db-table__empty-row hr-table-empty"><td colspan="4" class="db-empty hr-table-empty">Sin WhatsApps duplicados.</td></tr>';
+
+  return `
+    <article class="db-auth-audit-block" ${authAuditBlockAttrs(groups)}>
+      <h2 class="db-auth-audit-block__title">WhatsApps duplicados</h2>
+      ${renderAuditTableSearch(tableId, whatsappGroups.length)}
+      <div class="db-table-wrap hr-table-wrap">
+        <table class="db-table hr-table hr-table-readable" aria-label="WhatsApps duplicados">
+          <thead>
+            <tr>
+              <th scope="col">WhatsApp</th>
+              <th scope="col">Auth</th>
+              <th scope="col">public.users</th>
+              <th scope="col">Perfiles posibles</th>
             </tr>
           </thead>
           <tbody id="${escapeAttr(tableId)}">${rows}</tbody>
@@ -14118,8 +14162,11 @@ function attachMainDelegation() {
   });
 
   main?.addEventListener('click', (e) => {
-    if (workforceController.handleClick(e)) return;
-    if (crmController.handleClick(e)) return;
+    // Controllers must explicitly claim an event. Treating a Promise as a
+    // truthy boolean would swallow every dashboard click when a controller
+    // accidentally becomes async again.
+    if (workforceController.handleClick(e) === true) return;
+    if (crmController.handleClick(e) === true) return;
     const action = e.target.closest('[data-action]')?.dataset.action;
     const trendSeries = e.target.closest('[data-finance-trend-series]');
     if (trendSeries) {
@@ -14512,8 +14559,8 @@ function attachMainDelegation() {
   });
 
   main?.addEventListener('change', (e) => {
-    if (workforceController.handleChange(e)) return;
-    if (crmController.handleChange(e)) return;
+    if (workforceController.handleChange(e) === true) return;
+    if (crmController.handleChange(e) === true) return;
     if (e.target.closest('[data-ticket-select]')) {
       updateTicketTransferSelection(main);
       return;

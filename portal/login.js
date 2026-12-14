@@ -214,7 +214,8 @@ registerLink?.addEventListener("click", (event) => {
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const email = document.getElementById("usuario").value.trim();
+  const identifier = document.getElementById("usuario").value.trim();
+  const email = identifier;
   const password = document.getElementById("password").value;
   const displayName = document.getElementById("display_name")?.value.trim() ?? "";
   const whatsapp = document.getElementById("whatsapp")?.value.trim() ?? "";

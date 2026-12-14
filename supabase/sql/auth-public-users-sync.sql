@@ -1,5 +1,6 @@
 -- Hidden Room / MysAuth
 -- Public signup -> auth.users -> public.users synchronization.
+-- Possible email/WhatsApp matches are reviewed by an administrator; never merge here.
 -- Run in Supabase SQL editor as database owner.
 
 alter table public.users
@@ -34,23 +35,28 @@ begin
     username,
     user_id,
     roles,
+    has_auth,
     temp_password
   )
   values (
     new.id,
     nullif(coalesce(new.raw_user_meta_data->>'display_name', ''), ''),
     new.email,
-    nullif(coalesce(new.phone, new.raw_user_meta_data->>'whatsapp', ''), ''),
+    public.normalize_phone_digits(coalesce(new.phone, new.raw_user_meta_data->>'whatsapp', '')),
     null,
-    null,
-    null,
+    public.generate_public_user_id(),
+    coalesce(nullif(new.raw_user_meta_data->>'roles', ''), 'client'),
+    true,
     null
   )
   on conflict (id) do update
   set
     display_name = coalesce(public.users.display_name, excluded.display_name),
     email = excluded.email,
-    whatsapp = coalesce(public.users.whatsapp, excluded.whatsapp);
+    whatsapp = coalesce(public.users.whatsapp, excluded.whatsapp),
+    roles = coalesce(public.users.roles, excluded.roles),
+    user_id = coalesce(nullif(public.users.user_id, ''), excluded.user_id),
+    has_auth = true;
 
   return new;
 end;

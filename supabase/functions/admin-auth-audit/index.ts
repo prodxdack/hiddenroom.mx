@@ -36,12 +36,18 @@ function normalizeUserId(value: unknown) {
   return String(value ?? '').trim();
 }
 
+function normalizePhone(value: unknown) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  return digits.length >= 10 ? digits : '';
+}
+
 function publicProfileSummary(profile: Record<string, any> | null | undefined) {
   if (!profile) return null;
   return {
     id: profile.id ?? null,
     user_id: profile.user_id ?? null,
     email: profile.email ?? null,
+    whatsapp: profile.whatsapp ?? null,
     display_name: profile.display_name ?? null,
     username: profile.username ?? null,
     roles: profile.roles ?? null,
@@ -101,7 +107,7 @@ Deno.serve(async (req) => {
 
   const { data: profiles, error: profilesError } = await adminClient
     .from('users')
-    .select('id, user_id, email, display_name, username, roles')
+    .select('id, user_id, email, whatsapp, display_name, username, roles')
     .order('email', { ascending: true, nullsFirst: false });
 
   if (profilesError) return error(profilesError.message, 500);
@@ -110,13 +116,21 @@ Deno.serve(async (req) => {
   const authById = new Map(authUsers.map((user) => [String(user.id), user]));
 
   const emailGroups = new Map<string, { auth: any[]; profiles: any[] }>();
+  const whatsappGroups = new Map<string, { auth: any[]; profiles: any[] }>();
   const userIdGroups = new Map<string, any[]>();
 
   for (const user of authUsers) {
     const email = normalizeEmail(user.email);
-    if (!email) continue;
-    if (!emailGroups.has(email)) emailGroups.set(email, { auth: [], profiles: [] });
-    emailGroups.get(email)?.auth.push(user);
+    if (email) {
+      if (!emailGroups.has(email)) emailGroups.set(email, { auth: [], profiles: [] });
+      emailGroups.get(email)?.auth.push(user);
+    }
+
+    const whatsapp = normalizePhone(user.phone);
+    if (whatsapp) {
+      if (!whatsappGroups.has(whatsapp)) whatsappGroups.set(whatsapp, { auth: [], profiles: [] });
+      whatsappGroups.get(whatsapp)?.auth.push(user);
+    }
   }
 
   for (const profile of profiles ?? []) {
@@ -124,6 +138,12 @@ Deno.serve(async (req) => {
     if (email) {
       if (!emailGroups.has(email)) emailGroups.set(email, { auth: [], profiles: [] });
       emailGroups.get(email)?.profiles.push(profile);
+    }
+
+    const whatsapp = normalizePhone(profile.whatsapp);
+    if (whatsapp) {
+      if (!whatsappGroups.has(whatsapp)) whatsappGroups.set(whatsapp, { auth: [], profiles: [] });
+      whatsappGroups.get(whatsapp)?.profiles.push(profile);
     }
 
     const userId = normalizeUserId(profile.user_id);
@@ -183,6 +203,23 @@ Deno.serve(async (req) => {
       public_profiles: group.profiles.map(publicProfileSummary),
     }));
 
+  const allDuplicateWhatsapps = [...whatsappGroups.entries()]
+    .filter(([, group]) => {
+      const ids = new Set([
+        ...group.auth.map((user) => String(user.id)),
+        ...group.profiles.map((profile) => String(profile.id)),
+      ].filter(Boolean));
+      return ids.size > 1 || group.auth.length > 1 || group.profiles.length > 1;
+    });
+
+  const duplicateWhatsapps = allDuplicateWhatsapps
+    .slice(0, limit)
+    .map(([whatsapp, group]) => ({
+      whatsapp,
+      auth_users: group.auth.map(serializeAuthUser),
+      public_profiles: group.profiles.map(publicProfileSummary),
+    }));
+
   const allDuplicateUserIds = [...userIdGroups.entries()]
     .filter(([, group]) => group.length > 1);
 
@@ -205,6 +242,7 @@ Deno.serve(async (req) => {
       auth_without_public_profile: allOrphanAuthUsers.length,
       public_profiles_without_auth: allPublicWithoutAuth.length,
       duplicate_emails: allDuplicateEmails.length,
+      duplicate_whatsapp: allDuplicateWhatsapps.length,
       duplicate_user_ids: allDuplicateUserIds.length,
     },
     recent_logins: recentLogins,
@@ -213,6 +251,7 @@ Deno.serve(async (req) => {
       auth_without_public_profile: orphanAuthUsers,
       public_profiles_without_auth: publicWithoutAuth,
       duplicate_emails: duplicateEmails,
+      duplicate_whatsapp: duplicateWhatsapps,
       duplicate_user_ids: duplicateUserIds,
     },
   });
