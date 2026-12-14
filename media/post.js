@@ -177,7 +177,7 @@ async function init() {
   }
 
   setupShare(cleanPost);
-  if (cleanPost.slug !== "en-conversacion-zazzaprod") renderNextStep(cleanPost);
+  renderNextStep(cleanPost);
   status.hidden = true;
   article.hidden = false;
   supabase.functions.invoke("register-media-post-view", { body: { slug: cleanPost.slug } }).catch(() => {});
