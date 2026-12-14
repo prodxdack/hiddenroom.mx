@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
 
   const authorization = req.headers.get("Authorization") ?? "";
   const bearerToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
-  if (!bearerToken) return json({ error: "Debes iniciar sesión para comprar tickets." }, 401);
+  let authUser: any = null;
 
   let body: Record<string, any>;
   try {
@@ -96,23 +96,23 @@ Deno.serve(async (req) => {
     return json({ error: "Nombre, correo, teléfono y un correo válido son obligatorios." }, 400);
   }
 
-  const { data: authData, error: authError } = await admin.auth.getUser(bearerToken);
-  const authUser = authData?.user;
-  if (authError || !authUser) return json({ error: "Tu sesión no es válida. Inicia sesión nuevamente." }, 401);
-
-  const { data: profile, error: profileError } = await admin
-    .from("users")
-    .select("user_id,roles")
-    .eq("id", authUser.id)
-    .maybeSingle();
-  if (profileError) return json({ error: "No se pudo preparar tu perfil de compra." }, 500);
+  let profile: any = null;
+  if (bearerToken) {
+    const { data: authData, error: authError } = await admin.auth.getUser(bearerToken);
+    authUser = authData?.user;
+    if (authError || !authUser) return json({ error: "Tu sesión no es válida. Inicia sesión nuevamente." }, 401);
+    const { data: loadedProfile, error: profileError } = await admin
+      .from("users")
+      .select("user_id,roles")
+      .eq("id", authUser.id)
+      .maybeSingle();
+    if (profileError) return json({ error: "No se pudo preparar tu perfil de compra." }, 500);
+    profile = loadedProfile;
+  }
   const isAdmin = hasAdminRole(profile?.roles);
   if (ticketType === "TEST" && !isAdmin) {
     return json({ error: "Este tipo de boleto solo está disponible para administradores." }, 403);
   }
-  const operationalUserId = cleanText(profile?.user_id, 120);
-  if (!operationalUserId) return json({ error: "Tu perfil aún no está listo para comprar." }, 409);
-
   const { data: event, error: eventError } = await admin
     .from("events")
     .select("event_key,name,event_date,event_time,venue,city,visibility,status")
@@ -156,7 +156,7 @@ Deno.serve(async (req) => {
   const { data: storeOrder, error: orderError } = await admin
     .from("store_orders")
     .insert({
-      user_id: authUser.id,
+      user_id: authUser?.id ?? null,
       customer_name: name,
       customer_email: email,
       customer_phone: phone,
@@ -190,7 +190,7 @@ Deno.serve(async (req) => {
   }
 
   const { error: genericError } = await admin.from("orders").insert({
-    user_id: authUser.id,
+    user_id: authUser?.id ?? null,
     store_order_id: storeOrder.id,
     status: "pending",
     reference,

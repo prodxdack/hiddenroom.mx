@@ -21,19 +21,35 @@ function normalizeEmail(value: unknown) {
   return cleanText(value, 254).toLowerCase();
 }
 
+function normalizePhone(value: unknown) {
+  return cleanText(value, 40).replace(/\D/g, "");
+}
+
 function validEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-async function findRecipientProfile(admin: ReturnType<typeof createClient>, email: string) {
-  const { data, error } = await admin
-    .from("users")
-    .select("id,user_id,email")
-    .eq("email", email)
-    .maybeSingle();
+async function findRecipientProfile(admin: ReturnType<typeof createClient>, lookup: string) {
+  const value = cleanText(lookup, 254);
+  const email = normalizeEmail(value);
+  const phone = normalizePhone(value);
+  const queries = validEmail(email)
+    ? [{ column: "email", value: email }]
+    : [
+      { column: "user_id", value },
+      ...(phone.length >= 7 ? [{ column: "whatsapp", value: phone }] : []),
+    ];
 
-  if (error) throw new Error("No se pudo localizar el perfil receptor.");
-  return data;
+  for (const query of queries) {
+    const { data, error } = await admin
+      .from("users")
+      .select("id,user_id,email,whatsapp,display_name,username")
+      .eq(query.column, query.value)
+      .limit(1);
+    if (error) throw new Error("No se pudo localizar el perfil receptor.");
+    if (data?.[0]) return data[0];
+  }
+  return null;
 }
 
 async function waitForRecipientProfile(admin: ReturnType<typeof createClient>, userId: string, email: string) {
@@ -70,24 +86,19 @@ Deno.serve(async (req) => {
   if (authError || !authUser) return json({ error: "Tu sesión no es válida. Inicia sesión nuevamente." }, 401);
 
   if (body.action === "search_recipients") {
-    const query = normalizeEmail(body.query);
+    const query = cleanText(body.query, 254);
     if (query.length < 2) return json({ matches: [], can_create: false });
 
-    const lookup = validEmail(query)
-      ? admin.from("users").select("email,display_name,username,user_id").eq("email", query).limit(1)
-      : admin.from("users").select("email,display_name,username,user_id").eq("user_id", query).limit(1);
-    const { data: matches, error: searchError } = await lookup;
-
-    if (searchError) return json({ error: "No se pudo buscar usuarios." }, 500);
-    return json({ matches: matches ?? [], can_create: validEmail(query) });
+    const match = await findRecipientProfile(admin, query);
+    return json({ matches: match ? [match] : [], can_create: validEmail(normalizeEmail(query)) });
   }
 
   const ticketIds = Array.isArray(body.ticket_ids)
     ? [...new Set(body.ticket_ids.map((value) => cleanText(value, 80)).filter(Boolean))]
     : [cleanText(body.ticket_id, 80)].filter(Boolean);
-  const recipientEmail = normalizeEmail(body.recipient_email);
-  if (!ticketIds.length || ticketIds.length > 10 || !recipientEmail || !validEmail(recipientEmail)) {
-    return json({ error: "Selecciona entre 1 y 10 tickets y captura un correo válido." }, 400);
+  const recipientLookup = cleanText(body.recipient_lookup || body.recipient_email, 254);
+  if (!ticketIds.length || ticketIds.length > 10 || recipientLookup.length < 2) {
+    return json({ error: "Selecciona entre 1 y 10 tickets y captura un user ID, correo o WhatsApp." }, 400);
   }
 
   const { data: sender, error: senderError } = await admin
@@ -96,6 +107,12 @@ Deno.serve(async (req) => {
     .eq("id", authUser.id)
     .maybeSingle();
   if (senderError || !sender?.user_id) return json({ error: "Tu perfil aún no está listo para transferir tickets." }, 409);
+
+  let recipient = await findRecipientProfile(admin, recipientLookup);
+  let recipientEmail = normalizeEmail(recipient?.email || body.recipient_email || (validEmail(normalizeEmail(recipientLookup)) ? recipientLookup : ""));
+  if (!validEmail(recipientEmail)) {
+    return json({ error: "No encontramos esa cuenta. Captura el correo de la persona para enviarle una invitación." }, 404);
+  }
 
   if (recipientEmail === String(sender.email || authUser.email || "").toLowerCase()) {
     return json({ error: "No puedes transferirte el ticket a ti mismo." }, 400);
@@ -116,7 +133,6 @@ Deno.serve(async (req) => {
     return json({ error: "Sólo puedes transferir tickets válidos que aún no hayan sido usados." }, 409);
   }
 
-  let recipient = await findRecipientProfile(admin, recipientEmail);
   let recipientCreated = false;
 
   if (!recipient?.id || !recipient.user_id) {

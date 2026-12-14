@@ -192,9 +192,22 @@ passwordResetLink?.addEventListener("click", async (event) => {
   setPasswordResetBusy(true);
 
   try {
+    const recoveryUrl = new URL("./recovery.html", window.location.href).href;
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: new URL("./recovery.html", window.location.href).href,
+      redirectTo: recoveryUrl,
     });
+
+    // This also covers a paid guest order that has no Auth account yet. The
+    // function returns a generic response and never reveals account state.
+    try {
+      await fetch(`${SUPABASE_URL}/functions/v1/request-ticket-access`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+        body: JSON.stringify({ email }),
+      });
+    } catch (requestError) {
+      console.info("[HR] ticket access request unavailable:", requestError?.message || requestError);
+    }
 
     if (error) console.info("[HR] recovery request completed with a generic response:", error.message);
 
@@ -242,7 +255,10 @@ form.addEventListener("submit", async (event) => {
     });
 
     if (error) {
-      alert("No se pudo completar el registro. Verifica los datos e intenta nuevamente.");
+      const duplicate = /already registered|already exists|user already/i.test(error.message || "");
+      alert(duplicate
+        ? "Este correo ya tiene una cuenta. Solicita una clave por correo o inicia sesión."
+        : "No se pudo completar el registro. Verifica los datos e intenta nuevamente.");
       return;
     }
 
