@@ -110,6 +110,22 @@ Playwright quedó habilitado para capturas locales mediante su CLI y Chromium. N
 - Se publicó únicamente frontend en `production/main`, de `5926af0` a `c4e80f6` y después a `e39aba0` para el arreglo del logo móvil.
 - El workflow `Build and deploy production Pages` terminó `completed / success` con `head_sha e39aba0`.
 - Producción respondió 200 en raíz, Tickets, Media, Empresas, `empresas.css`, `empresas.js`, `tickets/home.js`, Flappy Ñero y Kien Gana.
+- Producción respondió 200 para Academia, `academia-uiux.css?v=20261213-course-cta-v1` y `academia.js`.
+- Playwright móvil en producción confirmó Academia sin overflow, CTA rojo de 48 px completamente encima del reproductor y sin errores de consola.
+- Las hojas base publicadas usan `?v=20261213-no-emoji-icons-v1`; la hoja responde 200 y ya no contiene el separador Unicode anterior.
+- Q&A final en producción: Home, Tickets, Media, Eventos, Academia, Kien Gana y Flappy respondieron 200, sin overflow, sin errores de consola y con cero emojis renderizados. Kien Gana muestra iconos Phosphor de bandera.
+- Q&A específico de Media tras `46955c2`: portada y los tres artículos estáticos respondieron 200 en móvil y escritorio; cero emojis y cero `↗` renderizados; los cards enlazan a `/media/articles/.../`; no hubo errores de consola. La única solicitud fallida fue el preview de audio externo del reproductor, ya conocido y no relacionado con Media.
+- Q&A específico del Portal tras `fa7f7ba`: con Supabase simulado y viewport móvil, tocar el segundo usuario seleccionó `target-uuid`, mostró “Usuario Prueba”, ocultó el menú y dejó cero errores de consola; producción sirvió el nuevo cache-buster.
+- Q&A específico de Cloud tras `27d64ea`: producción respondió 200 y sirvió `dashboard.js?v=20261213-cloud-picker-touch-v1`; el flujo táctil abrió el picker, seleccionó `demo.wav`, confirmó la fuente y cerró el modal sin errores. El archivo fue simulado y no se escribió en Cloud real.
+- Q&A específico de carpetas Cloud tras `ba40385`: producción respondió 200 y sirvió `dashboard.js?v=20261213-cloud-picker-folder-touch-v1`; tocar `Projects` abrió la carpeta, cambió la ruta a `Cloud / Projects` y cargó `inside.wav`, sin errores. Los datos fueron simulados.
+- Q&A final tras `2677f1f`: tocar la fila `Projects` conserva `Cloud` y el listado; tocar sólo `Abrir` cambia a `Cloud / Projects`. El preview LAN fue actualizado con el mismo cache-buster.
+- Q&A tras `9d96750`: el recorrido sintético de una carpeta emitió progreso (`1 carpeta · 1 archivo`), encontró `inside.wav` y quedó protegido contra esperas indefinidas; Pages terminó `completed / success`.
+- Q&A tras `60fb691`: el bundle publicado sirve `dashboard.js?v=20261213-cloud-folder-transfer-progress-v1`; el flujo sintético cubre lectura, descarga y subida por archivo con estados progresivos y timeout recuperable.
+- Q&A específico del entregable Mes 6 de Jeshu MK: se reprodujo con Supabase y Cloud simulados una carpeta de 6 archivos; cinco nombres ya existían en el destino y uno era nuevo. El flujo conservó los duplicados, subió el archivo nuevo y registró `Descarga creada.`. La causa corregida era que Cloud usa creación exclusiva (`wx`) y el dashboard convertía el conflicto en el mensaje genérico `Error al subir`.
+- La transferencia ahora consulta cada carpeta destino antes de subir, omite archivos ya presentes sin sobrescribirlos, muestra `Ya existe N de M` y agrega el nombre/etapa al error si Cloud rechaza una descarga o subida. También se eliminó una llave extra que impedía al navegador cargar `dashboard.js` en el preview local.
+- Q&A cruzado final: 58 combinaciones de ruta y viewport entre local, LAN y producción; las rutas respondieron 200, sin overflow ni imágenes visibles rotas.
+- La única señal local fue el `501` esperado del servidor estático al recibir el POST de analítica; en producción no aparece ese error. Las solicitudes abortadas de audio/telemetría en Flappy son comportamiento del navegador durante la prueba, no recursos 404.
+- La interacción móvil del menú global abrió correctamente en las rutas prioritarias; Eventos conserva el enlace `event.html?event=HRCDMX18-21`, Academia abre el detalle del curso y el CTA de compra de Tickets permanece disponible.
 - Se capturaron Home desktop, Tickets mobile, Empresas mobile y Media desktop directamente desde `https://hiddenroom.mx`.
 - No se probaron pagos, autenticación real, dashboard autenticado ni escrituras remotas; se dejaron fuera deliberadamente.
 
@@ -138,6 +154,7 @@ Las capturas están en el directorio de visualizaciones de la sesión:
 ## Pendientes
 
 - El Dashboard requiere una sesión válida para auditar módulos autenticados; no se usaron credenciales.
+- El recorrido de escritura se probó sólo con rutas Cloud, respuestas HTTP y registro Supabase simulados; no se creó el entregable real de Jeshu MK durante la QA.
 - El proyecto no contiene `@playwright/test`; se usó la CLI de Playwright sin añadir una dependencia innecesaria.
 - El Beat Store conserva rieles horizontales por género; conviene revisar con más inventario real antes de convertirlos en grid.
 - El barrido de referencias también encontró archivos HTML operativos o copias históricas fuera de las rutas públicas; se dejaron intactos porque no forman parte del frontend público que se está auditando.

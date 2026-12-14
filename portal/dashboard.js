@@ -18,7 +18,7 @@
 
 // Release marker: 20261213-dashboard-syntax-hotfix-v2
 
-import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261213-cloud-folder-progress-v1";
+import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261213-cloud-folder-transfer-v2";
 import { getHrDisclosureState, renderHrDisclosure } from "../assets/js/hr-disclosure.js?v=20261028-hr-disclosure-v2";
 import { initProfileAvatarEditor } from "../assets/js/profile-avatar-editor.js?v=20261213-portal-profile-avatar-v1";
 import { createCrmController } from "./crm.js?v=20261112-crm-commercial-hardening-v1";
@@ -148,7 +148,6 @@ async function cloudApiFetch(url, options = {}, timeoutMs = 120000) {
   } finally {
     clearTimeout(timer);
   }
-}
 }
 
 async function igFunctionFetch(functionName, payload) {
@@ -11461,15 +11460,12 @@ async function prepareDownloadValues(form, values) {
       if (!sourceFiles.length) throw new Error('La carpeta seleccionada no contiene archivos.');
       setDownloadUploadProgress(form, 24, `Carpeta lista · ${sourceFiles.length} archivo${sourceFiles.length === 1 ? '' : 's'}`);
       const ensuredDestinations = new Set([targetFolderPath]);
+      const existingFilesByDestination = new Map();
       for (let index = 0; index < sourceFiles.length; index += 1) {
         const sourceFile = sourceFiles[index];
         const fileNumber = index + 1;
         const totalFiles = sourceFiles.length;
         const progressBeforeFile = 24 + Math.round((index / Math.max(totalFiles, 1)) * 54);
-        setDownloadUploadProgress(form, progressBeforeFile, `Descargando ${fileNumber} de ${totalFiles}`);
-        const localFile = source?.kind === 'folder'
-          ? await cloudSourceToFile(sourceFile, { supabase, cloudOrigin: CLOUD_HIDDENROOM_URL })
-          : sourceFile.file;
         const relativeParent = sourceFile.relativePath.split('/').slice(0, -1).join('/');
         const destination = relativeParent ? joinCloudPath(targetFolderPath, relativeParent) : targetFolderPath;
         if (!ensuredDestinations.has(destination)) {
@@ -11477,8 +11473,31 @@ async function prepareDownloadValues(form, values) {
           await ensureCloudFolderPath(destination);
           ensuredDestinations.add(destination);
         }
+        if (!existingFilesByDestination.has(destination)) {
+          const listing = await listCloudFiles(destination);
+          existingFilesByDestination.set(destination, new Set(listing.files.map((item) => String(item?.name || item?.fileName || ''))));
+        }
+        const existingFiles = existingFilesByDestination.get(destination);
+        if (existingFiles.has(sourceFile.name)) {
+          setDownloadUploadProgress(form, 24 + Math.round((fileNumber / Math.max(totalFiles, 1)) * 54), `Ya existe ${fileNumber} de ${totalFiles}`);
+          continue;
+        }
+        setDownloadUploadProgress(form, progressBeforeFile, `Descargando ${fileNumber} de ${totalFiles}`);
+        let localFile;
+        try {
+          localFile = source?.kind === 'folder'
+            ? await cloudSourceToFile(sourceFile, { supabase, cloudOrigin: CLOUD_HIDDENROOM_URL })
+            : sourceFile.file;
+        } catch (error) {
+          throw new Error(`No se pudo descargar "${sourceFile.name}": ${error?.message || 'Cloud no devolvió el archivo.'}`);
+        }
         setDownloadUploadProgress(form, progressBeforeFile, `Subiendo ${fileNumber} de ${totalFiles}`);
-        await uploadCloudFileToPath(localFile, destination);
+        try {
+          await uploadCloudFileToPath(localFile, destination);
+          existingFiles.add(sourceFile.name);
+        } catch (error) {
+          throw new Error(`No se pudo subir "${sourceFile.name}": ${error?.message || 'Cloud rechazó el archivo.'}`);
+        }
         setDownloadUploadProgress(form, 24 + Math.round((fileNumber / Math.max(totalFiles, 1)) * 54), `Copiando carpeta · ${fileNumber} de ${totalFiles}`);
       }
       values.type = 'folder';
