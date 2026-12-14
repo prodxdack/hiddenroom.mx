@@ -86,6 +86,7 @@ Archivos principales:
 - `8b48a47` — `fix(media): render static article fallback`
 - `226d03a` — `fix(academia): remove local-incompatible analytics beacon`
 - `5dde2bd` — `fix(portal): remove inert login link`
+- `dd2431a` — `docs: add uiux night report`
 
 ## Archivos modificados directamente
 
