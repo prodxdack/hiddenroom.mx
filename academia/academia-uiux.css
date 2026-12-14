@@ -1,0 +1,20 @@
+/* Small public-course layer: keep the primary action clear of the fixed player. */
+body.academia-page .academia-card {
+  gap: 6px;
+  padding: 16px;
+}
+
+@media (max-width: 620px) {
+  body.academia-page .academia-card {
+    gap: 2px;
+    padding: 12px 16px 8px;
+  }
+
+  body.academia-page .academia-card__top {
+    margin-bottom: 2px;
+  }
+
+  body.academia-page .academia-card .hr-btn {
+    margin-top: 2px;
+  }
+}

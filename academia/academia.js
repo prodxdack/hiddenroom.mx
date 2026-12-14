@@ -402,8 +402,8 @@ function courseCard(course) {
         <h2>${escapeHtml(course.title)}</h2>
         <p>${escapeHtml(course.summary || "Sin resumen todavia.")}</p>
       </div>
-      <div class="academia-card__meta"><span>${moduleCount} modulos</span></div>
-      <button class="academia-button" type="button" data-action="open-course" data-course-id="${escapeHtml(course.id)}">Ver curso</button>
+      <div class="academia-card__meta"><span>${moduleCount} módulo${moduleCount === 1 ? "" : "s"}</span></div>
+      <button class="hr-btn hr-btn-primary hr-btn-block" type="button" data-action="open-course" data-course-id="${escapeHtml(course.id)}">Ver curso</button>
     </article>
   `;
 }
