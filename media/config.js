@@ -47,6 +47,13 @@ export const MEDIA_CATEGORIES = [
   "Lanzamientos",
 ];
 
+const HR_EMOJI_PATTERN = /[\p{Extended_Pictographic}\p{Regional_Indicator}\u{E0020}-\u{E007F}\uFE0F\u200D\u20E3]/gu;
+
+export function stripEmoji(value = "", { compact = true } = {}) {
+  const cleaned = String(value ?? "").replace(HR_EMOJI_PATTERN, "");
+  return compact ? cleaned.replace(/[ \t]{2,}/g, " ").trim() : cleaned;
+}
+
 export function escapeHTML(value = "") {
   return String(value).replace(/[&<>"']/g, (char) => ({
     "&": "&amp;",
@@ -78,9 +85,20 @@ export function formatDate(value, options = {}) {
   }).format(new Date(value));
 }
 
+function decodeEscapedHTML(value = "") {
+  const source = String(value ?? "");
+  const escapedTag = /&lt;\/?(?:div|p|br|h[2-4]|strong|b|em|i|u|blockquote|ul|ol|li|a|figure|figcaption|img|hr)\b/i;
+  if (!escapedTag.test(source)) return source;
+
+  const decoder = document.createElement("textarea");
+  decoder.innerHTML = source;
+  return decoder.value;
+}
+
 export function sanitizeContent(html = "") {
   const parser = new DOMParser();
-  const doc = parser.parseFromString(`<div>${html}</div>`, "text/html");
+  const source = decodeEscapedHTML(html);
+  const doc = parser.parseFromString(`<div>${source}</div>`, "text/html");
   const allowedTags = new Set([
     "DIV", "P", "BR", "H2", "H3", "H4", "STRONG", "B", "EM", "I", "U",
     "BLOCKQUOTE", "UL", "OL", "LI", "A", "FIGURE", "FIGCAPTION", "IMG", "HR",

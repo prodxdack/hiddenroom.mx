@@ -140,7 +140,8 @@ function hrSpaIsGlobalStylesheet(node, baseUrl = window.location.href) {
   const href = node.getAttribute('href');
   if (!href) return false;
   const resolved = new URL(href, baseUrl);
-  return resolved.origin === window.location.origin && /^\/styles(?:-\d+)?\.css$/i.test(resolved.pathname);
+  return resolved.origin === window.location.origin
+    && /^(?:\/styles(?:-\d+)?\.css|\/styles-uiux-night\.css)$/i.test(resolved.pathname);
 }
 
 function hrSpaWaitForStylesheet(link) {

@@ -112,11 +112,14 @@ async function requireSession() {
   if (error || !data.session?.user) {
     sessionStorage.setItem("hr_return_after_login", `../tickets/buy.html${window.location.search}`);
     els.panel.hidden = true;
-    els.status.innerHTML = 'Para comprar tickets debes <a href="../portal/">iniciar sesión</a>.';
+    els.meta.textContent = "Inicia sesión para consultar disponibilidad y continuar con la compra.";
+    els.status.classList.add("ticket-status--auth");
+    els.status.innerHTML = '<span>Para comprar tickets debes iniciar sesión.</span><a class="hr-btn hr-btn-sm" href="../portal/">Iniciar sesión</a>';
     els.status.dataset.state = "error";
     throw new Error("Inicia sesión para continuar.");
   }
   currentSession = data.session;
+  els.status.classList.remove("ticket-status--auth");
   const emailInput = document.getElementById("customer-email");
   if (emailInput && !emailInput.value) emailInput.value = data.session.user.email || "";
 }

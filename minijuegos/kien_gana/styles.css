@@ -271,6 +271,12 @@
   overflow-wrap: anywhere;
 }
 
+.predictor-page .team .ph-flag {
+  flex: 0 0 auto;
+  color: var(--hr-accent);
+  font-size: 1.25em;
+}
+
 .predictor-page .awayTeam {
   justify-content: flex-end;
   text-align: right;

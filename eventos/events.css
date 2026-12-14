@@ -77,6 +77,17 @@
   text-transform: uppercase;
 }
 
+.event-archive-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.event-archive-card__actions .hr-btn {
+  min-height: 44px;
+}
+
 .event-detail-page .events-hero {
   min-height: calc(100vh - 76px);
 }
@@ -238,6 +249,11 @@
 
   .event-detail__actions > a,
   .event-detail__availability {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .event-archive-card__actions .hr-btn {
     width: 100%;
     justify-content: center;
   }

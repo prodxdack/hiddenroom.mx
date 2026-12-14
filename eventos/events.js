@@ -36,6 +36,7 @@
         + '<dl class="event-archive-card__details"><div><dt>Hora</dt><dd>' + esc(time(event.event_time)) + '</dd></div><div><dt>Organiza</dt><dd>' + esc(event.organizers || 'Organizador no registrado') + '</dd></div></dl>'
         + (event.notes ? '<p>' + esc(event.notes) + '</p>' : '')
         + '<p class="event-archive-card__note"><i class="ph ph-book-open" aria-hidden="true"></i> Archivo editorial Hidden Room</p>'
+        + '<div class="event-archive-card__actions"><a class="primary-button hr-btn" href="./event.html?event=' + encodeURIComponent(event.event_key || '') + '"><span>Ver evento</span><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a></div>'
         + '</article>';
     }).join('');
   };

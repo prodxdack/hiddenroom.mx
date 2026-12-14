@@ -35,7 +35,7 @@ async function init() {
   }
   const roles = String(account?.roles || '').split(',').map((role) => role.trim().toLowerCase());
   const canUpload = roles.includes('admin') || Boolean(hasBeatUploadPermission);
-  if (!canUpload) throw new Error('Tu cuenta no tiene permiso para subir beats.');
+  if (!canUpload) { showAccessDenied(); return; }
   const editingId = new URLSearchParams(location.search).get('id');
   const accessResult = await supabase.rpc('beat_upload_access_config', { p_user_id: state.session.user.id });
   if (!accessResult.error && Array.isArray(accessResult.data) && accessResult.data[0]) {
@@ -232,5 +232,23 @@ async function saveAssignments(beatId) { for (const license of state.licenses) {
 function normalizeGenre(value) { return String(value ?? '').trim().toLocaleLowerCase('es-MX').replace(/(^|[\s\/&'’-])(\p{L})/gu, (_, separator, letter) => separator + letter.toLocaleUpperCase('es-MX')); }
 function slugify(value) { return String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 140); }
 function showError(message) { errorElement.textContent = message; statusElement.textContent = ''; }
+function showAccessDenied() {
+  form.hidden = true;
+  document.querySelector('.new-beat-hero__subtitle').textContent = 'Publicar beats requiere una autorización de productor.';
+  const panel = form.closest('.new-beat-panel');
+  if (!panel) return;
+  const state = document.createElement('div');
+  state.className = 'producer-ready-access-state';
+  state.innerHTML = `
+    <p class="hr-eyebrow">Producer Ready</p>
+    <h2>Acceso de productor</h2>
+    <p>Tu cuenta todavía no puede subir beats. Solicita acceso para comenzar a preparar borradores, licencias y lanzamientos.</p>
+    <div class="producer-ready-actions">
+      <a class="primary-button" href="https://wa.me/5215542881737?text=Hola%2C%20quiero%20solicitar%20acceso%20de%20productor%20en%20Hidden%20Room" target="_blank" rel="noopener noreferrer">Solicitar acceso</a>
+      <a class="secondary-button" href="my-beats.html">Volver a Mis Beats</a>
+    </div>
+  `;
+  panel.prepend(state);
+}
 function clearError() { errorElement.textContent = ''; }
 function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char])); }

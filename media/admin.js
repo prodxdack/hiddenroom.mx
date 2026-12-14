@@ -5,7 +5,7 @@ import {
   sanitizeContent,
   slugify,
   supabase,
-} from "./config.js?v=20261015-view-as-readonly-v1";
+} from "./config.js?v=20261213-no-emoji-media-v1";
 
 const state = {
   user: null,

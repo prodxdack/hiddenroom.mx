@@ -402,8 +402,24 @@ function courseCard(course) {
         <h2>${escapeHtml(course.title)}</h2>
         <p>${escapeHtml(course.summary || "Sin resumen todavia.")}</p>
       </div>
-      <div class="academia-card__meta"><span>${moduleCount} modulos</span></div>
-      <button class="academia-button" type="button" data-action="open-course" data-course-id="${escapeHtml(course.id)}">Ver curso</button>
+      <div class="academia-card__meta"><span>${moduleCount} módulo${moduleCount === 1 ? "" : "s"}</span></div>
+      <button class="hr-btn hr-btn-primary hr-btn-block" type="button" data-action="open-course" data-course-id="${escapeHtml(course.id)}">Ver curso</button>
+    </article>
+  `;
+}
+
+function academyEmptyState() {
+  return `
+    <article class="academia-card hr-empty-state" aria-labelledby="academia-empty-title">
+      <div class="academia-empty-state__copy">
+        <span class="hr-eyebrow">Academia en construcción</span>
+        <h2 id="academia-empty-title">Los cursos están tomando forma.</h2>
+        <p>Aún no hay cursos publicados. Mientras tanto, explora el archivo de Hidden Room o conoce el Studio para llevar una idea a su siguiente sesión.</p>
+      </div>
+      <nav class="academia-empty-state__actions" aria-label="Sigue explorando Hidden Room">
+        <a class="hr-btn hr-btn-primary hr-btn-sm" href="/studio/">Conocer Studio <span aria-hidden="true">↗</span></a>
+        <a class="hr-btn hr-btn-ghost hr-btn-sm" href="/media/articles/">Explorar Media <span aria-hidden="true">↗</span></a>
+      </nav>
     </article>
   `;
 }
@@ -416,7 +432,7 @@ function renderCourses() {
   els.app.hidden = false;
   els.app.innerHTML = courses.length
     ? courses.map(courseCard).join("")
-    : '<div class="academia-card"><h2>Sin cursos</h2><p>No hay cursos disponibles.</p></div>';
+    : academyEmptyState();
 }
 
 function contentFileFor(contentId) {

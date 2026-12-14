@@ -5,25 +5,29 @@ import {
   revealMediaAdminLink,
   sanitizeContent,
   setMeta,
+  stripEmoji,
   supabase,
-} from "./config.js?v=20261015-view-as-readonly-v1";
+} from "./config.js?v=20261214-media-html-entities-v1";
 
 const slug = new URLSearchParams(window.location.search).get("slug")?.trim();
 const article = document.getElementById("post-article");
 const status = document.getElementById("post-status");
 
 function relatedCard(post) {
+  const title = stripEmoji(post.title);
+  const category = stripEmoji(post.category);
+  const excerpt = stripEmoji(post.excerpt || "");
   return `
     <article class="media-card hr-media-card hr-hover-lift">
-      <a class="media-card__image" href="${postURL(post.slug)}">
+      <a class="media-card__image" href="${postURL(post.slug)}" aria-label="Abrir ${escapeHTML(title)}">
         ${post.cover_image
           ? `<img src="${escapeHTML(post.cover_image)}" alt="" loading="lazy">`
           : `<div class="media-card__placeholder" aria-hidden="true">HR</div>`}
       </a>
       <div class="media-card__body hr-card-body hr-stack">
-        <div class="media-card__meta hr-cluster"><span>${escapeHTML(post.category)}</span><time>${formatDate(post.published_at)}</time></div>
-        <h3><a href="${postURL(post.slug)}">${escapeHTML(post.title)}</a></h3>
-        <p>${escapeHTML(post.excerpt || "")}</p>
+        <div class="media-card__meta hr-cluster"><span>${escapeHTML(category)}</span><time>${formatDate(post.published_at)}</time></div>
+        <h3><a href="${postURL(post.slug)}">${escapeHTML(title)}</a></h3>
+        <p>${escapeHTML(excerpt)}</p>
       </div>
     </article>
   `;
@@ -69,6 +73,44 @@ function setupShare(post) {
   });
 }
 
+function nextStepFor(post) {
+  const category = String(post.category || "").toLowerCase();
+  const slugValue = String(post.slug || "").toLowerCase();
+  if (slugValue.includes("licencia") || category.includes("producc")) {
+    return {
+      eyebrow: "Si la idea ya está lista",
+      title: "Encuentra el beat que la empuja.",
+      copy: "Explora beats, revisa sus licencias y elige una base que puedas llevar a tu siguiente lanzamiento.",
+      label: "Explorar Beat Store",
+      href: "/store/beat_store/",
+    };
+  }
+  if (category.includes("escena") || category.includes("live")) {
+    return {
+      eyebrow: "Sal del cuarto",
+      title: "La escena también se escucha en vivo.",
+      copy: "Revisa las próximas fechas de Hidden Room y encuentra dónde volver a encontrarte con la comunidad.",
+      label: "Ver próximos eventos",
+      href: "/eventos/",
+    };
+  }
+  return {
+    eyebrow: "Siguiente paso",
+    title: "Dale forma a tu siguiente track.",
+    copy: "Si la idea ya tiene dirección, conoce el Studio de Hidden Room y prepara una sesión con el equipo.",
+    label: "Conocer Studio",
+    href: "/studio/",
+  };
+}
+
+function renderNextStep(post) {
+  const section = document.getElementById("post-next-step");
+  if (!section) return;
+  const nextStep = nextStepFor(post);
+  section.innerHTML = `<div class="media-next-step__copy"><p class="hr-eyebrow">${escapeHTML(nextStep.eyebrow)}</p><h2 id="post-next-step-title">${escapeHTML(nextStep.title)}</h2><p>${escapeHTML(nextStep.copy)}</p></div><a class="hr-btn hr-btn-primary" href="${escapeHTML(nextStep.href)}">${escapeHTML(nextStep.label)} <i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>`;
+  section.hidden = false;
+}
+
 async function loadRelated(post) {
   const { data } = await supabase
     .from("media_posts")
@@ -104,31 +146,42 @@ async function init() {
     return;
   }
 
-  updateSEO(post);
-  document.getElementById("post-category").textContent = post.category;
-  document.getElementById("post-category").href = `/media/?category=${encodeURIComponent(post.category)}`;
-  document.getElementById("post-title").textContent = post.title;
-  document.getElementById("post-excerpt").textContent = post.excerpt || "";
-  document.getElementById("post-author").textContent = post.author_name || "Hidden Room Media";
-  document.getElementById("post-date").textContent = formatDate(post.published_at);
-  document.getElementById("post-date").dateTime = post.published_at || "";
-  document.getElementById("post-views").textContent = `${post.views || 0} lecturas`;
-  document.getElementById("post-content").innerHTML = sanitizeContent(post.content);
-  document.getElementById("post-tags").innerHTML = (post.tags || [])
+  const cleanPost = {
+    ...post,
+    title: stripEmoji(post.title),
+    excerpt: stripEmoji(post.excerpt || ""),
+    category: stripEmoji(post.category || "Media"),
+    author_name: stripEmoji(post.author_name || "Hidden Room Media"),
+    content: stripEmoji(post.content || "", { compact: false }),
+    tags: (post.tags || []).map((tag) => stripEmoji(tag)).filter(Boolean),
+  };
+
+  updateSEO(cleanPost);
+  document.getElementById("post-category").textContent = cleanPost.category;
+  document.getElementById("post-category").href = `/media/?category=${encodeURIComponent(cleanPost.category)}`;
+  document.getElementById("post-title").textContent = cleanPost.title;
+  document.getElementById("post-excerpt").textContent = cleanPost.excerpt;
+  document.getElementById("post-author").textContent = cleanPost.author_name;
+  document.getElementById("post-date").textContent = formatDate(cleanPost.published_at);
+  document.getElementById("post-date").dateTime = cleanPost.published_at || "";
+  document.getElementById("post-views").textContent = `${cleanPost.views || 0} lecturas`;
+  document.getElementById("post-content").innerHTML = sanitizeContent(cleanPost.content);
+  document.getElementById("post-tags").innerHTML = cleanPost.tags
     .map((tag) => `<span class="hr-chip">#${escapeHTML(tag)}</span>`)
     .join("");
 
-  if (post.cover_image) {
-    document.getElementById("post-cover").src = post.cover_image;
-    document.getElementById("post-cover").alt = post.title;
+  if (cleanPost.cover_image) {
+    document.getElementById("post-cover").src = cleanPost.cover_image;
+    document.getElementById("post-cover").alt = cleanPost.title;
     document.getElementById("post-cover-wrap").hidden = false;
   }
 
-  setupShare(post);
+  setupShare(cleanPost);
+  renderNextStep(cleanPost);
   status.hidden = true;
   article.hidden = false;
-  supabase.functions.invoke("register-media-post-view", { body: { slug: post.slug } }).catch(() => {});
-  loadRelated(post);
+  supabase.functions.invoke("register-media-post-view", { body: { slug: cleanPost.slug } }).catch(() => {});
+  loadRelated(cleanPost);
 }
 
 init();

@@ -16,7 +16,9 @@
  * ================================================================
  */
 
-import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261018-debian-cloud-picker-v2";
+// Release marker: 20261213-dashboard-syntax-hotfix-v2
+
+import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261213-cloud-folder-transfer-v2";
 import { getHrDisclosureState, renderHrDisclosure } from "../assets/js/hr-disclosure.js?v=20261028-hr-disclosure-v2";
 import { initProfileAvatarEditor } from "../assets/js/profile-avatar-editor.js?v=20261213-portal-profile-avatar-v1";
 import { createCrmController } from "./crm.js?v=20261112-crm-commercial-hardening-v1";
@@ -133,10 +135,19 @@ async function getCloudAuthHeaders() {
   };
 }
 
-async function cloudApiFetch(url, options = {}) {
+async function cloudApiFetch(url, options = {}, timeoutMs = 120000) {
   const authHeaders = await getCloudAuthHeaders();
   const headers = { ...authHeaders, ...(options.headers || {}) };
-  return fetch(url, { ...options, headers });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, headers, signal: controller.signal });
+  } catch (error) {
+    if (error?.name === 'AbortError') throw new Error('Cloud tardó demasiado en completar la transferencia. Intenta de nuevo.');
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function igFunctionFetch(functionName, payload) {
@@ -2349,7 +2360,7 @@ function portalProfileAvatarChangeMarkup() {
 }
 
 function portalProfileAvatarEditorMarkup() {
-  return \`
+  return `
     <div id="portal-profile-avatar-editor" class="beat-cover-editor portal-profile-avatar-editor" hidden>
       <div class="beat-cover-editor__stage" id="portal-profile-avatar-stage" aria-label="Recorte de foto de perfil">
         <img id="portal-profile-avatar-preview" alt="Vista previa de la foto de perfil">
@@ -2364,7 +2375,7 @@ function portalProfileAvatarEditorMarkup() {
         <p id="portal-profile-avatar-status" class="producer-avatar-status" role="status" aria-live="polite"></p>
       </div>
     </div>
-  \`;
+  `;
 }
 
 function initPortalProfileAvatarEditor(root) {
@@ -9678,6 +9689,16 @@ function getDownloadCloudPicker(form) {
 }
 const beatSaleCloudPickerRecords = new Set();
 
+function openCloudPickerFromButton(button) {
+  const form = button?.closest('form');
+  if (!form) return;
+  if (button.matches('[data-beat-sale-cloud]')) {
+    getBeatSaleCloudPicker(form)?.open();
+    return;
+  }
+  getDownloadCloudPicker(form)?.open();
+}
+
 function getBeatSaleCloudPicker(form) {
   if (!form) return null;
   for (const record of [...beatSaleCloudPickerRecords]) {
@@ -11508,28 +11529,63 @@ async function prepareDownloadValues(form, values) {
       }
       const targetFolderPath = joinCloudPath(targetRoot, folderName);
       await ensureCloudFolderPath(targetFolderPath);
-      setDownloadUploadProgress(form, 24, 'Preparando carpeta');
+      setDownloadUploadProgress(form, 24, 'Leyendo carpeta de Cloud');
       const sourceFiles = source?.kind === 'folder'
-        ? await walkCloudSource(source, { supabase, cloudOrigin: CLOUD_HIDDENROOM_URL })
+        ? await walkCloudSource(source, {
+          supabase,
+          cloudOrigin: CLOUD_HIDDENROOM_URL,
+          onProgress: ({ foldersScanned, filesFound }) => setDownloadUploadProgress(
+            form,
+            24,
+            `Leyendo carpeta · ${foldersScanned} carpeta${foldersScanned === 1 ? '' : 's'} · ${filesFound} archivo${filesFound === 1 ? '' : 's'}`,
+          ),
+        })
         : localFolderFiles.map((localFile) => ({
           file: localFile,
           relativePath: selectedDownloadRelativePath(localFile, folderName),
         }));
       if (!sourceFiles.length) throw new Error('La carpeta seleccionada no contiene archivos.');
+      setDownloadUploadProgress(form, 24, `Carpeta lista · ${sourceFiles.length} archivo${sourceFiles.length === 1 ? '' : 's'}`);
       const ensuredDestinations = new Set([targetFolderPath]);
+      const existingFilesByDestination = new Map();
       for (let index = 0; index < sourceFiles.length; index += 1) {
         const sourceFile = sourceFiles[index];
-        const localFile = source?.kind === 'folder'
-          ? await cloudSourceToFile(sourceFile, { supabase, cloudOrigin: CLOUD_HIDDENROOM_URL })
-          : sourceFile.file;
+        const fileNumber = index + 1;
+        const totalFiles = sourceFiles.length;
+        const progressBeforeFile = 24 + Math.round((index / Math.max(totalFiles, 1)) * 54);
         const relativeParent = sourceFile.relativePath.split('/').slice(0, -1).join('/');
         const destination = relativeParent ? joinCloudPath(targetFolderPath, relativeParent) : targetFolderPath;
         if (!ensuredDestinations.has(destination)) {
+          setDownloadUploadProgress(form, progressBeforeFile, `Preparando destino ${fileNumber} de ${totalFiles}`);
           await ensureCloudFolderPath(destination);
           ensuredDestinations.add(destination);
         }
-        await uploadCloudFileToPath(localFile, destination);
-        setDownloadUploadProgress(form, 24 + Math.round(((index + 1) / Math.max(sourceFiles.length, 1)) * 54), 'Copiando carpeta');
+        if (!existingFilesByDestination.has(destination)) {
+          const listing = await listCloudFiles(destination);
+          existingFilesByDestination.set(destination, new Set(listing.files.map((item) => String(item?.name || item?.fileName || ''))));
+        }
+        const existingFiles = existingFilesByDestination.get(destination);
+        if (existingFiles.has(sourceFile.name)) {
+          setDownloadUploadProgress(form, 24 + Math.round((fileNumber / Math.max(totalFiles, 1)) * 54), `Ya existe ${fileNumber} de ${totalFiles}`);
+          continue;
+        }
+        setDownloadUploadProgress(form, progressBeforeFile, `Descargando ${fileNumber} de ${totalFiles}`);
+        let localFile;
+        try {
+          localFile = source?.kind === 'folder'
+            ? await cloudSourceToFile(sourceFile, { supabase, cloudOrigin: CLOUD_HIDDENROOM_URL })
+            : sourceFile.file;
+        } catch (error) {
+          throw new Error(`No se pudo descargar "${sourceFile.name}": ${error?.message || 'Cloud no devolvió el archivo.'}`);
+        }
+        setDownloadUploadProgress(form, progressBeforeFile, `Subiendo ${fileNumber} de ${totalFiles}`);
+        try {
+          await uploadCloudFileToPath(localFile, destination);
+          existingFiles.add(sourceFile.name);
+        } catch (error) {
+          throw new Error(`No se pudo subir "${sourceFile.name}": ${error?.message || 'Cloud rechazó el archivo.'}`);
+        }
+        setDownloadUploadProgress(form, 24 + Math.round((fileNumber / Math.max(totalFiles, 1)) * 54), `Copiando carpeta · ${fileNumber} de ${totalFiles}`);
       }
       values.type = 'folder';
       values.storage_path = buildCloudFolderDownloadUrl(targetRoot, folderName);
@@ -13886,6 +13942,35 @@ function filterUserPicker(search, { clearSelection = false } = {}) {
   menu.hidden = false;
 }
 
+function selectUserPickerOption(userOption) {
+  const picker = userOption?.closest('.db-user-picker');
+  const hidden = picker?.querySelector('input[type="hidden"]');
+  const search = picker?.querySelector('[data-user-search]');
+  const pickerUsers = picker?.dataset.membershipUserPicker === 'true'
+    ? state.data.membershipDashboardUsers
+    : state.data.users;
+  const user = (pickerUsers ?? []).find((item) => (
+    String(item.user_id ?? '') === String(userOption.dataset.userId ?? '')
+    || String(item.id ?? '') === String(userOption.dataset.userValue ?? '')
+  ));
+
+  if (hidden) hidden.value = userOption.dataset.userValue ?? '';
+  if (search) search.value = userOption.dataset.userDisplay || userLabel(userOption.dataset.userId);
+  syncUserAutofillFields(picker, user);
+  updateDownloadMembershipOptions(picker?.closest('form'), user?.user_id ?? '');
+  picker?.querySelector('.db-user-picker__menu')?.setAttribute('hidden', '');
+  picker?.querySelectorAll('.db-user-option').forEach((option) => {
+    option.hidden = false;
+    option.style.display = '';
+  });
+  if (user) search?.setAttribute('aria-label', usernameLabel(user));
+
+  if (picker?.dataset.membershipUserPicker === 'true') {
+    setAdminTableSearch('membership_dashboard', hidden?.value || '');
+    navigate('admin-table-editor');
+  }
+}
+
 
 /* ================================================================
    Section 14  EVENT DELEGATION - MAIN AREA
@@ -13893,6 +13978,22 @@ function filterUserPicker(search, { clearSelection = false } = {}) {
 
 function attachMainDelegation() {
   const main = document.getElementById('js-main');
+
+  // Touch browsers may delay the synthetic click until after focusout closes
+  // the menu. Select immediately on pointerdown so tapping an option is reliable.
+  main?.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    const cloudButton = e.target.closest?.('[data-download-cloud], [data-beat-sale-cloud]');
+    if (cloudButton) {
+      e.preventDefault();
+      openCloudPickerFromButton(cloudButton);
+      return;
+    }
+    const userOption = e.target.closest?.('.db-user-option[data-user-value]');
+    if (!userOption) return;
+    e.preventDefault();
+    selectUserPickerOption(userOption);
+  });
 
   main?.addEventListener('click', (e) => {
     if (workforceController.handleClick(e)) return;
@@ -13939,19 +14040,13 @@ function attachMainDelegation() {
 
     const beatSaleCloudButton = e.target.closest("[data-beat-sale-cloud]");
     if (beatSaleCloudButton) {
-      const form = beatSaleCloudButton.closest("form");
-      const existing = [...beatSaleCloudPickerRecords].find((record) => record.form === form);
-      const picker = getBeatSaleCloudPicker(form);
-      if (!existing) picker?.open();
+      openCloudPickerFromButton(beatSaleCloudButton);
       return;
     }
 
     const downloadCloudButton = e.target.closest("[data-download-cloud]");
     if (downloadCloudButton) {
-      const form = downloadCloudButton.closest("form");
-      const existing = [...downloadCloudPickerRecords].find((record) => record.form === form);
-      const picker = getDownloadCloudPicker(form);
-      if (!existing) picker?.open();
+      openCloudPickerFromButton(downloadCloudButton);
       return;
     }
 
@@ -13991,28 +14086,8 @@ function attachMainDelegation() {
 
     const userOption = e.target.closest('.db-user-option[data-user-value]');
     if (userOption) {
-      const picker = userOption.closest('.db-user-picker');
-      const hidden = picker?.querySelector('input[type="hidden"]');
-      const search = picker?.querySelector('[data-user-search]');
-      const pickerUsers = picker?.dataset.membershipUserPicker === 'true'
-        ? state.data.membershipDashboardUsers
-        : state.data.users;
-      const user = (pickerUsers ?? []).find((u) => String(u.user_id) === String(userOption.dataset.userId));
-      if (hidden) hidden.value = userOption.dataset.userValue ?? '';
-      if (search) search.value = userOption.dataset.userDisplay || userLabel(userOption.dataset.userId);
-      syncUserAutofillFields(picker, user);
-      updateDownloadMembershipOptions(picker?.closest('form'), user?.user_id ?? '');
-      picker?.querySelector('.db-user-picker__menu')?.setAttribute('hidden', '');
-      picker?.querySelectorAll('.db-user-option').forEach((option) => {
-        option.hidden = false;
-        option.style.display = '';
-      });
-      if (user) search?.setAttribute('aria-label', usernameLabel(user));
-      if (picker?.dataset.membershipUserPicker === 'true') {
-        setAdminTableSearch('membership_dashboard', hidden?.value || '');
-        navigate('admin-table-editor');
-        return;
-      }
+      selectUserPickerOption(userOption);
+      return;
     }
 
     const taskCard = e.target.closest('.db-task-card[data-task-id]');
