@@ -135,10 +135,20 @@ async function getCloudAuthHeaders() {
   };
 }
 
-async function cloudApiFetch(url, options = {}) {
+async function cloudApiFetch(url, options = {}, timeoutMs = 120000) {
   const authHeaders = await getCloudAuthHeaders();
   const headers = { ...authHeaders, ...(options.headers || {}) };
-  return fetch(url, { ...options, headers });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, headers, signal: controller.signal });
+  } catch (error) {
+    if (error?.name === 'AbortError') throw new Error('Cloud tardó demasiado en completar la transferencia. Intenta de nuevo.');
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 }
 
 async function igFunctionFetch(functionName, payload) {
@@ -11453,17 +11463,23 @@ async function prepareDownloadValues(form, values) {
       const ensuredDestinations = new Set([targetFolderPath]);
       for (let index = 0; index < sourceFiles.length; index += 1) {
         const sourceFile = sourceFiles[index];
+        const fileNumber = index + 1;
+        const totalFiles = sourceFiles.length;
+        const progressBeforeFile = 24 + Math.round((index / Math.max(totalFiles, 1)) * 54);
+        setDownloadUploadProgress(form, progressBeforeFile, `Descargando ${fileNumber} de ${totalFiles}`);
         const localFile = source?.kind === 'folder'
           ? await cloudSourceToFile(sourceFile, { supabase, cloudOrigin: CLOUD_HIDDENROOM_URL })
           : sourceFile.file;
         const relativeParent = sourceFile.relativePath.split('/').slice(0, -1).join('/');
         const destination = relativeParent ? joinCloudPath(targetFolderPath, relativeParent) : targetFolderPath;
         if (!ensuredDestinations.has(destination)) {
+          setDownloadUploadProgress(form, progressBeforeFile, `Preparando destino ${fileNumber} de ${totalFiles}`);
           await ensureCloudFolderPath(destination);
           ensuredDestinations.add(destination);
         }
+        setDownloadUploadProgress(form, progressBeforeFile, `Subiendo ${fileNumber} de ${totalFiles}`);
         await uploadCloudFileToPath(localFile, destination);
-        setDownloadUploadProgress(form, 24 + Math.round(((index + 1) / Math.max(sourceFiles.length, 1)) * 54), 'Copiando carpeta');
+        setDownloadUploadProgress(form, 24 + Math.round((fileNumber / Math.max(totalFiles, 1)) * 54), `Copiando carpeta · ${fileNumber} de ${totalFiles}`);
       }
       values.type = 'folder';
       values.storage_path = buildCloudFolderDownloadUrl(targetRoot, folderName);
