@@ -3989,7 +3989,7 @@ async function renderClientTickets() {
     <form class="db-ticket-transfer-panel" data-form="ticket-transfer" data-ticket-transfer-form>
       <div>
         <strong>Enviar tickets</strong>
-        <p class="db-note">Selecciona los boletos que quieras enviar. Puedes enviar hasta 10 a la vez.</p>
+        <p class="db-note">Selecciona los boletos que quieras enviar. Puedes enviar hasta 10 a la vez; si el correo no tiene cuenta, se creará y recibirá una invitación.</p>
       </div>
       <label class="db-field">
         <span>Correo de la persona receptora</span>
@@ -4107,7 +4107,9 @@ async function handleTicketTransfer(form) {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.error || 'No se pudo transferir el ticket.');
 
-    showToast(`Ticket enviado a ${recipientEmail}.`, 'success');
+    showToast(payload.recipient_created
+      ? `Ticket enviado. Creamos la cuenta de ${recipientEmail} y enviamos una invitación.`
+      : `Ticket enviado a ${recipientEmail}.`, 'success');
     navigate('client-tickets');
   } catch (error) {
     showToast(error?.message || 'No se pudo transferir el ticket.', 'error');
