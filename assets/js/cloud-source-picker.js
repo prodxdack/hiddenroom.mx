@@ -1,4 +1,6 @@
 const DEFAULT_CLOUD_ORIGIN = "https://cloud.hiddenroom.mx";
+const LIST_TIMEOUT_MS = 30000;
+const FILE_TIMEOUT_MS = 120000;
 
 export function normalizeCloudPath(value) {
   if (!value || value === "/") return "/";
@@ -37,9 +39,22 @@ async function headersFor(supabase, accept = "application/json") {
   return { Accept: accept, Authorization: `Bearer ${session.access_token}` };
 }
 
-async function listPath({ supabase, cloudOrigin = DEFAULT_CLOUD_ORIGIN, path }) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = LIST_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (error?.name === "AbortError") throw new Error("Cloud tardó demasiado en responder. Intenta de nuevo.");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function listPath({ supabase, cloudOrigin = DEFAULT_CLOUD_ORIGIN, path, timeoutMs = LIST_TIMEOUT_MS }) {
   const origin = String(cloudOrigin || DEFAULT_CLOUD_ORIGIN).replace(/\/$/, "");
-  const response = await fetch(`${origin}/api/files?path=${encodeURIComponent(normalizeCloudPath(path))}`, { headers: await headersFor(supabase) });
+  const response = await fetchWithTimeout(`${origin}/api/files?path=${encodeURIComponent(normalizeCloudPath(path))}`, { headers: await headersFor(supabase) }, timeoutMs);
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body?.error || `No se pudo cargar Cloud (${response.status}).`);
   if (body?.status === "pending") throw new Error("Cloud está procesando la carpeta. Intenta de nuevo.");
@@ -47,21 +62,25 @@ async function listPath({ supabase, cloudOrigin = DEFAULT_CLOUD_ORIGIN, path }) 
   return { path: listedPath, folders: (body?.folders || []).map((item) => String(item?.name || item)).filter(Boolean), files: (body?.files || []).map((item) => fileSource(listedPath, item)).filter((item) => item.name) };
 }
 
-export async function cloudSourceToFile(source, { supabase, cloudOrigin = DEFAULT_CLOUD_ORIGIN } = {}) {
+export async function cloudSourceToFile(source, { supabase, cloudOrigin = DEFAULT_CLOUD_ORIGIN, timeoutMs = FILE_TIMEOUT_MS } = {}) {
   if (!source || source.kind !== "file") throw new Error("La fuente Cloud no es un archivo.");
-  const response = await fetch(`${cloudOrigin.replace(/\/$/, "")}/api/download?path=${encodeURIComponent(normalizeCloudPath(source.path))}&name=${encodeURIComponent(source.name)}`, { headers: await headersFor(supabase, "application/octet-stream") });
+  const response = await fetchWithTimeout(`${cloudOrigin.replace(/\/$/, "")}/api/download?path=${encodeURIComponent(normalizeCloudPath(source.path))}&name=${encodeURIComponent(source.name)}`, { headers: await headersFor(supabase, "application/octet-stream") }, timeoutMs);
   if (!response.ok) throw new Error((await response.text().catch(() => "")) || `No se pudo leer el archivo de Cloud (${response.status}).`);
   const blob = await response.blob();
   return new File([blob], source.name, { type: source.mimeType || blob.type || "application/octet-stream", lastModified: Date.now() });
 }
 
-export async function walkCloudSource(source, { supabase, cloudOrigin = DEFAULT_CLOUD_ORIGIN, maxFiles = 500 } = {}) {
+export async function walkCloudSource(source, { supabase, cloudOrigin = DEFAULT_CLOUD_ORIGIN, maxFiles = 500, onProgress = () => {}, timeoutMs = LIST_TIMEOUT_MS } = {}) {
   if (!source || source.kind !== "folder") return [];
   const files = [];
+  let foldersScanned = 0;
   async function walk(path, relative = "") {
     if (files.length >= maxFiles) throw new Error(`La carpeta supera el límite de ${maxFiles} archivos.`);
-    const listing = await listPath({ supabase, cloudOrigin, path });
+    const listing = await listPath({ supabase, cloudOrigin, path, timeoutMs });
+    foldersScanned += 1;
     listing.files.forEach((file) => files.push({ ...file, relativePath: relative ? `${relative}/${file.name}` : file.name }));
+    if (files.length > maxFiles) throw new Error(`La carpeta supera el límite de ${maxFiles} archivos.`);
+    onProgress({ path: listing.path, foldersScanned, filesFound: files.length });
     for (const folder of listing.folders) await walk(joinCloudPath(path, folder), relative ? `${relative}/${folder}` : folder);
   }
   await walk(sourceFolderPath(source));

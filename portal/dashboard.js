@@ -18,7 +18,7 @@
 
 // Release marker: 20261213-dashboard-syntax-hotfix-v2
 
-import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261213-cloud-picker-open-touch-v1";
+import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261213-cloud-folder-progress-v1";
 import { getHrDisclosureState, renderHrDisclosure } from "../assets/js/hr-disclosure.js?v=20261028-hr-disclosure-v2";
 import { initProfileAvatarEditor } from "../assets/js/profile-avatar-editor.js?v=20261213-portal-profile-avatar-v1";
 import { createCrmController } from "./crm.js?v=20261112-crm-commercial-hardening-v1";
@@ -11433,14 +11433,23 @@ async function prepareDownloadValues(form, values) {
       }
       const targetFolderPath = joinCloudPath(targetRoot, folderName);
       await ensureCloudFolderPath(targetFolderPath);
-      setDownloadUploadProgress(form, 24, 'Preparando carpeta');
+      setDownloadUploadProgress(form, 24, 'Leyendo carpeta de Cloud');
       const sourceFiles = source?.kind === 'folder'
-        ? await walkCloudSource(source, { supabase, cloudOrigin: CLOUD_HIDDENROOM_URL })
+        ? await walkCloudSource(source, {
+          supabase,
+          cloudOrigin: CLOUD_HIDDENROOM_URL,
+          onProgress: ({ foldersScanned, filesFound }) => setDownloadUploadProgress(
+            form,
+            24,
+            `Leyendo carpeta · ${foldersScanned} carpeta${foldersScanned === 1 ? '' : 's'} · ${filesFound} archivo${filesFound === 1 ? '' : 's'}`,
+          ),
+        })
         : localFolderFiles.map((localFile) => ({
           file: localFile,
           relativePath: selectedDownloadRelativePath(localFile, folderName),
         }));
       if (!sourceFiles.length) throw new Error('La carpeta seleccionada no contiene archivos.');
+      setDownloadUploadProgress(form, 24, `Carpeta lista · ${sourceFiles.length} archivo${sourceFiles.length === 1 ? '' : 's'}`);
       const ensuredDestinations = new Set([targetFolderPath]);
       for (let index = 0; index < sourceFiles.length; index += 1) {
         const sourceFile = sourceFiles[index];
