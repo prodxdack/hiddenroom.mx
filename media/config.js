@@ -47,6 +47,13 @@ export const MEDIA_CATEGORIES = [
   "Lanzamientos",
 ];
 
+const HR_EMOJI_PATTERN = /[\p{Extended_Pictographic}\p{Regional_Indicator}\u{E0020}-\u{E007F}\uFE0F\u200D\u20E3]/gu;
+
+export function stripEmoji(value = "", { compact = true } = {}) {
+  const cleaned = String(value ?? "").replace(HR_EMOJI_PATTERN, "");
+  return compact ? cleaned.replace(/[ \t]{2,}/g, " ").trim() : cleaned;
+}
+
 export function escapeHTML(value = "") {
   return String(value).replace(/[&<>"']/g, (char) => ({
     "&": "&amp;",

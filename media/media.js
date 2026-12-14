@@ -5,7 +5,8 @@ import {
   postURL,
   revealMediaAdminLink,
   supabase,
-} from "./config.js?v=20261015-view-as-readonly-v1";
+  stripEmoji,
+} from "./config.js?v=20261213-no-emoji-media-v1";
 
 const PAGE_SIZE = 9;
 const state = { page: 0, loading: false, done: false, editorialIds: [] };
@@ -50,18 +51,26 @@ function revealActiveCategory() {
 if (category.value) requestAnimationFrame(revealActiveCategory);
 
 function contentType(post) {
-  return post.content_type || post.type || "Artículo";
+  return stripEmoji(post.content_type || post.type || "Artículo");
+}
+
+function postHref(post) {
+  return post.url || postURL(post.slug);
 }
 
 function card(post, variant = "standard") {
+  const title = stripEmoji(post.title);
+  const excerpt = stripEmoji(post.excerpt);
+  const categoryName = stripEmoji(post.category || "Media");
+  const author = stripEmoji(post.author_name || "Hidden Room");
+  const href = postHref(post);
   const cover = post.cover_image
-    ? `<a class="media-card__image" href="${postURL(post.slug)}" aria-label="Abrir ${escapeHTML(post.title)}"><img src="${escapeHTML(post.cover_image)}" alt="" loading="lazy"></a>`
+    ? `<a class="media-card__image" href="${escapeHTML(href)}" aria-label="Abrir ${escapeHTML(title)}"><img src="${escapeHTML(post.cover_image)}" alt="" loading="lazy"></a>`
     : "";
   const published = post.published_at || post.created_at;
-  const author = post.author_name || "Hidden Room";
   const meta = `
     <div class="media-card__meta">
-      <span class="media-card__category">${escapeHTML(post.category || "Media")}</span>
+      <span class="media-card__category">${escapeHTML(categoryName)}</span>
       <span class="media-card__type">${escapeHTML(contentType(post))}</span>
     </div>`;
   const footer = `
@@ -75,10 +84,10 @@ function card(post, variant = "standard") {
       ${cover}
       <div class="media-card__body">
         ${meta}
-        <h3><a href="${postURL(post.slug)}">${escapeHTML(post.title)}</a></h3>
-        ${post.excerpt ? `<p>${escapeHTML(post.excerpt)}</p>` : ""}
+        <h3><a href="${escapeHTML(href)}">${escapeHTML(title)}</a></h3>
+        ${excerpt ? `<p>${escapeHTML(excerpt)}</p>` : ""}
         ${footer}
-        <a class="media-card__read" href="${postURL(post.slug)}">Abrir historia <span aria-hidden="true">↗</span></a>
+        <a class="media-card__read" href="${escapeHTML(href)}">Abrir historia <i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>
       </div>
     </article>
   `;
@@ -138,6 +147,7 @@ async function loadStaticFallback() {
       author_name: article.author,
       published_at: article.publishedAt,
       cover_image: article.coverImage,
+      url: article.url,
     }));
     featuredGrid.innerHTML = posts.slice(0, 3).map((post, index) => card(post, index === 0 ? "lead" : "secondary")).join("");
     featuredSection.hidden = false;
