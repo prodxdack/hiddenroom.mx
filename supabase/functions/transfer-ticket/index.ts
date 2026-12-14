@@ -29,6 +29,12 @@ function validEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
+function hasAdminRole(rawRoles: unknown) {
+  return String(rawRoles ?? "")
+    .split(",")
+    .some((role) => role.trim().toLowerCase() === "admin");
+}
+
 async function findRecipientProfile(admin: ReturnType<typeof createClient>, lookup: string) {
   const value = cleanText(lookup, 254);
   const email = normalizeEmail(value);
@@ -91,6 +97,97 @@ Deno.serve(async (req) => {
 
     const match = await findRecipientProfile(admin, query);
     return json({ matches: match ? [match] : [], can_create: validEmail(normalizeEmail(query)) });
+  }
+
+  if (body.action === "admin_list_available") {
+    const { data: actor, error: actorError } = await admin
+      .from("users")
+      .select("user_id,roles")
+      .eq("id", authUser.id)
+      .maybeSingle();
+    if (actorError) return json({ error: "No se pudo validar el administrador." }, 500);
+    if (!hasAdminRole(actor?.roles)) return json({ error: "No tienes permiso para administrar tickets." }, 403);
+
+    const eventKey = cleanText(body.event_key, 80).toUpperCase();
+    const queryText = cleanText(body.query, 120);
+    const safeQuery = queryText.replace(/[^a-zA-Z0-9_-]/g, "");
+    const requestedLimit = Number(body.limit);
+    const limit = Number.isFinite(requestedLimit) ? Math.min(500, Math.max(1, Math.floor(requestedLimit))) : 250;
+    let ticketQuery = admin
+      .from("event_tickets")
+      .select("id,event_key,folio,ticket_type,status,price,customer_name,customer_email,created_at")
+      .eq("status", "valid")
+      .is("user_id", null)
+      .is("sold_at", null)
+      .is("used_at", null)
+      .is("store_order_id", null)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (eventKey) ticketQuery = ticketQuery.eq("event_key", eventKey);
+    if (safeQuery) ticketQuery = ticketQuery.or(`event_key.ilike.%${safeQuery}%,folio.ilike.%${safeQuery}%,ticket_type.ilike.%${safeQuery}%`);
+    const { data: tickets, error: ticketError } = await ticketQuery;
+    if (ticketError) return json({ error: "No se pudieron cargar los tickets disponibles." }, 500);
+    return json({ tickets: tickets ?? [] });
+  }
+
+  if (body.action === "admin_assign") {
+    const { data: actor, error: actorError } = await admin
+      .from("users")
+      .select("user_id,email,roles")
+      .eq("id", authUser.id)
+      .maybeSingle();
+    if (actorError) return json({ error: "No se pudo validar el administrador." }, 500);
+    if (!hasAdminRole(actor?.roles)) return json({ error: "No tienes permiso para asignar tickets." }, 403);
+    if (!actor?.user_id) return json({ error: "El perfil administrador aún no está listo." }, 409);
+
+    const ticketIds = Array.isArray(body.ticket_ids)
+      ? [...new Set(body.ticket_ids.map((value) => cleanText(value, 80)).filter(Boolean))]
+      : [];
+    const recipientLookup = cleanText(body.recipient_lookup || body.recipient_email, 254);
+    if (!ticketIds.length || ticketIds.length > 10 || recipientLookup.length < 2) {
+      return json({ error: "Selecciona entre 1 y 10 tickets y captura un user ID, correo o WhatsApp." }, 400);
+    }
+
+    let recipient = await findRecipientProfile(admin, recipientLookup);
+    const recipientEmail = normalizeEmail(recipient?.email || body.recipient_email || (validEmail(normalizeEmail(recipientLookup)) ? recipientLookup : ""));
+    if (!validEmail(recipientEmail)) {
+      return json({ error: "No encontramos esa cuenta. Captura un correo completo para crearla e invitarla." }, 404);
+    }
+    if (recipient?.id === authUser.id) return json({ error: "No puedes asignarte el ticket a ti mismo." }, 400);
+
+    let recipientCreated = false;
+    if (!recipient?.id || !recipient.user_id) {
+      const siteUrl = (Deno.env.get("PUBLIC_SITE_URL") || "https://hiddenroom.mx").replace(/\/$/, "");
+      const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(recipientEmail, {
+        redirectTo: `${siteUrl}/portal/recovery.html`,
+        data: { email: recipientEmail, roles: "client" },
+      });
+      if (inviteError || !invited.user) {
+        console.error("Admin recipient invitation error", inviteError?.message || "missing invited user");
+        return json({ error: "No se pudo crear la cuenta receptora ni enviar la invitación." }, 409);
+      }
+      recipient = await waitForRecipientProfile(admin, invited.user.id, recipientEmail);
+      recipientCreated = true;
+    }
+    if (!recipient?.id || !recipient.user_id) {
+      return json({ error: "La cuenta receptora se creó, pero su perfil aún no está listo." }, 503);
+    }
+
+    const { data: assignment, error: assignmentError } = await admin.rpc("admin_assign_event_tickets", {
+      p_ticket_ids: ticketIds,
+      p_actor_user_id: actor.user_id,
+      p_actor_auth_user_id: authUser.id,
+      p_actor_email: normalizeEmail(actor.email || authUser.email),
+      p_to_user_id: recipient.user_id,
+      p_to_auth_user_id: recipient.id,
+      p_to_email: recipientEmail,
+      p_to_name: recipient.display_name || recipient.username || recipient.email || recipientEmail,
+    });
+    if (assignmentError) {
+      console.error("Admin ticket assignment error", assignmentError.message);
+      return json({ error: assignmentError.message || "No se pudieron asignar los tickets." }, 409);
+    }
+    return json({ ...assignment, ticket_count: ticketIds.length, recipient_email: recipientEmail, recipient_created: recipientCreated });
   }
 
   const ticketIds = Array.isArray(body.ticket_ids)

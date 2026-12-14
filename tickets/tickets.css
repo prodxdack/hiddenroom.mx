@@ -855,6 +855,142 @@
   }
 }
 
+/* Admin assignment of unowned generated tickets. */
+.ticket-send-layout {
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+}
+
+.ticket-send-sidebar {
+  position: sticky;
+  top: 24px;
+}
+
+.ticket-available-list {
+  display: grid;
+  gap: 8px;
+  max-height: 58vh;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.ticket-available-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.035);
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease;
+}
+
+.ticket-available-card:hover,
+.ticket-available-card:has(input:checked) {
+  border-color: var(--hr-red, #ef233c);
+  background: rgba(239,35,60,.09);
+}
+
+.ticket-available-card input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--hr-red, #ef233c);
+}
+
+.ticket-available-card__body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ticket-available-card__body strong,
+.ticket-available-card__body span,
+.ticket-available-card__body small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticket-available-card__body strong {
+  color: #f4f1eb;
+  font-size: 14px;
+}
+
+.ticket-available-card__body span,
+.ticket-available-card__body small,
+.ticket-help {
+  color: rgba(244,241,235,.64);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ticket-available-card > i {
+  color: var(--hr-turquoise, #26d6c7);
+  opacity: .45;
+}
+
+.ticket-available-card:has(input:checked) > i {
+  opacity: 1;
+}
+
+.ticket-recipient-field {
+  position: relative;
+}
+
+.ticket-recipient-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% - 4px);
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid rgba(255,255,255,.16);
+  background: #171717;
+  box-shadow: 0 14px 34px rgba(0,0,0,.4);
+}
+
+.ticket-recipient-option {
+  display: grid;
+  width: 100%;
+  gap: 3px;
+  padding: 11px 12px;
+  border: 0;
+  background: transparent;
+  color: #f4f1eb;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ticket-recipient-option:hover,
+.ticket-recipient-option:focus-visible {
+  background: rgba(255,255,255,.08);
+}
+
+.ticket-recipient-option small {
+  color: rgba(244,241,235,.58);
+}
+
+.ticket-recipient-option--create {
+  color: var(--hr-turquoise, #26d6c7);
+}
+
+@media (max-width: 800px) {
+  .ticket-send-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ticket-send-sidebar {
+    position: static;
+  }
+
+  .ticket-available-list {
+    max-height: none;
+  }
+}
+
 .ticket-print-header,
 .ticket-print-pages {
   display: none;

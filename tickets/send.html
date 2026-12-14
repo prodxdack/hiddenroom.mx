@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta property="og:url" content="https://hiddenroom.mx/tickets/send.html">
+  <link rel="canonical" href="https://hiddenroom.mx/tickets/send.html">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Asignación administrativa de tickets disponibles de Hidden Room">
+  <title>Enviar tickets | Hidden Room</title>
+  <link rel="icon" type="image/webp" href="/assets/img/orange_logo.webp">
+  <link rel="stylesheet" href="../assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
+  <link rel="stylesheet" href="../styles-20260809.css?v=20261213-no-emoji-icons-v1">
+  <link rel="stylesheet" href="tickets.css?v=20261214-admin-ticket-send-v1">
+  <link rel="stylesheet" href="/styles-uiux-night.css?v=20261213-uiux-night-v6" data-hr-uiux-night>
+</head>
+<body class="tickets-page hr-page" data-hr-chrome data-hr-context="tickets">
+  <div id="hr-global-nav"></div>
+  <main class="tickets-shell hr-section hr-container hr-stack hr-stack-xl ticket-admin-send">
+    <header class="tickets-hero hr-hero hr-stack">
+      <a class="back-link" href="./admin.html"><i class="ph ph-arrow-left" aria-hidden="true"></i> Volver a Admin</a>
+      <p class="tickets-kicker hr-kicker">Tickets · Administración</p>
+      <h1 class="hr-title-xl">Enviar tickets</h1>
+      <p class="hr-subtitle">Selecciona tickets generados que sigan disponibles y sin dueño. Los tickets comprados, reservados o ya asignados no aparecen aquí.</p>
+    </header>
+
+    <div id="ticket-send-message" class="ticket-alert hr-card" role="status" aria-live="polite">Verificando permisos…</div>
+
+    <section id="ticket-send-panel" class="ticket-send-layout hr-grid" hidden>
+      <div class="ticket-send-main hr-stack">
+        <section class="ticket-panel hr-card hr-panel hr-stack">
+          <div class="ticket-panel__heading">
+            <div>
+              <p class="tickets-kicker hr-kicker">Inventario disponible</p>
+              <h2>Tickets sin dueño</h2>
+            </div>
+            <button id="ticket-send-refresh" class="ticket-btn ticket-btn--ghost hr-btn hr-btn-outline" type="button"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Actualizar</button>
+          </div>
+          <label class="ticket-field hr-field" for="ticket-send-filter">
+            <span>Buscar evento, folio o tipo</span>
+            <input id="ticket-send-filter" class="hr-input" type="search" autocomplete="off" placeholder="HRCDMX18-21 o HRCDMX18-21-0001">
+          </label>
+          <p id="ticket-send-count" class="ticket-help" aria-live="polite"></p>
+          <div id="ticket-send-list" class="ticket-available-list" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <aside class="ticket-send-sidebar ticket-panel hr-card hr-panel hr-stack">
+        <div>
+          <p class="tickets-kicker hr-kicker">Destinatario</p>
+          <h2>Asignar a una persona</h2>
+          <p class="ticket-help">Busca por correo, user ID o WhatsApp. Si no existe, captura un correo completo para crear la cuenta y enviarle una invitación.</p>
+        </div>
+        <div class="ticket-recipient-field">
+          <label class="ticket-field hr-field" for="ticket-recipient-search">
+            <span>Correo, user ID o WhatsApp</span>
+            <input id="ticket-recipient-search" class="hr-input" type="text" autocomplete="off" placeholder="persona@correo.com">
+          </label>
+          <div id="ticket-recipient-menu" class="ticket-recipient-menu" role="listbox" hidden></div>
+        </div>
+        <p id="ticket-send-selection" class="ticket-help">0 tickets seleccionados</p>
+        <button id="ticket-send-submit" class="ticket-btn ticket-btn--primary hr-btn hr-btn-primary hr-btn-block" type="button" disabled><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Enviar seleccionados</button>
+      </aside>
+    </section>
+  </main>
+  <script src="../site.js?v=20261213-global-nav-v3"></script>
+  <script type="module" src="./send.js?v=20261214-admin-ticket-send-v1"></script>
+</body>
+</html>
