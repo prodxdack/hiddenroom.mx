@@ -87,6 +87,7 @@ Archivos principales:
 - `226d03a` — `fix(academia): remove local-incompatible analytics beacon`
 - `5dde2bd` — `fix(portal): remove inert login link`
 - `dd2431a` — `docs: add uiux night report`
+- `b853b03` — `fix(media): remove static article catalog`
 
 ## Archivos modificados directamente
 
