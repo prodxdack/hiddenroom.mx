@@ -3974,6 +3974,36 @@ async function renderClientMembership() {
 
 
 /* -- CLIENT: TICKETS ---------------------------------------- */
+async function claimGuestTicketOrders() {
+  const { data, error } = await supabase.auth.getSession();
+  const accessToken = data?.session?.access_token;
+  if (error || !accessToken) return null;
+
+  try {
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/claim-ticket-orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: '{}',
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.info('[HR] guest ticket claim skipped:', payload.error || response.status);
+      return null;
+    }
+    if (Number(payload.claimed_tickets) > 0) {
+      showToast(`${payload.claimed_tickets} ticket${Number(payload.claimed_tickets) === 1 ? '' : 's'} agregado${Number(payload.claimed_tickets) === 1 ? '' : 's'} a tu cuenta.`, 'success');
+    }
+    return payload;
+  } catch (claimError) {
+    console.info('[HR] guest ticket claim unavailable:', claimError?.message || claimError);
+    return null;
+  }
+}
+
 async function renderClientTickets() {
   const userId = clientHistoryOperationalUserId();
   let tickets = [];
@@ -4027,7 +4057,7 @@ async function renderClientTickets() {
     <form class="db-ticket-transfer-panel" data-form="ticket-transfer" data-ticket-transfer-form>
       <div>
         <strong>Enviar tickets</strong>
-        <p class="db-note">Selecciona los boletos que quieras enviar. Puedes enviar hasta 10 a la vez; si el correo no tiene cuenta, se creará y recibirá una invitación.</p>
+        <p class="db-note">Selecciona hasta 10 boletos y busca a la persona por user ID, correo o WhatsApp. Si no encontramos una cuenta, usa su correo para crearla y enviarle una invitación.</p>
       </div>
       ${recipientPicker}
       <div class="db-ticket-transfer-panel__footer">
@@ -4073,9 +4103,9 @@ let ticketRecipientLookupController = null;
 
 function renderTicketRecipientOptions(menu, matches = [], canCreate = false, query = '') {
   const options = matches.map((match) => `
-    <button class="db-user-option" type="button" data-user-id="" data-user-value="${escapeAttr(match.email || '')}" data-user-display="${escapeAttr(match.email || '')}" data-search-text="${escapeAttr(match.email || '')}">
+    <button class="db-user-option" type="button" data-user-id="${escapeAttr(match.user_id || '')}" data-user-value="${escapeAttr(match.email || '')}" data-user-display="${escapeAttr(match.email || '')}" data-search-text="${escapeAttr([match.email, match.whatsapp, match.user_id].filter(Boolean).join(' '))}">
       <span>${escapeHTML(match.display_name || match.username || match.email || 'Usuario')}</span>
-      <small>${escapeHTML([match.email, match.user_id].filter(Boolean).join(' · '))}</small>
+      <small>${escapeHTML([match.email, match.whatsapp, match.user_id].filter(Boolean).join(' · '))}</small>
     </button>
   `).join('');
   const createOption = canCreate && validEmailForTicketRecipient(query) ? `
@@ -4096,7 +4126,7 @@ async function lookupTicketRecipients(input) {
   const menu = form?.querySelector('.db-user-picker__menu');
   if (!form || !menu) return;
 
-  const query = String(input.value || '').trim().toLowerCase();
+  const query = String(input.value || '').trim();
   window.clearTimeout(ticketRecipientLookupTimer);
   ticketRecipientLookupController?.abort();
   if (query.length < 2) {
@@ -4125,7 +4155,7 @@ async function lookupTicketRecipients(input) {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || 'No se pudo buscar usuarios.');
-      if (String(input.value || '').trim().toLowerCase() !== query) return;
+      if (String(input.value || '').trim() !== query) return;
       menu.innerHTML = renderTicketRecipientOptions(menu, payload.matches || [], payload.can_create, query);
       menu.hidden = false;
     } catch (error) {
@@ -4181,10 +4211,12 @@ async function handleTicketTransfer(form) {
     .map((input) => String(input.dataset.ticketId || '').trim())
     .filter(Boolean);
   const emailInput = form.querySelector('[name="recipient_email"]');
+  const recipientSearch = form.querySelector('[data-user-search]');
   const submitButton = form.querySelector('button[type="submit"]');
-  const recipientEmail = String(emailInput?.value || '').trim().toLowerCase();
-  if (!selectedTicketIds.length || selectedTicketIds.length > 10 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
-    showToast('Selecciona entre 1 y 10 tickets y captura un correo válido.', 'error');
+  const recipientLookup = String(emailInput?.value || recipientSearch?.value || '').trim();
+  const recipientEmail = recipientLookup.toLowerCase();
+  if (!selectedTicketIds.length || selectedTicketIds.length > 10 || recipientLookup.length < 2) {
+    showToast('Selecciona entre 1 y 10 tickets y captura un ID, correo o WhatsApp.', 'error');
     return;
   }
 
@@ -4205,14 +4237,14 @@ async function handleTicketTransfer(form) {
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${accessToken}`,
       },
-      body: JSON.stringify({ ticket_ids: selectedTicketIds, recipient_email: recipientEmail }),
+      body: JSON.stringify({ ticket_ids: selectedTicketIds, recipient_lookup: recipientLookup, recipient_email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail) ? recipientEmail : undefined }),
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.error || 'No se pudo transferir el ticket.');
 
     showToast(payload.recipient_created
-      ? `Ticket enviado. Creamos la cuenta de ${recipientEmail} y enviamos una invitación.`
-      : `Ticket enviado a ${recipientEmail}.`, 'success');
+      ? `Ticket enviado. Creamos la cuenta de ${recipientLookup} y enviamos una invitación.`
+      : `Ticket enviado a ${recipientLookup}.`, 'success');
     navigate('client-tickets');
   } catch (error) {
     showToast(error?.message || 'No se pudo transferir el ticket.', 'error');
@@ -14772,7 +14804,7 @@ function attachMainDelegation() {
     }
     if (picker?.dataset.ticketRecipientPicker === 'true') {
       filterUserPicker(search, { clearSelection: true });
-      if (!state.data.users?.length) lookupTicketRecipients(search);
+      lookupTicketRecipients(search);
       return;
     }
     filterUserPicker(search, { clearSelection: true });
@@ -15114,6 +15146,10 @@ async function init() {
   hydrateTopbar();
   applyRoleGates();
   syncLocalStorageRecords();
+
+  // Guest purchases are claimed only after Auth recovery/registration has
+  // verified the same email. The RPC is idempotent and never merges profiles.
+  await claimGuestTicketOrders();
 
   attachSidebarListeners();
   attachPortalMobileListeners();

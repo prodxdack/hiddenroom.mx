@@ -106,21 +106,16 @@ function renderResult(tickets, totals = null) {
   if (window.QRCode) tickets.forEach((ticket) => new window.QRCode(document.getElementById(`qr-${ticket.folio.replaceAll(/[^a-zA-Z0-9_-]/g, "_")}`), { text: ticket.qr_payload, width: 180, height: 180, correctLevel: window.QRCode.CorrectLevel.M }));
 }
 
-async function requireSession() {
+async function loadOptionalSession() {
   const { data, error } = await supabase.auth.getSession();
-  if (error || !data.session?.user) {
-    sessionStorage.setItem("hr_return_after_login", `../tickets/buy.html${window.location.search}`);
-    els.panel.hidden = true;
-    els.meta.textContent = "Inicia sesión para consultar disponibilidad y continuar con la compra.";
-    els.status.classList.add("ticket-status--auth");
-    els.status.innerHTML = '<span>Para comprar tickets debes iniciar sesión.</span><a class="hr-btn hr-btn-sm" href="../portal/">Iniciar sesión</a>';
-    els.status.dataset.state = "error";
-    throw new Error("Inicia sesión para continuar.");
-  }
-  currentSession = data.session;
+  currentSession = error ? null : (data.session || null);
   els.status.classList.remove("ticket-status--auth");
   const emailInput = document.getElementById("customer-email");
-  if (emailInput && !emailInput.value) emailInput.value = data.session.user.email || "";
+  if (emailInput && !emailInput.value) emailInput.value = currentSession?.user?.email || "";
+  const accountNote = document.getElementById("ticket-account-note");
+  if (accountNote) accountNote.textContent = currentSession?.user?.email
+    ? `Compra con ${currentSession.user.email}. Podrás ver tus tickets en tu Portal.`
+    : "Puedes comprar sin registrarte. Usa este mismo correo después para solicitar acceso y ver tus tickets.";
 }
 
 async function loadInventory() {
@@ -128,7 +123,7 @@ async function loadInventory() {
   const promoCode = normalizePromoCode(els.promoCode?.value);
   const inventoryParams = new URLSearchParams({ event_key: eventKey });
   if (promoCode) inventoryParams.set("promo_code", promoCode);
-  const response = await fetch(SUPABASE_URL + "/functions/v1/ticket-inventory?" + inventoryParams.toString(), { headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + currentSession.access_token } });
+  const response = await fetch(SUPABASE_URL + "/functions/v1/ticket-inventory?" + inventoryParams.toString(), { headers: { apikey: SUPABASE_ANON_KEY } });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || "No se pudo cargar la disponibilidad.");
   applyPaymentProviders(payload.providers);
@@ -173,11 +168,10 @@ async function startStripeCheckout() {
   if (!selected || !Number.isInteger(quantity) || quantity < 1 || quantity > Math.min(10, selected.available)) throw new Error("Selecciona una cantidad disponible.");
   const { data } = await supabase.auth.getSession();
   currentSession = data.session;
-  if (!currentSession?.access_token) throw new Error("Tu sesión expiró. Inicia sesión nuevamente.");
   enterPaymentStep({ form: els.form, paymentPanel: els.payment, button: els.continue, titleElement: els.paymentTitle, title: "Pago con Stripe", status: els.paymentStatus });
   const response = await fetch(`${SUPABASE_URL}/functions/v1/create-ticket-stripe-session`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${currentSession.access_token}` },
+    headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, ...(currentSession?.access_token ? { Authorization: `Bearer ${currentSession.access_token}` } : {}) },
     body: JSON.stringify({
       event_key: eventKey,
       ticket_type: selected.ticket_type,
@@ -205,5 +199,5 @@ els.promoCode?.addEventListener("input", () => {
   promoReloadTimer = window.setTimeout(() => loadInventory().catch((error) => showErrorToast(error, "promo")), 450);
 });
 
-requireSession().then(loadInventory).catch((error) => { if (!els.status.innerHTML) { els.panel.hidden = true; setStatus(error instanceof Error ? error.message : "No se pudo cargar el evento.", true); } });
+loadOptionalSession().then(loadInventory).catch((error) => { if (!els.status.innerHTML) { els.panel.hidden = true; setStatus(error instanceof Error ? error.message : "No se pudo cargar el evento.", true); } });
 

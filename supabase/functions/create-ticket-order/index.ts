@@ -64,16 +64,18 @@ Deno.serve(async (req) => {
 
   const authorization = req.headers.get("Authorization") ?? "";
   const bearerToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
-  if (!bearerToken) return json({ error: "Debes iniciar sesion para comprar tickets." }, 401);
-  const { data: authData, error: authError } = await admin.auth.getUser(bearerToken);
-  const authUser = authData?.user;
-  if (authError || !authUser) return json({ error: "Tu sesion no es valida. Inicia sesion nuevamente." }, 401);
-  const { data: profile, error: profileError } = await admin.from("users").select("user_id,roles").eq("id", authUser.id).maybeSingle();
-  if (profileError) return json({ error: "No se pudo preparar tu perfil de compra." }, 500);
+  let authUser: any = null;
+  let profile: any = null;
+  if (bearerToken) {
+    const { data: authData, error: authError } = await admin.auth.getUser(bearerToken);
+    authUser = authData?.user;
+    if (authError || !authUser) return json({ error: "Tu sesion no es valida. Inicia sesion nuevamente." }, 401);
+    const { data: loadedProfile, error: profileError } = await admin.from("users").select("user_id,roles").eq("id", authUser.id).maybeSingle();
+    if (profileError) return json({ error: "No se pudo preparar tu perfil de compra." }, 500);
+    profile = loadedProfile;
+  }
   const isAdmin = hasAdminRole(profile?.roles);
   if (ticketType === "TEST" && !isAdmin) return json({ error: "Este tipo de boleto solo esta disponible para administradores." }, 403);
-  const operationalUserId = cleanText(profile?.user_id, 120);
-  if (!operationalUserId) return json({ error: "Tu perfil aun no esta listo para comprar. Intenta nuevamente en unos segundos." }, 409);
 
   const { data: event, error: eventError } = await admin.from("events").select("event_key,name,event_date,visibility,status").eq("event_key", eventKey).eq("visibility", "public").neq("status", "cancelled").maybeSingle();
   if (eventError || !event) return json({ error: "El evento no esta disponible." }, 404);
@@ -90,12 +92,12 @@ Deno.serve(async (req) => {
   const serviceFee = Math.round(subtotal * SERVICE_FEE_RATE * 100) / 100;
   const total = Math.round((subtotal + serviceFee) * 100) / 100;
   const reference = `hr_ticket_${crypto.randomUUID()}`;
-  const { data: storeOrder, error: orderError } = await admin.from("store_orders").insert({ user_id: authUser.id, customer_name: name, customer_email: email, customer_phone: phone, status: "pending", subtotal, service_fee: serviceFee, total, currency: "MXN", provider: "mercadopago", external_reference: reference, ticket_event_key: eventKey, ticket_type: ticketType, ticket_promo_code: promoCode || null, ticket_promo_artist: promoArtist }).select("id").single();
+  const { data: storeOrder, error: orderError } = await admin.from("store_orders").insert({ user_id: authUser?.id ?? null, customer_name: name, customer_email: email, customer_phone: phone, status: "pending", subtotal, service_fee: serviceFee, total, currency: "MXN", provider: "mercadopago", external_reference: reference, ticket_event_key: eventKey, ticket_type: ticketType, ticket_promo_code: promoCode || null, ticket_promo_artist: promoArtist }).select("id").single();
   if (orderError || !storeOrder) return json({ error: "No se pudo crear la orden." }, 500);
 
   const { error: reserveError } = await admin.rpc("reserve_event_tickets", { p_event_key: eventKey, p_ticket_type: ticketType, p_quantity: quantity, p_unit_price: unitPrice, p_store_order_id: storeOrder.id, p_promo_code: promoCode || null });
   if (reserveError) { await admin.from("store_orders").delete().eq("id", storeOrder.id); return json({ error: reserveError.message || "No hay suficientes tickets disponibles." }, 409); }
-  const { error: genericError } = await admin.from("orders").insert({ user_id: authUser.id, store_order_id: storeOrder.id, status: "pending", reference, provider: "mercadopago", amount: total, currency: "MXN", metadata: { kind: "event_ticket", event_key: eventKey, ticket_type: ticketType, promo_code: promoCode || null, promo_artist: promoArtist, quantity, subtotal, service_fee: serviceFee, service_fee_rate: SERVICE_FEE_RATE } });
+  const { error: genericError } = await admin.from("orders").insert({ user_id: authUser?.id ?? null, store_order_id: storeOrder.id, status: "pending", reference, provider: "mercadopago", amount: total, currency: "MXN", metadata: { kind: "event_ticket", event_key: eventKey, ticket_type: ticketType, promo_code: promoCode || null, promo_artist: promoArtist, quantity, subtotal, service_fee: serviceFee, service_fee_rate: SERVICE_FEE_RATE } });
   if (genericError) { await admin.from("store_orders").update({ status: "cancelled" }).eq("id", storeOrder.id); return json({ error: "No se pudo registrar la orden." }, 500); }
 
   const client = new MercadoPagoConfig({ accessToken, options: { timeout: 7000 } });

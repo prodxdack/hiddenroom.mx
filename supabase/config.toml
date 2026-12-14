@@ -23,9 +23,33 @@ entrypoint = "./functions/stripe-webhook/index.ts"
 
 [functions.create-ticket-stripe-session]
 enabled = true
-# La función autentica manualmente al comprador y valida el inventario.
+# La función autentica manualmente al comprador cuando hay sesión y permite checkout invitado.
 verify_jwt = false
 entrypoint = "./functions/create-ticket-stripe-session/index.ts"
+
+[functions.create-ticket-order]
+enabled = true
+# La función valida manualmente la sesión opcional y el checkout invitado.
+verify_jwt = false
+entrypoint = "./functions/create-ticket-order/index.ts"
+
+[functions.transfer-ticket]
+enabled = true
+# La función autentica manualmente al remitente y valida propiedad de los tickets.
+verify_jwt = false
+entrypoint = "./functions/transfer-ticket/index.ts"
+
+[functions.claim-ticket-orders]
+enabled = true
+# La función valida manualmente Auth antes de reclamar por correo confirmado.
+verify_jwt = false
+entrypoint = "./functions/claim-ticket-orders/index.ts"
+
+[functions.request-ticket-access]
+enabled = true
+# Endpoint público con respuesta genérica; sólo invita si existe una compra pagada.
+verify_jwt = false
+entrypoint = "./functions/request-ticket-access/index.ts"
 
 [functions.create-order]
 enabled = true
