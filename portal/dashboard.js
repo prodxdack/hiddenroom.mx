@@ -22,7 +22,7 @@ import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSou
 import { getHrDisclosureState, renderHrDisclosure } from "../assets/js/hr-disclosure.js?v=20261028-hr-disclosure-v2";
 import { initProfileAvatarEditor } from "../assets/js/profile-avatar-editor.js?v=20261213-portal-profile-avatar-v1";
 import { createCrmController } from "./crm.js?v=20261112-crm-commercial-hardening-v1";
-import { createWorkforceController } from "./workforce.js?v=20261213-portal-workforce-v1";
+import { createWorkforceController } from "./workforce.js?v=20261213-portal-workforce-v2";
 
 'use strict';
 

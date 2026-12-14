@@ -625,7 +625,7 @@ export function createWorkforceController({ supabase, showToast, navigate }) {
     modal?.querySelector('.wf-agent-modal__close')?.focus({ preventScroll: true });
   }
 
-  async function handleClick(event) {
+  function handleClick(event) {
     const button = event.target.closest('[data-wf-action]');
     if (!button) return false;
     event.preventDefault();
@@ -733,12 +733,11 @@ export function createWorkforceController({ supabase, showToast, navigate }) {
         default_models: position.default_models || [], status: position.status,
       };
       button.disabled = true;
-      try {
-        await invoke('save_position', payload);
-        await reload();
-        showToast('Capacidades del puesto guardadas con auditoría.', 'success');
-      } catch (error) { showToast(error.message || 'No se pudieron guardar las capacidades del puesto.', 'error'); }
-      finally { button.disabled = false; }
+      invoke('save_position', payload)
+        .then(() => reload())
+        .then(() => showToast('Capacidades del puesto guardadas con auditoría.', 'success'))
+        .catch((error) => showToast(error.message || 'No se pudieron guardar las capacidades del puesto.', 'error'))
+        .finally(() => { button.disabled = false; });
       return true;
     }
     if (action === 'new-conversation' && state.agentModal) { state.agentModal.conversationId = ''; state.agentModal.newConversation = true; state.agentModal.conversation = null; state.agentModal.messages = []; state.agentModal.pending = []; state.agentModal.error = ''; rerender(); return true; }
