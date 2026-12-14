@@ -4078,10 +4078,10 @@ function renderTicketRecipientOptions(menu, matches = [], canCreate = false, que
       <small>${escapeHTML(match.email || '')}</small>
     </button>
   `).join('');
-  const createOption = canCreate && validEmailForTicketRecipient(query) ? `
+  const createOption = canCreate && String(query || '').trim().length >= 2 ? `
     <button class="db-user-option db-ticket-recipient-create" type="button" data-user-id="" data-user-value="${escapeAttr(query)}" data-user-display="${escapeAttr(query)}" data-search-text="${escapeAttr(query)}">
       <span>Crear usuario y enviar invitación</span>
-      <small>${escapeHTML(query)}</small>
+      <small>${validEmailForTicketRecipient(query) ? escapeHTML(query) : 'Captura un correo completo para continuar'}</small>
     </button>
   ` : '';
   return options || createOption || '<div class="db-user-picker__empty">Sigue escribiendo el correo.</div>';
@@ -4126,7 +4126,7 @@ async function lookupTicketRecipients(input) {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || 'No se pudo buscar usuarios.');
       if (String(input.value || '').trim().toLowerCase() !== query) return;
-      menu.innerHTML = renderTicketRecipientOptions(menu, payload.matches || [], payload.can_create, query);
+      menu.innerHTML = renderTicketRecipientOptions(menu, payload.matches || [], payload.can_create || query.length >= 2, query);
       menu.hidden = false;
     } catch (error) {
       if (error?.name === 'AbortError') return;
@@ -14054,7 +14054,7 @@ function filterUserPicker(search, { clearSelection = false } = {}) {
   menu.querySelectorAll('.db-user-option, [data-user-picker-clipped]').forEach((item) => item.remove());
   menu.insertAdjacentHTML('afterbegin', renderUserPickerOptions(matchedUsers, { valueField }));
 
-  const canCreateRecipient = isTicketRecipientPicker && validEmailForTicketRecipient(search.value) && matchedUsers.length === 0;
+  const canCreateRecipient = isTicketRecipientPicker && String(search.value || '').trim().length >= 2 && matchedUsers.length === 0;
   if (canCreateRecipient) {
     menu.insertAdjacentHTML('beforeend', renderTicketRecipientOptions(menu, [], true, search.value));
   }
