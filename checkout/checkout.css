@@ -72,6 +72,55 @@
   font-size: 12px;
 }
 
+.checkout-payment-methods {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--hr-border-strong);
+  border-radius: var(--hr-radius-sm, 8px);
+}
+
+.checkout-payment-methods legend {
+  padding: 0 6px;
+  color: var(--hr-muted);
+  font: 500 10px/1.2 var(--hr-font-mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.checkout-payment-method {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--hr-red, #f00);
+  background: color-mix(in srgb, var(--hr-red, #f00) 7%, transparent);
+  cursor: default;
+}
+
+.checkout-payment-method input {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  accent-color: var(--hr-red, #f00);
+}
+
+.checkout-payment-method span {
+  display: grid;
+  gap: 4px;
+}
+
+.checkout-payment-method strong {
+  font-size: 12px;
+}
+
+.checkout-payment-method small {
+  color: var(--hr-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
 @media (max-width: 560px) {
   .checkout-page main {
     padding-block: 28px calc(var(--hr-beat-player-offset, 120px) + 24px);

@@ -4,17 +4,26 @@ const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const state = { path: '/', entries: null, meta: null };
+const state = { path: '/', entries: null, meta: null, view: 'grid', sort: 'name', direction: 'asc' };
 const loginView = document.getElementById('login-view');
 const appView = document.getElementById('app-view');
 const loginForm = document.getElementById('login-form');
 const loginMessage = document.getElementById('login-message');
 const statusMessage = document.getElementById('status-message');
 const fileBody = document.getElementById('file-body');
+const grid = document.getElementById('grid');
+const list = document.getElementById('list');
 const breadcrumb = document.getElementById('breadcrumb');
+const mobilePath = document.getElementById('mobile-path');
 const fileInput = document.getElementById('file-input');
-const uploadButton = document.querySelector('.upload-button');
+const uploadButton = document.querySelector('.upload-control');
 const folderButton = document.getElementById('folder-button');
+const searchInput = document.getElementById('search-input');
+const sortSelect = document.getElementById('sort-select');
+const sortDirection = document.getElementById('sort-direction');
+const resultsCount = document.getElementById('results-count');
+const emptyState = document.getElementById('empty');
+const loadingState = document.getElementById('loading');
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]));
@@ -67,7 +76,7 @@ function applyMeta(meta) {
 
 async function authHeaders() {
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.access_token) throw new Error('Sesion requerida.');
+  if (!session?.access_token) throw new Error('Sesión requerida.');
   return { Authorization: `Bearer ${session.access_token}` };
 }
 async function api(path, options = {}) {
@@ -91,6 +100,7 @@ function renderBreadcrumb() {
     items.push({ label: part, path: walk });
   }
   breadcrumb.innerHTML = items.map((item) => `<button type="button" data-path="${escapeHtml(item.path)}">${escapeHtml(item.label)}</button>`).join('');
+  mobilePath.innerHTML = `<button type="button" data-path="/" aria-label="Volver al inicio"><i class="ph ph-house" aria-hidden="true"></i></button><span aria-hidden="true">/</span><strong>${escapeHtml(items.at(-1)?.label || 'Root')}</strong>`;
 }
 function rowTemplate(item, type) {
   const isFolder = type === 'folder';
@@ -98,7 +108,7 @@ function rowTemplate(item, type) {
         <button type="button" data-action="rename" data-type="${type}" data-name="${escapeHtml(item.name)}">Renombrar</button>
         <button class="danger" type="button" data-action="delete" data-type="${type}" data-name="${escapeHtml(item.name)}">Eliminar</button>` : '';
   return `
-    <tr>
+    <tr class="list-row" data-name="${escapeHtml(item.name)}" data-path="${escapeHtml(state.path)}" data-type="${type}">
       <td class="name">${escapeHtml(item.name)}</td>
       <td>${isFolder ? 'Carpeta' : 'Archivo'}</td>
       <td>${isFolder ? '-' : escapeHtml(formatSize(item.size))}</td>
@@ -109,24 +119,78 @@ function rowTemplate(item, type) {
       </div></td>
     </tr>`;
 }
+function cardTemplate(item, type) {
+  const isFolder = type === 'folder';
+  const action = isFolder ? 'Abrir carpeta' : 'Descargar';
+  const icon = isFolder ? 'ph-folder' : 'ph-file';
+  const kind = isFolder ? 'Carpeta' : formatSize(item.size);
+  const writeActions = state.meta?.canUpload ? `
+    <button class="mini" type="button" data-action="rename" data-type="${type}" data-name="${escapeHtml(item.name)}" title="Renombrar"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
+    <button class="mini danger" type="button" data-action="delete" data-type="${type}" data-name="${escapeHtml(item.name)}" title="Eliminar"><i class="ph ph-trash" aria-hidden="true"></i></button>` : '';
+  return `<article class="file-card" data-name="${escapeHtml(item.name)}" data-path="${escapeHtml(state.path)}" data-type="${type}">
+    <div class="file-card-top"><span class="file-icon ${isFolder ? 'folder' : ''}"><i class="ph ${icon}" aria-hidden="true"></i></span><div class="card-menu">
+      ${!isFolder ? `<button class="mini" type="button" data-action="preview" data-name="${escapeHtml(item.name)}" title="Añadir a favoritos"><i class="ph ph-heart" aria-hidden="true"></i></button>` : ''}${writeActions}
+    </div></div>
+    <p class="file-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</p>
+    <div class="file-card-foot"><span>${escapeHtml(kind)}</span><span>${escapeHtml(formatDate(item.modified))}</span></div>
+    <button class="card-primary" type="button" data-action="${isFolder ? 'open' : 'download'}" data-type="${type}" data-name="${escapeHtml(item.name)}"><i class="ph ${isFolder ? 'ph-arrow-right' : 'ph-download-simple'}" aria-hidden="true"></i>${action}</button>
+  </article>`;
+}
+function compareEntries(a, b) {
+  const value = state.sort === 'size'
+    ? Number(a.size || 0) - Number(b.size || 0)
+    : state.sort === 'modified'
+      ? new Date(a.modified || 0).getTime() - new Date(b.modified || 0).getTime()
+      : String(a.name || '').localeCompare(String(b.name || ''), 'es-MX', { sensitivity: 'base', numeric: true });
+  return state.direction === 'asc' ? value : -value;
+}
+function visibleEntries(data) {
+  const query = searchInput.value.trim().toLocaleLowerCase('es-MX');
+  return [...(data.folders || []).map((item) => ({ ...item, type: 'folder' })), ...(data.files || []).map((item) => ({ ...item, type: 'file' }))]
+    .filter((item) => !query || String(item.name || '').toLocaleLowerCase('es-MX').includes(query))
+    .sort(compareEntries);
+}
 function renderFiles(data) {
-  const folders = Array.isArray(data.folders) ? data.folders : [];
-  const files = Array.isArray(data.files) ? data.files : [];
   renderBreadcrumb();
-  if (!folders.length && !files.length) {
-    fileBody.innerHTML = '<tr><td class="empty" colspan="5">No hay archivos en esta carpeta.</td></tr>';
+  const entries = visibleEntries(data);
+  const total = (data.folders || []).length + (data.files || []).length;
+  const query = searchInput.value.trim();
+  resultsCount.textContent = query ? `${entries.length} de ${total} elementos` : `${entries.length} ${entries.length === 1 ? 'elemento' : 'elementos'}`;
+  document.getElementById('item-count').textContent = `${total} ${total === 1 ? 'elemento' : 'elementos'}`;
+  emptyState.hidden = Boolean(entries.length);
+  grid.hidden = !entries.length || state.view !== 'grid';
+  list.hidden = !entries.length || state.view !== 'list';
+  if (!entries.length) {
+    const hasQuery = Boolean(query);
+    document.getElementById('empty-title').textContent = hasQuery ? 'No encontramos resultados' : 'Esta carpeta está vacía';
+    document.getElementById('empty-copy').textContent = hasQuery ? 'Prueba con otro nombre o limpia la búsqueda.' : 'Sube un archivo o crea una carpeta para empezar.';
+    grid.innerHTML = '';
+    fileBody.innerHTML = '';
     return;
   }
-  fileBody.innerHTML = [...folders.map((folder) => rowTemplate(folder, 'folder')), ...files.map((file) => rowTemplate(file, 'file'))].join('');
+  grid.innerHTML = entries.map((item) => cardTemplate(item, item.type)).join('');
+  fileBody.innerHTML = entries.map((item) => rowTemplate(item, item.type)).join('');
+  document.querySelectorAll('.view').forEach((button) => {
+    const active = button.dataset.view === state.view;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
 }
 async function loadFiles(path = state.path) {
   state.path = normalizePath(path);
-  setMessage('Cargando...');
-  const data = await apiJson(`/api/files?path=${encodeURIComponent(state.path)}`);
-  applyMeta(data.meta);
-  state.entries = data;
-  renderFiles(data);
-  setMessage('');
+  loadingState.hidden = false;
+  grid.hidden = true;
+  list.hidden = true;
+  setMessage('Cargando…');
+  try {
+    const data = await apiJson(`/api/files?path=${encodeURIComponent(state.path)}`);
+    applyMeta(data.meta);
+    state.entries = data;
+    renderFiles(data);
+    setMessage('');
+  } finally {
+    loadingState.hidden = true;
+  }
 }
 async function createFolder() {
   if (!state.meta?.canUpload) return;
@@ -231,13 +295,16 @@ loginForm.addEventListener('submit', async (event) => {
 document.getElementById('logout-button').addEventListener('click', async () => { await supabase.auth.signOut(); location.reload(); });
 document.getElementById('refresh-button').addEventListener('click', () => loadFiles().catch((err) => setMessage(err.message, true)));
 folderButton.addEventListener('click', () => createFolder().catch((err) => setMessage(err.message, true)));
-document.getElementById('up-button').addEventListener('click', () => loadFiles(parentPath()).catch((err) => setMessage(err.message, true)));
 fileInput.addEventListener('change', () => uploadFiles(fileInput.files).catch((err) => setMessage(err.message, true)));
 breadcrumb.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-path]');
   if (button) loadFiles(button.dataset.path).catch((err) => setMessage(err.message, true));
 });
-fileBody.addEventListener('click', (event) => {
+mobilePath.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-path]');
+  if (button) loadFiles(button.dataset.path).catch((err) => setMessage(err.message, true));
+});
+function handleEntryAction(event) {
   const button = event.target.closest('button[data-action]');
   if (!button) return;
   const { action, type, name } = button.dataset;
@@ -245,5 +312,29 @@ fileBody.addEventListener('click', (event) => {
   if (action === 'download') downloadFile(name).catch((err) => setMessage(err.message, true));
   if (action === 'rename') renameItem(type, name).catch((err) => setMessage(err.message, true));
   if (action === 'delete') deleteItem(type, name).catch((err) => setMessage(err.message, true));
+}
+fileBody.addEventListener('click', handleEntryAction);
+grid.addEventListener('click', handleEntryAction);
+searchInput.addEventListener('input', () => { if (state.entries) renderFiles(state.entries); });
+sortSelect.addEventListener('change', () => { state.sort = sortSelect.value; if (state.entries) renderFiles(state.entries); });
+sortDirection.addEventListener('click', () => {
+  state.direction = state.direction === 'asc' ? 'desc' : 'asc';
+  sortDirection.setAttribute('aria-label', state.direction === 'asc' ? 'Orden ascendente' : 'Orden descendente');
+  sortDirection.innerHTML = `<i class="ph ph-sort-${state.direction === 'asc' ? 'ascending' : 'descending'}" aria-hidden="true"></i>`;
+  if (state.entries) renderFiles(state.entries);
 });
+document.querySelectorAll('.view').forEach((button) => button.addEventListener('click', () => {
+  state.view = button.dataset.view === 'list' ? 'list' : 'grid';
+  if (state.entries) renderFiles(state.entries);
+}));
+const dropHint = document.getElementById('drop-hint');
+['dragenter', 'dragover'].forEach((eventName) => dropHint.addEventListener(eventName, (event) => {
+  event.preventDefault();
+  dropHint.classList.add('drag');
+}));
+['dragleave', 'drop'].forEach((eventName) => dropHint.addEventListener(eventName, (event) => {
+  event.preventDefault();
+  dropHint.classList.remove('drag');
+}));
+dropHint.addEventListener('drop', (event) => uploadFiles(event.dataTransfer?.files).catch((err) => setMessage(err.message, true)));
 showAppIfSession().catch((err) => { loginView.hidden = false; appView.hidden = true; setActionsEnabled(false); loginMessage.textContent = err.message; });

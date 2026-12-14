@@ -133,15 +133,17 @@ async function init() {
     return;
   }
 
-  const { data: post, error } = await supabase
+  const result = await supabase
     .from("media_posts")
     .select("*")
     .eq("slug", slug)
     .eq("status", "published")
     .maybeSingle();
+  const remotePost = result.data;
+  const post = remotePost;
 
-  if (error || !post) {
-    console.error("[Media] post:", error);
+  if (!post) {
+    console.error("[Media] post:", result.error);
     status.innerHTML = `No encontramos este artículo. <a href="/media/">Volver al archivo</a>.`;
     return;
   }
@@ -180,8 +182,10 @@ async function init() {
   renderNextStep(cleanPost);
   status.hidden = true;
   article.hidden = false;
-  supabase.functions.invoke("register-media-post-view", { body: { slug: cleanPost.slug } }).catch(() => {});
-  loadRelated(cleanPost);
+  if (remotePost) {
+    supabase.functions.invoke("register-media-post-view", { body: { slug: cleanPost.slug } }).catch(() => {});
+    loadRelated(cleanPost);
+  }
 }
 
 init();

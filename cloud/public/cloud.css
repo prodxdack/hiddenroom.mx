@@ -1003,3 +1003,151 @@ kbd {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* cloud-ui-v1: task-first file workspace */
+.sidebar-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border: 0;
+  padding: 3px 2px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sidebar-tip .ph {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--accent-2);
+  font-size: 1rem;
+}
+
+.heading-actions .primary,
+.heading-actions .secondary {
+  min-height: 44px;
+}
+
+.file-card {
+  display: grid;
+  grid-template-rows: auto minmax(42px, 1fr) auto auto;
+  gap: 0;
+  cursor: default;
+}
+
+.file-card .card-menu {
+  opacity: 1;
+}
+
+.file-card-foot {
+  min-width: 0;
+}
+
+.file-card-foot span:last-child {
+  max-width: 58%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.card-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 36px;
+  margin-top: 14px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(136, 152, 255, .08);
+  color: var(--text);
+  font-size: .72rem;
+  font-weight: 650;
+}
+
+.card-primary:hover,
+.card-primary:focus-visible {
+  border-color: var(--line-strong);
+  background: rgba(136, 152, 255, .18);
+}
+
+.empty {
+  border: 1px dashed var(--line-strong);
+  border-radius: 16px;
+  background: rgba(23, 28, 41, .42);
+}
+
+.list {
+  overflow-x: auto;
+}
+
+.list .row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.list .row-actions button {
+  min-height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(29, 36, 51, .72);
+  color: var(--text);
+  font-size: .7rem;
+  font-weight: 650;
+}
+
+.list .row-actions button:hover,
+.list .row-actions button:focus-visible {
+  border-color: var(--line-strong);
+  background: rgba(136, 152, 255, .14);
+}
+
+.list .row-actions button.danger {
+  color: var(--danger);
+}
+
+.meta {
+  gap: 12px;
+}
+
+.meta .message {
+  flex: 1;
+}
+
+@media (max-width: 720px) {
+  .cloud-shell {
+    width: calc(100% - 24px);
+  }
+
+  .heading-actions > * {
+    min-height: 46px;
+  }
+
+  .toolbar .sort select,
+  .toolbar .icon-button,
+  .toolbar .views,
+  .toolbar .view {
+    min-height: 40px;
+  }
+
+  .toolbar .icon-button {
+    min-width: 40px;
+  }
+
+  .card-primary {
+    min-height: 40px;
+  }
+
+  .list .row-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .list .row-actions button {
+    min-height: 40px;
+  }
+}
