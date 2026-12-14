@@ -3974,6 +3974,22 @@ async function renderClientTickets() {
   const listHTML = tickets.length
     ? tickets.map((ticket) => renderClientTicketCard(ticket, ordersById.get(String(ticket.store_order_id || '')))).join('')
     : '<li class="db-empty">Sin tickets adquiridos.</li>';
+  const transferPanel = tickets.some(canTransferClientTicket) ? `
+    <form class="db-ticket-transfer-panel" data-form="ticket-transfer" data-ticket-transfer-form>
+      <div>
+        <strong>Enviar tickets</strong>
+        <p class="db-note">Selecciona los boletos que quieras enviar. Puedes enviar hasta 10 a la vez.</p>
+      </div>
+      <label class="db-field">
+        <span>Correo de la persona receptora</span>
+        <input class="hr-input" name="recipient_email" type="email" autocomplete="email" maxlength="254" placeholder="persona@correo.com" required>
+      </label>
+      <div class="db-ticket-transfer-panel__footer">
+        <span class="db-note" data-ticket-transfer-count>0 tickets seleccionados</span>
+        <button class="btn-primary" type="submit" data-ticket-transfer-submit disabled>Enviar seleccionados</button>
+      </div>
+    </form>
+  ` : '';
 
   return `
     <section class="db-section hr-portal-section" aria-labelledby="title-tickets">
@@ -3981,11 +3997,29 @@ async function renderClientTickets() {
         <p class="section-label">Cliente</p>
         <h1 class="db-section__title hr-portal-section__title" id="title-tickets">Tickets de Evento</h1>
       </header>
+      ${transferPanel}
       <ul class="db-card-list hr-resource-list" id="js-tickets-list" role="list">
         ${listHTML}
       </ul>
     </section>
   `;
+}
+
+function canTransferClientTicket(ticket) {
+  const ticketType = String(ticket?.ticket_type ?? '').toUpperCase();
+  return !['COVER', 'TEST'].includes(ticketType)
+    && String(ticket?.status ?? '').toLowerCase() === 'valid'
+    && !ticket?.used_at;
+}
+
+function updateTicketTransferSelection(root = document) {
+  const panel = root.querySelector('[data-ticket-transfer-form]');
+  if (!panel) return;
+  const selected = root.querySelectorAll('[data-ticket-select]:checked').length;
+  const counter = panel.querySelector('[data-ticket-transfer-count]');
+  const submit = panel.querySelector('[data-ticket-transfer-submit]');
+  if (counter) counter.textContent = `${selected} ticket${selected === 1 ? '' : 's'} seleccionado${selected === 1 ? '' : 's'}`;
+  if (submit) submit.disabled = selected < 1 || selected > 10;
 }
 
 function safeDomId(value) {
@@ -4003,6 +4037,7 @@ function clientTicketQrId(ticket) {
 
 function renderClientTicketCard(ticket, order = null) {
   const folio = String(ticket.folio ?? '').trim();
+  const canTransfer = canTransferClientTicket(ticket);
   return `
     <li class="db-client-ticket-card">
       <div class="db-client-ticket-card__qr" id="${escapeAttr(clientTicketQrId(ticket))}" data-ticket-qr="${escapeAttr(clientTicketQrPayload(ticket))}" aria-label="QR del ticket ${escapeAttr(folio)}"></div>
@@ -4016,9 +4051,61 @@ function renderClientTicketCard(ticket, order = null) {
           ${order ? `<div><dt>Compra</dt><dd>${escapeHTML(money(order.total))}</dd></div><div><dt>Comisión incluida</dt><dd>${escapeHTML(money(order.service_fee))}</dd></div>` : ''}
           ${ticket.used_at ? `<div><dt>Usado</dt><dd>${escapeHTML(formatDateTime(ticket.used_at))}</dd></div>` : ''}
         </dl>
+        ${canTransfer ? `
+          <label class="db-ticket-select">
+            <input type="checkbox" data-ticket-select data-ticket-id="${escapeAttr(ticket.id)}">
+            <span>Seleccionar para enviar</span>
+          </label>
+        ` : ''}
       </div>
     </li>
   `;
+}
+
+async function handleTicketTransfer(form) {
+  const selectedTicketIds = [...document.querySelectorAll('[data-ticket-select]:checked')]
+    .map((input) => String(input.dataset.ticketId || '').trim())
+    .filter(Boolean);
+  const emailInput = form.querySelector('[name="recipient_email"]');
+  const submitButton = form.querySelector('button[type="submit"]');
+  const recipientEmail = String(emailInput?.value || '').trim().toLowerCase();
+  if (!selectedTicketIds.length || selectedTicketIds.length > 10 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
+    showToast('Selecciona entre 1 y 10 tickets y captura un correo válido.', 'error');
+    return;
+  }
+
+  const originalLabel = submitButton?.textContent || 'Confirmar envío';
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = 'Enviando…';
+  }
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+    if (sessionError || !accessToken) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
+
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/transfer-ticket`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ ticket_ids: selectedTicketIds, recipient_email: recipientEmail }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || 'No se pudo transferir el ticket.');
+
+    showToast(`Ticket enviado a ${recipientEmail}.`, 'success');
+    navigate('client-tickets');
+  } catch (error) {
+    showToast(error?.message || 'No se pudo transferir el ticket.', 'error');
+  } finally {
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = originalLabel;
+    }
+  }
 }
 
 function renderClientTicketQrs(root = document) {
@@ -14218,6 +14305,10 @@ function attachMainDelegation() {
   main?.addEventListener('change', (e) => {
     if (workforceController.handleChange(e)) return;
     if (crmController.handleChange(e)) return;
+    if (e.target.closest('[data-ticket-select]')) {
+      updateTicketTransferSelection(main);
+      return;
+    }
     const cloudFileInput = e.target.closest('#js-cloud-file-input');
     if (cloudFileInput && cloudFileInput.files?.length) {
       const file = cloudFileInput.files[0];
@@ -14485,6 +14576,11 @@ function attachMainDelegation() {
 
     if (state.viewAs?.active) {
       showToast('La vista como usuario es de solo lectura.', 'error');
+      return;
+    }
+
+    if (form.dataset.form === 'ticket-transfer') {
+      handleTicketTransfer(form);
       return;
     }
 

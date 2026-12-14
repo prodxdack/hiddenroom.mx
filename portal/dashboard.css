@@ -4020,6 +4020,51 @@ input[data-user-search] {
   overflow-wrap: anywhere;
 }
 
+.db-client-ticket-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.db-ticket-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--hr-muted, rgba(255,255,255,.72));
+  font-size: .86rem;
+  cursor: pointer;
+}
+
+.db-ticket-select input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--red, #e11d2e);
+}
+
+.db-ticket-transfer-panel {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 16px;
+  border: 1px solid var(--hr-border, rgba(255,255,255,.12));
+  border-radius: 8px;
+  background: var(--hr-surface, rgba(255,255,255,.04));
+}
+
+.db-ticket-transfer-panel strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--hr-text, #fff);
+}
+
+.db-ticket-transfer-panel__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 @media (max-width: 640px) {
   .db-client-ticket-card {
     grid-template-columns: 1fr;

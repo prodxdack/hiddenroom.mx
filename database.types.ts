@@ -531,6 +531,51 @@ export type Database = {
         }
         Relationships: []
       }
+      event_ticket_transfers: {
+        Row: {
+          created_at: string
+          event_key: string
+          folio: string
+          from_auth_user_id: string
+          from_email: string
+          from_user_id: string
+          id: string
+          ticket_id: string
+          ticket_type: string
+          to_auth_user_id: string
+          to_email: string
+          to_user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_key: string
+          folio: string
+          from_auth_user_id: string
+          from_email: string
+          from_user_id: string
+          id?: string
+          ticket_id: string
+          ticket_type: string
+          to_auth_user_id: string
+          to_email: string
+          to_user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_key?: string
+          folio?: string
+          from_auth_user_id?: string
+          from_email?: string
+          from_user_id?: string
+          id?: string
+          ticket_id?: string
+          ticket_type?: string
+          to_auth_user_id?: string
+          to_email?: string
+          to_user_id?: string
+        }
+        Relationships: []
+      }
       event_user_permissions: {
         Row: {
           can_add_finance: boolean | null
