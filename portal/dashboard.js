@@ -4075,7 +4075,7 @@ function renderTicketRecipientOptions(menu, matches = [], canCreate = false, que
   const options = matches.map((match) => `
     <button class="db-user-option" type="button" data-user-id="" data-user-value="${escapeAttr(match.email || '')}" data-user-display="${escapeAttr(match.email || '')}" data-search-text="${escapeAttr(match.email || '')}">
       <span>${escapeHTML(match.display_name || match.username || match.email || 'Usuario')}</span>
-      <small>${escapeHTML(match.email || '')}</small>
+      <small>${escapeHTML([match.email, match.user_id].filter(Boolean).join(' · '))}</small>
     </button>
   `).join('');
   const createOption = canCreate && validEmailForTicketRecipient(query) ? `

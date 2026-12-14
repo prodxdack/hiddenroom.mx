@@ -71,16 +71,15 @@ Deno.serve(async (req) => {
 
   if (body.action === "search_recipients") {
     const query = normalizeEmail(body.query);
-    if (!validEmail(query)) return json({ matches: [], can_create: false });
+    if (query.length < 2) return json({ matches: [], can_create: false });
 
-    const { data: matches, error: searchError } = await admin
-      .from("users")
-      .select("email,display_name,username")
-      .eq("email", query)
-      .limit(1);
+    const lookup = validEmail(query)
+      ? admin.from("users").select("email,display_name,username,user_id").eq("email", query).limit(1)
+      : admin.from("users").select("email,display_name,username,user_id").eq("user_id", query).limit(1);
+    const { data: matches, error: searchError } = await lookup;
 
     if (searchError) return json({ error: "No se pudo buscar usuarios." }, 500);
-    return json({ matches: matches ?? [], can_create: true });
+    return json({ matches: matches ?? [], can_create: validEmail(query) });
   }
 
   const ticketIds = Array.isArray(body.ticket_ids)
