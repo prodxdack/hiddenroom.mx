@@ -1,11 +1,9 @@
-import { PaymentForm } from "./payment-form.js?v=20261212-payment-methods-v3";
 import { enterPaymentStep, returnToDetailsStep } from "../checkout/checkout-ui.js?v=20261214-unified-checkout-v1";
 import { beatCardMarkup } from "./beat_store/beat-card.js?v=20261019-beat-card-component-v2";
 
 export const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
 export const SUPABASE_ANON_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";
 export const CART_STORAGE_KEY = "hidden_room_store_cart";
-export let MP_PUBLIC_KEY = window.VITE_MP_PUBLIC_KEY || "";
 const STORE_SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
 
 const BEAT_STORE_CLOUD_ORIGIN = "https://cloud.hiddenroom.mx";
@@ -46,7 +44,6 @@ async function initStore() {
   updateCartCount();
   const { data } = await supabase.auth.getSession();
   currentSession = data.session;
-  void loadMercadoPagoPublicKey().catch(() => {});
   syncAccountNavigation();
 
   const page = document.body.dataset.page;
@@ -55,11 +52,6 @@ async function initStore() {
   if (page === "cart") await renderCart();
   if (page === "checkout") await initializeCheckout();
   if (page === "success") initializeSuccess();
-}
-
-async function loadMercadoPagoPublicKey() {
-  const { data, error } = await supabase.rpc("mp_public_key");
-  if (!error && typeof data === "string" && data.trim()) MP_PUBLIC_KEY = data.trim();
 }
 
 export async function fetchProducts() {
@@ -579,7 +571,7 @@ async function renderCart() {
       </article>`).join("");
 
     summary.innerHTML = orderSummaryMarkup(items, true);
-    summary.insertAdjacentHTML("beforeend", '<p class="summary-next-step">Revisa este resumen y continua al checkout para capturar tus datos y pagar con Stripe.</p>');
+    summary.insertAdjacentHTML("beforeend", '<p class="summary-next-step">Revisa este resumen y continua al checkout para pagar de forma segura con Stripe.</p>');
     itemsContainer.onclick = async (event) => {
       const quantityButton = event.target.closest("[data-quantity]");
       const removeButton = event.target.closest("[data-remove]");
@@ -601,28 +593,6 @@ async function renderCart() {
   }
 }
 
-async function fetchSavedPaymentCards() {
-  if (!currentSession?.user) return { customerId: null, cards: [] };
-  const { data } = await supabase.auth.getSession();
-  const accessToken = data.session?.access_token;
-  if (!accessToken) return { customerId: null, cards: [] };
-
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/saved-cards`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      apikey: SUPABASE_ANON_KEY,
-    },
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    console.warn("No se pudieron cargar las tarjetas guardadas", result.error || response.status);
-    return { customerId: null, cards: [] };
-  }
-  return {
-    customerId: String(result.customer_id || "").trim() || null,
-    cards: Array.isArray(result.cards) ? result.cards : [],
-  };
-}
 async function initializeCheckout() {
   const form = document.getElementById("checkout-form");
   const summary = document.getElementById("checkout-summary");
@@ -631,12 +601,9 @@ async function initializeCheckout() {
   const paymentPanel = document.getElementById("payment-panel");
   const paymentStatus = document.getElementById("payment-status");
   const paymentBack = document.getElementById("payment-back");
-  const providerInput = document.querySelector('input[name="payment_provider"]:checked');
   const viewAs = await Promise.resolve(window.HiddenRoomViewAs?.ready?.());
 
   let items = [];
-  let paymentForm = null;
-  let savedPaymentProfile = { customerId: null, cards: [] };
   if (viewAs?.active) {
     button.disabled = true;
     errorElement.textContent = "El checkout esta bloqueado durante Ver como. Vuelve a tu vista para comprar.";
@@ -645,8 +612,6 @@ async function initializeCheckout() {
   trackStoreEvent("begin_checkout");
 
   const showCheckoutForm = () => {
-    paymentForm?.unmount();
-    paymentForm = null;
     returnToDetailsStep({ form, paymentPanel, button, focusSelector: '[name="name"]' });
   };
 
@@ -670,7 +635,6 @@ async function initializeCheckout() {
     nameInput.value = shopProfile?.shop_name ?? "";
     emailInput.value = shopProfile?.shop_email ?? currentSession.user.email ?? "";
     phoneInput.value = shopProfile?.shop_phone ?? "";
-    savedPaymentProfile = await fetchSavedPaymentCards();
   }
 
   summary.innerHTML = items.length ? orderSummaryMarkup(items, false) : emptyCartMarkup();
@@ -706,68 +670,13 @@ async function initializeCheckout() {
         throw new Error("Completa nombre, correo y teléfono.");
       }
 
-      const provider = providerInput?.value || "stripe";
-      const containsBeatLicense = items.some((item) => item.license_id);
-      if (provider !== "stripe") throw new Error("Stripe es el único procesador disponible.");
-
-      // Standard Store products use the same one-page-to-Stripe flow as
-      // Tickets. Beat licenses keep their existing protected delivery path
-      // until the backend supports Stripe fulfillment for license assets.
-      if (!containsBeatLicense) {
-        trackStoreEvent("payment_attempt", { provider: "stripe" });
-        enterPaymentStep({ form, paymentPanel, button, titleElement: document.getElementById("payment-title"), title: "Pago con Stripe", status: paymentStatus, buttonLabel: "Redirigiendo…" });
-        paymentStatus.textContent = "Redirigiendo a Stripe…";
-        const stripeUrl = await createStripeCheckout(customerData, items);
-        trackStoreEvent("payment_result", { provider: "stripe", result: "redirect" });
-        window.location.assign(stripeUrl);
-        return;
-      }
-
-      trackStoreEvent("payment_attempt", { provider: "legacy-license-flow" });
-      enterPaymentStep({ form, paymentPanel, button, titleElement: document.getElementById("payment-title"), title: "Pago seguro de licencia", status: paymentStatus, buttonLabel: "Preparando pago…" });
-      paymentStatus.textContent = "Cargando el formulario seguro de licencia…";
-
-      const total = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
-      paymentForm?.unmount();
-      paymentForm = new PaymentForm({
-        publicKey: MP_PUBLIC_KEY,
-        amount: Math.round(total * 100) / 100,
-        containerId: "cardPaymentBrick_container",
-        payer: {
-          email: customerData.email,
-          ...(savedPaymentProfile.customerId ? {
-            customerId: savedPaymentProfile.customerId,
-            cardsIds: savedPaymentProfile.cards.map((card) => card.id),
-          } : {}),
-        },
-        onReady: () => {
-          paymentStatus.textContent = "Formulario listo.";
-        },
-        onError: (error) => {
-          console.error("License payment form error", error);
-          paymentStatus.textContent = "No se pudo cargar el formulario de licencia.";
-        },
-        onSubmit: async (cardData) => {
-          paymentStatus.textContent = "Procesando pago…";
-          try {
-            const result = await createMercadoPagoOrder(customerData, items, cardData, Boolean(currentSession?.user));
-            if (["approved", "paid", "authorized"].includes(result.status)) {
-              trackStoreEvent("payment_result", { provider: "legacy-license-flow", result: "approved" });
-              clearCart();
-              window.location.assign(`success.html?provider=license&order_id=${encodeURIComponent(result.order_id)}`);
-              return;
-            }
-            paymentStatus.textContent = `El pago respondió: ${result.status || "pendiente"}.`;
-            throw new Error("El pago no fue aprobado.");
-          } catch (error) {
-            const message = error instanceof Error ? error.message : "No se pudo procesar la licencia.";
-            trackStoreEvent("payment_result", { provider: "legacy-license-flow", result: "error" });
-            paymentStatus.textContent = message;
-            throw error;
-          }
-        },
-      });
-      await paymentForm.mount();
+      trackStoreEvent("payment_attempt", { provider: "stripe" });
+      enterPaymentStep({ form, paymentPanel, button, titleElement: document.getElementById("payment-title"), title: "Pago seguro con Stripe", status: paymentStatus, buttonLabel: "Redirigiendo a Stripe…" });
+      paymentStatus.textContent = "Serás redirigido al checkout seguro de Stripe para completar tu pago.";
+      const stripeUrl = await createStripeCheckout(customerData, items);
+      clearCart();
+      trackStoreEvent("payment_redirect", { provider: "stripe" });
+      window.location.assign(stripeUrl);
     } catch (error) {
       errorElement.textContent = error.message || "No se pudo iniciar el pago.";
       showCheckoutForm();
@@ -776,31 +685,6 @@ async function initializeCheckout() {
 }
 
 
-export async function createMercadoPagoOrder(customerData, cartItems, cardData, saveCard = false) {
-  const viewAs = await Promise.resolve(window.HiddenRoomViewAs?.ready?.());
-  if (viewAs?.active) throw new Error("El checkout esta bloqueado durante Ver como.");
-  const { data } = await supabase.auth.getSession();
-  const accessToken = data.session?.access_token ?? SUPABASE_ANON_KEY;
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/create-order`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      apikey: SUPABASE_ANON_KEY,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      provider: "mercadopago",
-      customer: customerData,
-      items: cartItems.map((item) => ({ id: item.id, quantity: item.quantity, beat_id: item.beat_id, license_id: item.license_id })),
-      card: cardData,
-      save_card: Boolean(saveCard),
-    }),
-  });
-
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || "Mercado Pago no esta disponible.");
-  return result;
-}
 export async function createStripeCheckout(customerData, cartItems) {
   const viewAs = await Promise.resolve(window.HiddenRoomViewAs?.ready?.());
   if (viewAs?.active) throw new Error("El checkout esta bloqueado durante Ver como.");
@@ -815,7 +699,12 @@ export async function createStripeCheckout(customerData, cartItems) {
     },
     body: JSON.stringify({
       customer: customerData,
-      items: cartItems.map((item) => ({ id: item.id, quantity: item.quantity })),
+      items: cartItems.map((item) => ({
+        id: item.id,
+        quantity: item.quantity,
+        beat_id: item.beat_id,
+        license_id: item.license_id,
+      })),
     }),
   });
 
