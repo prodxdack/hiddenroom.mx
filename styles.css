@@ -673,8 +673,8 @@ section { position: relative; }
   align-items: center;
   gap: 40px;
 }
-.marquee-item::after { content: '✦'; font-size: 8px; color: rgba(255, 255, 255, 0.5); }
-.marquee-item:nth-child(even)::after { color: var(--magenta); }
+.marquee-item::after { content: ''; display: inline-block; width: 4px; height: 4px; margin-inline: 10px; border-radius: 50%; background: rgba(255, 255, 255, 0.5); vertical-align: middle; }
+.marquee-item:nth-child(even)::after { background: var(--magenta); }
 
 
 /* ================================================================

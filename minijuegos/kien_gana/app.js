@@ -282,33 +282,30 @@ function makeText(tag, className, text) {
   return node;
 }
 
-const TEAM_FLAGS = new Map([
-  ["francia", "🇫🇷"],
-  ["marruecos", "🇲🇦"],
-  ["espana", "🇪🇸"],
-  ["belgica", "🇧🇪"],
-  ["noruega", "🇳🇴"],
-  ["inglaterra", "🏴"],
-  ["argentina", "🇦🇷"],
-  ["suiza", "🇨🇭"],
-]);
-
 const TEAM_DISPLAY_NAMES = new Map([
   ["espana", "España"],
   ["belgica", "Bélgica"],
 ]);
 
+const TEAM_EMOJI_PATTERN = /[\p{Extended_Pictographic}\p{Regional_Indicator}\u{E0020}-\u{E007F}\uFE0F\u200D]/gu;
+
 function teamDisplayName(name) {
-  const teamName = String(name || "").trim();
+  const teamName = String(name || "")
+    .replace(TEAM_EMOJI_PATTERN, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
   const teamSlug = normalizeStageName(teamName);
-  const flag = TEAM_FLAGS.get(teamSlug);
-  const displayName = TEAM_DISPLAY_NAMES.get(teamSlug) || teamName;
-  return flag ? `${flag} ${displayName}` : displayName;
+  return TEAM_DISPLAY_NAMES.get(teamSlug) || teamName;
 }
 
 function renderTeamLabel(node, name) {
   node.replaceChildren();
-  node.append(document.createTextNode(teamDisplayName(name)));
+  const icon = document.createElement("i");
+  icon.className = "ph ph-flag";
+  icon.setAttribute("aria-hidden", "true");
+  const label = document.createElement("span");
+  label.textContent = teamDisplayName(name);
+  node.append(icon, label);
 }
 
 function predictionSummaryLine(match, draft) {

@@ -958,12 +958,15 @@ const CollectiblePool = (() => {
         ctx.strokeRect(px, py, it.w, it.h);
         ctx.fillStyle    = `rgba(255,215,0,${(0.08 + glow * 0.06).toFixed(2)})`;
         ctx.fillRect(px, py, it.w, it.h);
-        // Star glyph
-        ctx.fillStyle    = `rgba(255,215,0,${(0.8 + glow * 0.2).toFixed(2)})`;
-        ctx.font         = `${(it.h * 0.65) | 0}px monospace`;
-        ctx.textAlign    = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('★', px + it.w / 2, py + it.h / 2);
+        // Draw a token shape instead of relying on a Unicode glyph.
+        ctx.fillStyle = `rgba(255,215,0,${(0.8 + glow * 0.2).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.moveTo(px + it.w / 2, py + 4);
+        ctx.lineTo(px + it.w - 4, py + it.h / 2);
+        ctx.lineTo(px + it.w / 2, py + it.h - 4);
+        ctx.lineTo(px + 4, py + it.h / 2);
+        ctx.closePath();
+        ctx.fill();
       } else {
         // ── COIN_ITEM (mafia.webp) ──
         const img = ASSETS.COIN_ITEM;
@@ -971,11 +974,14 @@ const CollectiblePool = (() => {
           if (!_coinRatio) _coinRatio = img.naturalWidth / img.naturalHeight;
           ctx.drawImage(img, px, py, it.h * _coinRatio, it.h);
         } else {
-          ctx.fillStyle    = 'rgba(200,255,0,0.7)';
-          ctx.font         = `${(it.h * 0.6) | 0}px monospace`;
-          ctx.textAlign    = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('◆', px + it.w / 2, py + it.h / 2 + 1);
+          ctx.fillStyle = 'rgba(200,255,0,0.7)';
+          ctx.beginPath();
+          ctx.moveTo(px + it.w / 2, py + 4);
+          ctx.lineTo(px + it.w - 4, py + it.h / 2);
+          ctx.lineTo(px + it.w / 2, py + it.h - 4);
+          ctx.lineTo(px + 4, py + it.h / 2);
+          ctx.closePath();
+          ctx.fill();
         }
       }
       ctx.restore();
@@ -1055,10 +1061,10 @@ const Collision = {
    Add user ID, session token, coupon code generation, etc.
 ---------------------------------------------------------------- */
 const COUPON_MESSAGES = [
-  '★ UN PUTÍSIMO CUPÓN PA HIDDEN\nmándanos captura para canjearlo',
-  '★ SECRETO DESBLOQUEADO\nmandanos ss para canjearlo',
-  '★ DROP EXTRAÑO\nparece un cupón we',
-  '★ 2x1\n2x1 pa la jaiden válida (mándanos ss)',
+  'CUPÓN DESBLOQUEADO\nmándanos captura para canjearlo',
+  'SECRETO DESBLOQUEADO\nmandanos ss para canjearlo',
+  'DROP EXTRAÑO\nparece un cupón we',
+  '2x1\n2x1 pa la jaiden válida (mándanos ss)',
 ];
 
 const CouponSystem = {
@@ -1217,7 +1223,7 @@ const Screens = {
     this.goScore.textContent   = GS.score;
     this.goBest.textContent    = GS.best;
     this.goCoupons.textContent = GS.couponsEarned
-      ? `★ CUPONES CONSEGUIDOS (mandanos ss a wpp): ${GS.couponsEarned}`
+      ? `CUPONES CONSEGUIDOS (mandanos ss a wpp): ${GS.couponsEarned}`
       : '';
     this.goSaveStatus.textContent = GS.saveStatus || (GS.profile
       ? 'record sincronizado con tu cuenta'
