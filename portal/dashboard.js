@@ -14118,8 +14118,11 @@ function attachMainDelegation() {
   });
 
   main?.addEventListener('click', (e) => {
-    if (workforceController.handleClick(e)) return;
-    if (crmController.handleClick(e)) return;
+    // Controllers must explicitly claim an event. Treating a Promise as a
+    // truthy boolean would swallow every dashboard click when a controller
+    // accidentally becomes async again.
+    if (workforceController.handleClick(e) === true) return;
+    if (crmController.handleClick(e) === true) return;
     const action = e.target.closest('[data-action]')?.dataset.action;
     const trendSeries = e.target.closest('[data-finance-trend-series]');
     if (trendSeries) {
@@ -14512,8 +14515,8 @@ function attachMainDelegation() {
   });
 
   main?.addEventListener('change', (e) => {
-    if (workforceController.handleChange(e)) return;
-    if (crmController.handleChange(e)) return;
+    if (workforceController.handleChange(e) === true) return;
+    if (crmController.handleChange(e) === true) return;
     if (e.target.closest('[data-ticket-select]')) {
       updateTicketTransferSelection(main);
       return;
