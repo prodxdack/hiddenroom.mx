@@ -1,11 +1,9 @@
-import { PaymentForm } from "./payment-form.js?v=20261212-payment-methods-v3";
 import { enterPaymentStep, returnToDetailsStep } from "../checkout/checkout-ui.js?v=20261214-unified-checkout-v1";
 import { beatCardMarkup } from "./beat_store/beat-card.js?v=20261019-beat-card-component-v2";
 
 export const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
 export const SUPABASE_ANON_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";
 export const CART_STORAGE_KEY = "hidden_room_store_cart";
-export let MP_PUBLIC_KEY = window.VITE_MP_PUBLIC_KEY || "";
 const STORE_SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
 
 const BEAT_STORE_CLOUD_ORIGIN = "https://cloud.hiddenroom.mx";
@@ -46,7 +44,6 @@ async function initStore() {
   updateCartCount();
   const { data } = await supabase.auth.getSession();
   currentSession = data.session;
-  void loadMercadoPagoPublicKey().catch(() => {});
   syncAccountNavigation();
 
   const page = document.body.dataset.page;
@@ -55,11 +52,6 @@ async function initStore() {
   if (page === "cart") await renderCart();
   if (page === "checkout") await initializeCheckout();
   if (page === "success") initializeSuccess();
-}
-
-async function loadMercadoPagoPublicKey() {
-  const { data, error } = await supabase.rpc("mp_public_key");
-  if (!error && typeof data === "string" && data.trim()) MP_PUBLIC_KEY = data.trim();
 }
 
 export async function fetchProducts() {
@@ -579,7 +571,7 @@ async function renderCart() {
       </article>`).join("");
 
     summary.innerHTML = orderSummaryMarkup(items, true);
-    summary.insertAdjacentHTML("beforeend", '<p class="summary-next-step">Revisa este resumen y continua al checkout para capturar tus datos y pagar con Mercado Pago.</p>');
+    summary.insertAdjacentHTML("beforeend", '<p class="summary-next-step">Revisa este resumen y continua al checkout para pagar de forma segura con Stripe.</p>');
     itemsContainer.onclick = async (event) => {
       const quantityButton = event.target.closest("[data-quantity]");
       const removeButton = event.target.closest("[data-remove]");
@@ -601,28 +593,6 @@ async function renderCart() {
   }
 }
 
-async function fetchSavedPaymentCards() {
-  if (!currentSession?.user) return { customerId: null, cards: [] };
-  const { data } = await supabase.auth.getSession();
-  const accessToken = data.session?.access_token;
-  if (!accessToken) return { customerId: null, cards: [] };
-
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/saved-cards`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      apikey: SUPABASE_ANON_KEY,
-    },
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    console.warn("No se pudieron cargar las tarjetas guardadas", result.error || response.status);
-    return { customerId: null, cards: [] };
-  }
-  return {
-    customerId: String(result.customer_id || "").trim() || null,
-    cards: Array.isArray(result.cards) ? result.cards : [],
-  };
-}
 async function initializeCheckout() {
   const form = document.getElementById("checkout-form");
   const summary = document.getElementById("checkout-summary");
@@ -634,8 +604,6 @@ async function initializeCheckout() {
   const viewAs = await Promise.resolve(window.HiddenRoomViewAs?.ready?.());
 
   let items = [];
-  let paymentForm = null;
-  let savedPaymentProfile = { customerId: null, cards: [] };
   if (viewAs?.active) {
     button.disabled = true;
     errorElement.textContent = "El checkout esta bloqueado durante Ver como. Vuelve a tu vista para comprar.";
@@ -644,8 +612,6 @@ async function initializeCheckout() {
   trackStoreEvent("begin_checkout");
 
   const showCheckoutForm = () => {
-    paymentForm?.unmount();
-    paymentForm = null;
     returnToDetailsStep({ form, paymentPanel, button, focusSelector: '[name="name"]' });
   };
 
@@ -669,7 +635,6 @@ async function initializeCheckout() {
     nameInput.value = shopProfile?.shop_name ?? "";
     emailInput.value = shopProfile?.shop_email ?? currentSession.user.email ?? "";
     phoneInput.value = shopProfile?.shop_phone ?? "";
-    savedPaymentProfile = await fetchSavedPaymentCards();
   }
 
   summary.innerHTML = items.length ? orderSummaryMarkup(items, false) : emptyCartMarkup();
@@ -705,51 +670,13 @@ async function initializeCheckout() {
         throw new Error("Completa nombre, correo y teléfono.");
       }
 
-      trackStoreEvent("payment_attempt", { provider: "mercadopago" });
-      enterPaymentStep({ form, paymentPanel, button, titleElement: document.getElementById("payment-title"), title: "Pago con Card Payment Brick", status: paymentStatus, buttonLabel: "Preparando pago…" });
-      paymentStatus.textContent = "Carga el formulario seguro para ingresar tu tarjeta.";
-
-      const total = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
-      paymentForm?.unmount();
-      paymentForm = new PaymentForm({
-        publicKey: MP_PUBLIC_KEY,
-        amount: Math.round(total * 100) / 100,
-        containerId: "cardPaymentBrick_container",
-        payer: {
-          email: customerData.email,
-          ...(savedPaymentProfile.customerId ? {
-            customerId: savedPaymentProfile.customerId,
-            cardsIds: savedPaymentProfile.cards.map((card) => card.id),
-          } : {}),
-        },
-        onReady: () => {
-          paymentStatus.textContent = "Formulario listo.";
-        },
-        onError: (error) => {
-          console.error("Mercado Pago Brick error", error);
-          paymentStatus.textContent = "Mercado Pago no pudo cargar el formulario.";
-        },
-        onSubmit: async (cardData) => {
-          paymentStatus.textContent = "Procesando pago...";
-          try {
-            const result = await createMercadoPagoOrder(customerData, items, cardData, Boolean(currentSession?.user));
-            if (["approved", "paid", "authorized"].includes(result.status)) {
-              trackStoreEvent("payment_result", { provider: "mercadopago", result: "approved" });
-              clearCart();
-              window.location.assign(`success.html?provider=mercadopago&order_id=${encodeURIComponent(result.order_id)}`);
-              return;
-            }
-            paymentStatus.textContent = `Mercado Pago respondio: ${result.status || "pendiente"}.`;
-            throw new Error("El pago no fue aprobado.");
-          } catch (error) {
-            const message = error instanceof Error ? error.message : "Mercado Pago rechazo la solicitud.";
-            trackStoreEvent("payment_result", { provider: "mercadopago", result: "error" });
-            paymentStatus.textContent = message;
-            throw error;
-          }
-        },
-      });
-      await paymentForm.mount();
+      trackStoreEvent("payment_attempt", { provider: "stripe" });
+      enterPaymentStep({ form, paymentPanel, button, titleElement: document.getElementById("payment-title"), title: "Pago seguro con Stripe", status: paymentStatus, buttonLabel: "Redirigiendo a Stripe…" });
+      paymentStatus.textContent = "Serás redirigido al checkout seguro de Stripe para completar tu pago.";
+      const stripeUrl = await createStripeCheckout(customerData, items);
+      clearCart();
+      trackStoreEvent("payment_redirect", { provider: "stripe" });
+      window.location.assign(stripeUrl);
     } catch (error) {
       errorElement.textContent = error.message || "No se pudo iniciar el pago.";
       showCheckoutForm();
@@ -758,31 +685,6 @@ async function initializeCheckout() {
 }
 
 
-export async function createMercadoPagoOrder(customerData, cartItems, cardData, saveCard = false) {
-  const viewAs = await Promise.resolve(window.HiddenRoomViewAs?.ready?.());
-  if (viewAs?.active) throw new Error("El checkout esta bloqueado durante Ver como.");
-  const { data } = await supabase.auth.getSession();
-  const accessToken = data.session?.access_token ?? SUPABASE_ANON_KEY;
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/create-order`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      apikey: SUPABASE_ANON_KEY,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      provider: "mercadopago",
-      customer: customerData,
-      items: cartItems.map((item) => ({ id: item.id, quantity: item.quantity, beat_id: item.beat_id, license_id: item.license_id })),
-      card: cardData,
-      save_card: Boolean(saveCard),
-    }),
-  });
-
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || "Mercado Pago no esta disponible.");
-  return result;
-}
 export async function createStripeCheckout(customerData, cartItems) {
   const viewAs = await Promise.resolve(window.HiddenRoomViewAs?.ready?.());
   if (viewAs?.active) throw new Error("El checkout esta bloqueado durante Ver como.");
@@ -797,7 +699,12 @@ export async function createStripeCheckout(customerData, cartItems) {
     },
     body: JSON.stringify({
       customer: customerData,
-      items: cartItems.map((item) => ({ id: item.id, quantity: item.quantity })),
+      items: cartItems.map((item) => ({
+        id: item.id,
+        quantity: item.quantity,
+        beat_id: item.beat_id,
+        license_id: item.license_id,
+      })),
     }),
   });
 
@@ -814,7 +721,7 @@ function initializeSuccess() {
   document.getElementById("success-refresh")?.addEventListener("click", refreshSuccessOrderState);
   refreshSuccessOrderState();
   const query = new URLSearchParams(window.location.search);
-  const sessionId = null; // Stripe legacy remains available but is out of the active release flow.
+  const sessionId = query.get("session_id");
   const provider = query.get("provider");
   const detail = document.getElementById("success-detail");
   const accountAction = document.getElementById("success-account-action");
@@ -833,7 +740,7 @@ function initializeSuccess() {
 async function refreshSuccessOrderState() {
   const query = new URLSearchParams(window.location.search);
   const orderId = query.get("order_id");
-  const sessionId = null; // Stripe legacy remains available but is out of the active release flow.
+  const sessionId = query.get("session_id");
   const statusElement = document.getElementById("success-status");
   const detail = document.getElementById("success-detail");
   const refresh = document.getElementById("success-refresh");
@@ -857,7 +764,7 @@ async function refreshSuccessOrderState() {
     paid: ["Pago confirmado", "Tu pago fue confirmado. La descarga aparece en Mis compras."],
     cancelled: ["Pago cancelado", "La orden fue cancelada y no se habilito ninguna descarga."],
     refunded: ["Pago reembolsado", "La orden fue reembolsada."],
-    pending: ["Pago pendiente", "Mercado Pago aun esta confirmando la orden."],
+    pending: ["Pago pendiente", "Stripe aun esta confirmando la orden."],
   };
   const [label, message] = states[order.status] || ["Procesando pago", "La orden esta siendo validada por el proveedor."];
   statusElement.textContent = label;

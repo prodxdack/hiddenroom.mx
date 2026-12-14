@@ -9,19 +9,54 @@ const corsHeaders = {
 type RequestedItem = {
   id?: unknown;
   quantity?: unknown;
+  beat_id?: unknown;
   license_id?: unknown;
+};
+
+type RequestedCartItem = {
+  id: string;
+  quantity: number;
+  beatId: string | null;
+  licenseId: string | null;
 };
 
 type StoreProduct = {
   id: string;
   name: string;
+  producer: string | null;
   category: string;
   price: number | string;
   currency: string;
   stock: number | null;
   is_digital: boolean;
   is_active: boolean;
-  stripe_price_id: string | null;
+  beat_original_path: string | null;
+  beat_mp3_path: string | null;
+  beat_stems_path: string | null;
+};
+
+type BeatAssignment = {
+  beat_id: string;
+  license_id: string;
+  price: number | string;
+  is_enabled: boolean;
+  beat_licenses: {
+    id: string;
+    name: string;
+    description: string;
+    terms: string | null;
+    stream_limit: number | null;
+    unlimited_streams: boolean;
+    format: string | null;
+    is_active: boolean;
+  } | null;
+};
+
+type ResolvedLineItem = {
+  request: RequestedCartItem;
+  product: StoreProduct;
+  assignment: BeatAssignment | null;
+  unitPrice: number;
 };
 
 function json(body: Record<string, unknown>, status = 200) {
@@ -39,13 +74,25 @@ function validEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
+function validUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function beatLicenseDeliveryAvailable(product: StoreProduct, license: BeatAssignment["beat_licenses"]) {
+  const format = cleanText(license?.format, 30).toLowerCase();
+  if (format.includes("wav") && !product.beat_original_path?.trim().toLowerCase().endsWith(".wav")) return false;
+  if (format.includes("mp3") && !product.beat_mp3_path?.trim().toLowerCase().endsWith(".mp3")) return false;
+  if (format.includes("stem") && !product.beat_stems_path?.trim().toLowerCase().endsWith(".zip")) return false;
+  return true;
+}
+
 function normalizeRequestedItems(value: unknown) {
   if (!Array.isArray(value) || value.length === 0) {
     throw new Error("El carrito está vacío.");
   }
   if (value.length > 30) throw new Error("El carrito contiene demasiadas líneas.");
 
-  const quantities = new Map<string, number>();
+  const items = new Map<string, RequestedCartItem>();
   value.forEach((item: RequestedItem) => {
     const id = cleanText(item?.id, 100);
     const quantity = Number(item?.quantity);
@@ -54,28 +101,36 @@ function normalizeRequestedItems(value: unknown) {
       throw new Error("Hay una cantidad inválida.");
     }
 
-    const combined = (quantities.get(id) ?? 0) + quantity;
+    const beatId = cleanText(item?.beat_id, 100) || null;
+    const licenseId = cleanText(item?.license_id, 100) || null;
+    if ((beatId && !validUuid(beatId)) || (licenseId && !validUuid(licenseId))) {
+      throw new Error("La selección de beat o licencia no es válida.");
+    }
+    const key = `${id}::${licenseId ?? ""}`;
+    const combined = (items.get(key)?.quantity ?? 0) + quantity;
     if (combined > 10) throw new Error("La cantidad máxima por producto es 10.");
-    quantities.set(id, combined);
+    items.set(key, { id, quantity: combined, beatId, licenseId });
   });
 
-  return quantities;
+  return [...items.values()];
 }
 
 function appendStripeLineItem(
   params: URLSearchParams,
   index: number,
-  product: StoreProduct,
-  quantity: number,
+  line: ResolvedLineItem,
 ) {
+  const { request, product, assignment, unitPrice } = line;
+  const licenseName = assignment?.beat_licenses?.name;
+  const displayName = licenseName ? `${product.name} · ${licenseName}` : product.name;
   // La base de datos es la autoridad de precio. stripe_price_id se conserva
   // para una futura sincronización, pero no se usa para evitar importes stale.
   params.set(`line_items[${index}][price_data][currency]`, product.currency.toLowerCase());
   params.set(
     `line_items[${index}][price_data][unit_amount]`,
-    String(Math.round(Number(product.price) * 100)),
+    String(Math.round(unitPrice * 100)),
   );
-  params.set(`line_items[${index}][price_data][product_data][name]`, product.name);
+  params.set(`line_items[${index}][price_data][product_data][name]`, displayName);
   params.set(
     `line_items[${index}][price_data][product_data][metadata][product_id]`,
     product.id,
@@ -84,7 +139,10 @@ function appendStripeLineItem(
     `line_items[${index}][price_data][product_data][metadata][category]`,
     product.category,
   );
-  params.set(`line_items[${index}][quantity]`, String(quantity));
+  if (request.licenseId) {
+    params.set(`line_items[${index}][price_data][product_data][metadata][license_id]`, request.licenseId);
+  }
+  params.set(`line_items[${index}][quantity]`, String(request.quantity));
 }
 
 Deno.serve(async (req) => {
@@ -115,11 +173,8 @@ Deno.serve(async (req) => {
   }
   if (!validEmail(email)) return json({ error: "El correo no es válido." }, 400);
 
-  let requestedItems: Map<string, number>;
+  let requestedItems: RequestedCartItem[];
   try {
-    if (Array.isArray(body.items) && body.items.some((item: RequestedItem) => cleanText(item?.license_id, 100))) {
-      throw new Error("Las licencias de beats se procesan mediante Mercado Pago.");
-    }
     requestedItems = normalizeRequestedItems(body.items);
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Carrito inválido." }, 400);
@@ -141,10 +196,10 @@ Deno.serve(async (req) => {
     userId = authData.user?.id ?? null;
   }
 
-  const productIds = [...requestedItems.keys()];
+  const productIds = [...new Set(requestedItems.map((item) => item.id))];
   const { data: productRows, error: productsError } = await admin
     .from("store_products")
-    .select("id, name, category, price, currency, stock, is_digital, is_active, stripe_price_id")
+    .select("id, name, category, price, currency, stock, is_digital, is_active, producer, beat_original_path, beat_mp3_path, beat_stems_path")
     .in("id", productIds);
 
   if (productsError) return json({ error: productsError.message }, 500);
@@ -153,20 +208,55 @@ Deno.serve(async (req) => {
   }
 
   const products = productRows as StoreProduct[];
-  if (products.some((product) => product.category === "beats")) {
-    return json({ error: "Las licencias de beats se procesan mediante Mercado Pago." }, 400);
+  const productById = new Map(products.map((product) => [product.id, product]));
+  const beatItems = requestedItems.filter((item) => productById.get(item.id)?.category === "beats");
+  if (beatItems.some((item) => !item.licenseId || !userId)) {
+    return json({ error: "Las licencias de beats requieren iniciar sesión para conservar la compra y la descarga." }, 401);
+  }
+  if (requestedItems.some((item) => productById.get(item.id)?.category !== "beats" && (item.licenseId || item.beatId))) {
+    return json({ error: "La selección de licencia no corresponde a un beat." }, 400);
+  }
+
+  const assignmentByKey = new Map<string, BeatAssignment>();
+  if (beatItems.length) {
+    const { data: assignments, error: assignmentsError } = await admin
+      .from("beat_license_assignments")
+      .select("beat_id, license_id, price, is_enabled, beat_licenses(id, name, description, terms, stream_limit, unlimited_streams, format, is_active)")
+      .in("beat_id", beatItems.map((item) => item.id))
+      .in("license_id", [...new Set(beatItems.map((item) => item.licenseId as string))]);
+    if (assignmentsError) return json({ error: assignmentsError.message }, 500);
+    for (const assignment of (assignments ?? []) as BeatAssignment[]) {
+      assignmentByKey.set(`${assignment.beat_id}::${assignment.license_id}`, assignment);
+    }
   }
   const currencies = new Set(products.map((product) => product.currency.toUpperCase()));
   if (currencies.size !== 1) {
     return json({ error: "Todos los productos deben usar la misma moneda." }, 400);
   }
 
-  for (const product of products) {
-    const quantity = requestedItems.get(product.id) ?? 0;
+  const resolvedItems: ResolvedLineItem[] = [];
+  for (const request of requestedItems) {
+    const product = productById.get(request.id)!;
     if (!product.is_active) return json({ error: `${product.name} ya no está disponible.` }, 400);
-    if (product.stock !== null && product.stock < quantity) {
+    const productQuantity = requestedItems
+      .filter((item) => item.id === product.id)
+      .reduce((sum, item) => sum + item.quantity, 0);
+    if (product.stock !== null && product.stock < productQuantity) {
       return json({ error: `No hay stock suficiente de ${product.name}.` }, 400);
     }
+    let assignment: BeatAssignment | null = null;
+    if (product.category === "beats") {
+      if (request.quantity !== 1) return json({ error: "Una licencia digital solo puede comprarse una vez por línea." }, 400);
+      if (request.beatId && request.beatId !== product.id) return json({ error: "El beat seleccionado no coincide con el producto." }, 400);
+      assignment = assignmentByKey.get(`${product.id}::${request.licenseId}`) ?? null;
+      if (!assignment || !assignment.is_enabled || !assignment.beat_licenses?.is_active) {
+        return json({ error: `${product.name}: la licencia seleccionada ya no está disponible.` }, 409);
+      }
+      if (!beatLicenseDeliveryAvailable(product, assignment.beat_licenses)) {
+        return json({ error: `${product.name}: falta el archivo protegido requerido por esta licencia.` }, 409);
+      }
+    }
+    resolvedItems.push({ request, product, assignment, unitPrice: Number(assignment?.price ?? product.price) });
   }
 
   if (userId) {
@@ -184,10 +274,9 @@ Deno.serve(async (req) => {
     }
   }
   const currency = [...currencies][0];
-  const subtotal = products.reduce((sum, product) => (
-    sum + Number(product.price) * (requestedItems.get(product.id) ?? 0)
-  ), 0);
+  const subtotal = resolvedItems.reduce((sum, item) => sum + item.unitPrice * item.request.quantity, 0);
   const roundedTotal = Math.round(subtotal * 100) / 100;
+  const reference = `hr_${crypto.randomUUID()}`;
 
   const { data: order, error: orderError } = await admin
     .from("store_orders")
@@ -200,6 +289,8 @@ Deno.serve(async (req) => {
       subtotal: roundedTotal,
       total: roundedTotal,
       currency,
+      provider: "stripe",
+      external_reference: reference,
     })
     .select("id")
     .single();
@@ -208,16 +299,20 @@ Deno.serve(async (req) => {
     return json({ error: orderError?.message || "No se pudo crear la orden." }, 500);
   }
 
-  const orderItems = products.map((product) => {
-    const quantity = requestedItems.get(product.id) ?? 0;
-    const unitPrice = Number(product.price);
+  const orderItems = resolvedItems.map(({ request, product, assignment, unitPrice }) => {
+    const license = assignment?.beat_licenses;
     return {
       order_id: order.id,
       product_id: product.id,
       product_name: product.name,
-      quantity,
+      beat_id: request.licenseId ? product.id : null,
+      license_id: request.licenseId,
+      producer_name: product.producer ?? null,
+      license_name: license?.name ?? null,
+      license_snapshot: license ? { id: license.id, name: license.name, description: license.description, terms: license.terms, stream_limit: license.stream_limit, unlimited_streams: license.unlimited_streams, format: license.format, price: unitPrice, currency: product.currency } : {},
+      quantity: request.quantity,
       unit_price: unitPrice,
-      total: Math.round(unitPrice * quantity * 100) / 100,
+      total: Math.round(unitPrice * request.quantity * 100) / 100,
     };
   });
 
@@ -225,6 +320,31 @@ Deno.serve(async (req) => {
   if (itemsError) {
     await admin.from("store_orders").delete().eq("id", order.id);
     return json({ error: itemsError.message }, 500);
+  }
+
+  const beatOrderItems = orderItems.filter((item) => item.beat_id && item.license_id);
+  const exclusiveItemKeys = new Set(beatOrderItems.map((item) => `${item.beat_id}::${item.license_id}`));
+  let exclusiveReservationAttempted = false;
+  if (exclusiveItemKeys.size) {
+    const { data: inventoryRows, error: inventoryError } = await admin
+      .from("beat_exclusive_inventory")
+      .select("beat_id, license_id")
+      .in("beat_id", [...new Set(beatOrderItems.map((item) => item.beat_id))])
+      .in("license_id", [...new Set(beatOrderItems.map((item) => item.license_id))]);
+    if (inventoryError) {
+      await admin.from("store_orders").delete().eq("id", order.id);
+      return json({ error: inventoryError.message }, 500);
+    }
+    const hasExclusiveInventory = (inventoryRows ?? []).some((row) => exclusiveItemKeys.has(`${row.beat_id}::${row.license_id}`));
+    if (hasExclusiveInventory) {
+      exclusiveReservationAttempted = true;
+      const { error: reservationError } = await admin.rpc("reserve_exclusive_inventory", { p_order_id: order.id });
+      if (reservationError) {
+        await admin.from("store_orders").delete().eq("id", order.id);
+        const unavailable = reservationError.code === "23P01" || /exclusive|reserved|sold/i.test(reservationError.message);
+        return json({ error: unavailable ? "La licencia exclusiva ya no está disponible." : "No se pudo reservar la licencia seleccionada." }, unavailable ? 409 : 500);
+      }
+    }
   }
 
   const params = new URLSearchParams({
@@ -237,11 +357,10 @@ Deno.serve(async (req) => {
     "metadata[user_id]": userId ?? "",
     "metadata[customer_name]": name,
     "metadata[customer_phone]": phone,
+    "metadata[kind]": "store",
   });
 
-  products.forEach((product, index) => {
-    appendStripeLineItem(params, index, product, requestedItems.get(product.id) ?? 0);
-  });
+  resolvedItems.forEach((item, index) => appendStripeLineItem(params, index, item));
 
   try {
     const stripeResponse = await fetch("https://api.stripe.com/v1/checkout/sessions", {
@@ -255,6 +374,7 @@ Deno.serve(async (req) => {
     const session = await stripeResponse.json();
 
     if (!stripeResponse.ok || !session?.url || !session?.id) {
+      if (exclusiveReservationAttempted) await admin.rpc("release_exclusive_inventory", { p_order_id: order.id });
       await admin.from("store_orders").update({ status: "cancelled" }).eq("id", order.id);
       console.error("Stripe checkout error", session?.error?.type, session?.error?.code);
       return json({
@@ -268,12 +388,15 @@ Deno.serve(async (req) => {
       .eq("id", order.id);
 
     if (sessionUpdateError) {
+      if (exclusiveReservationAttempted) await admin.rpc("release_exclusive_inventory", { p_order_id: order.id });
+      await admin.from("store_orders").update({ status: "cancelled" }).eq("id", order.id);
       console.error("Could not save Stripe session", sessionUpdateError.message);
       return json({ error: "La sesión se creó, pero no pudo vincularse a la orden." }, 500);
     }
 
     return json({ url: session.url });
   } catch (error) {
+    if (exclusiveReservationAttempted) await admin.rpc("release_exclusive_inventory", { p_order_id: order.id });
     await admin.from("store_orders").update({ status: "cancelled" }).eq("id", order.id);
     console.error("Stripe network error", error);
     return json({ error: "No se pudo conectar con Stripe." }, 502);

@@ -24,7 +24,7 @@
       <p class="hr-eyebrow">Hidden Room / Tickets</p>
       <h1 class="hr-title-xl">COMPRA TU TICKET</h1>
       <p id="ticket-event-meta" class="hr-subtitle">Cargando disponibilidad…</p>
-      <p class="ticket-buy-hero__note checkout-hero__note"><i class="ph ph-shield-check" aria-hidden="true"></i> El pago se procesa de forma segura con el proveedor que elijas.</p>
+      <p class="ticket-buy-hero__note checkout-hero__note"><i class="ph ph-shield-check" aria-hidden="true"></i> El pago se procesa de forma segura con Stripe.</p>
     </header>
     <section id="ticket-buy-panel" class="checkout-shell hr-card hr-panel hr-stack">
       <form id="ticket-buy-form" class="hr-stack">
@@ -50,7 +50,6 @@
       <section id="payment-panel" class="payment-panel checkout-payment-panel hr-stack" hidden>
         <div class="hr-cluster checkout-payment-panel__heading"><h2 id="payment-title" class="hr-title">Pago con Stripe</h2><button id="payment-back" class="secondary-button hr-btn" type="button">Editar datos</button></div>
         <p class="hr-help checkout-secure-note"><i class="ph ph-shield-check" aria-hidden="true"></i> Stripe procesa el pago; Hidden Room no recibe ni almacena los datos de tu tarjeta.</p>
-        <div id="cardPaymentBrick_container"></div>
         <p id="payment-status" class="hr-help" role="status" aria-live="polite"></p>
       </section>
     </section>
@@ -59,8 +58,7 @@
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="../site.js?v=20261213-global-nav-v3"></script>
-  <script src="../store/payment-config.js?v=20260808-mp-test"></script>
-  <script type="module" src="buy.js?v=20261214-unified-checkout-v1"></script>
+  <script type="module" src="buy.js?v=20261214-stripe-only-v1"></script>
 </body>
 </html>
 

@@ -376,11 +376,11 @@ function wantsAdminMode() {
 
 function requestedAdminTab() {
   const tab = new URLSearchParams(window.location.search).get("tab");
-  return ["upload", "licenses", "upload-permissions", "mercadopago", "stripe"].includes(tab) ? tab : "beats";
+  return ["upload", "licenses", "upload-permissions", "stripe"].includes(tab) ? tab : "beats";
 }
 
 function setAdminTab(tab = "beats", syncUrl = false) {
-  const activeTab = ["upload", "licenses", "upload-permissions", "mercadopago", "stripe"].includes(tab) ? tab : "beats";
+  const activeTab = ["upload", "licenses", "upload-permissions", "stripe"].includes(tab) ? tab : "beats";
   adminTabButtons.forEach((button) => {
     const isActive = button.dataset.adminTab === activeTab;
     button.classList.toggle("is-active", isActive);
