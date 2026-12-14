@@ -85,9 +85,20 @@ export function formatDate(value, options = {}) {
   }).format(new Date(value));
 }
 
+function decodeEscapedHTML(value = "") {
+  const source = String(value ?? "");
+  const escapedTag = /&lt;\/?(?:div|p|br|h[2-4]|strong|b|em|i|u|blockquote|ul|ol|li|a|figure|figcaption|img|hr)\b/i;
+  if (!escapedTag.test(source)) return source;
+
+  const decoder = document.createElement("textarea");
+  decoder.innerHTML = source;
+  return decoder.value;
+}
+
 export function sanitizeContent(html = "") {
   const parser = new DOMParser();
-  const doc = parser.parseFromString(`<div>${html}</div>`, "text/html");
+  const source = decodeEscapedHTML(html);
+  const doc = parser.parseFromString(`<div>${source}</div>`, "text/html");
   const allowedTags = new Set([
     "DIV", "P", "BR", "H2", "H3", "H4", "STRONG", "B", "EM", "I", "U",
     "BLOCKQUOTE", "UL", "OL", "LI", "A", "FIGURE", "FIGCAPTION", "IMG", "HR",
