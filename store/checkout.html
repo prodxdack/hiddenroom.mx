@@ -9,25 +9,28 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Checkout | Hidden Room</title>
   <link rel="icon" type="image/webp" href="../assets/img/orange_logo.webp">
+  <link rel="stylesheet" href="../assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Space+Grotesk:wght@400;500;600;700&family=Unbounded:wght@400;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../styles.css?v=20261213-no-emoji-icons-v1">
 
   <link rel="stylesheet" href="/styles-uiux-night.css?v=20261213-uiux-night-v6" data-hr-uiux-night>
+  <link rel="stylesheet" href="../checkout/checkout.css?v=20261214-unified-checkout-v1">
 </head>
-<body class="store-page hr-page" data-page="checkout" data-hr-chrome data-hr-context="store">
+<body class="store-page checkout-page hr-page" data-page="checkout" data-hr-chrome data-hr-context="store">
   <div id="hr-global-nav"></div>
   <main class="page-shell hr-section hr-container hr-stack hr-stack-xl">
     <a class="back-link" href="cart.html">&larr; Volver al carrito</a>
-    <div class="page-title hr-stack">
-      <p class="eyebrow hr-eyebrow">Pago seguro con Mercado Pago</p>
-      <h1 class="hr-title-xl">Checkout</h1>
+    <div class="page-title checkout-hero hr-stack">
+      <p class="eyebrow hr-eyebrow">Hidden Room / Compra</p>
+      <h1 class="hr-title-xl">COMPRA</h1>
+      <p class="checkout-hero__note"><i class="ph ph-shield-check" aria-hidden="true"></i> El pago se procesa de forma segura con el proveedor disponible.</p>
     </div>
 
     <div class="checkout-layout hr-grid">
       <div class="checkout-flow">
-        <form id="checkout-form" class="checkout-form hr-card hr-panel hr-stack">
+        <form id="checkout-form" class="checkout-shell checkout-form hr-card hr-panel hr-stack">
         <h2 class="checkout-form__title">Datos del comprador</h2>
         <div class="field hr-field">
           <label class="hr-label" for="customer-name">Nombre completo</label>
@@ -46,15 +49,15 @@
         <p class="secure-note hr-help">Hidden Room no recibe ni almacena los datos de tu tarjeta. El formulario seguro lo procesa Mercado Pago.</p>
         <p class="checkout-policy-note hr-help">Al continuar confirmaras el resumen mostrado. <a href="https://wa.me/525542881737" target="_blank" rel="noopener noreferrer">Soporte por WhatsApp</a>.</p>
         </form>
-        <section id="payment-panel" class="payment-panel hr-card hr-panel hr-stack" hidden>
-          <div class="payment-panel__heading">
+        <section id="payment-panel" class="payment-panel checkout-payment-panel hr-card hr-panel hr-stack" hidden>
+          <div class="payment-panel__heading checkout-payment-panel__heading">
             <div>
               <p class="eyebrow hr-eyebrow">Tarjeta</p>
-              <h2>Pago con Card Payment Brick</h2>
+              <h2 id="payment-title">Pago con Card Payment Brick</h2>
             </div>
             <button id="payment-back" class="secondary-button hr-btn" type="button">Editar datos</button>
           </div>
-          <p class="checkout-save-card">Se guarda de forma segura en Mercado Pago. Hidden Room no posee datos de tu tarjeta.</p>
+          <p class="checkout-save-card checkout-secure-note">Se procesa de forma segura con el proveedor de pago. Hidden Room no posee datos de tu tarjeta.</p>
           <div id="cardPaymentBrick_container"></div>
           <p id="payment-status" class="secure-note hr-help" aria-live="polite"></p>
         </section>
@@ -70,7 +73,7 @@
   <script src="../site.js?v=20261213-global-nav-v3"></script>
   <script src="../analytics/analytics.js?v=20261002-runtime-assets-v1"></script>
   <script src="payment-config.js?v=20260808-mp-test"></script>
-  <script type="module" src="store.js?v=20261019-store-catalog-beats-v6"></script>
+  <script type="module" src="store.js?v=20261214-unified-checkout-v1"></script>
 </body>
 </html>
 
