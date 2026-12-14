@@ -18,7 +18,7 @@
 
 // Release marker: 20261213-dashboard-syntax-hotfix-v2
 
-import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261213-cloud-folder-transfer-v5";
+import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261213-cloud-folder-transfer-v6";
 import { getHrDisclosureState, renderHrDisclosure } from "../assets/js/hr-disclosure.js?v=20261028-hr-disclosure-v2";
 import { initProfileAvatarEditor } from "../assets/js/profile-avatar-editor.js?v=20261213-portal-profile-avatar-v1";
 import { createCrmController } from "./crm.js?v=20261112-crm-commercial-hardening-v1";
@@ -288,6 +288,23 @@ async function uploadCloudFileToPath(file, targetPath = '/') {
     fileName: file.name,
     url: cloudUploadResultUrl(payload) || buildCloudFileFallbackUrl(currentPath, file.name),
   };
+}
+
+async function copyCloudFileToPath(sourceFile, targetPath = '/') {
+  const response = await cloudApiFetch(`${CLOUD_HIDDENROOM_URL.replace(/\/$/, '')}/api/copy`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      path: normalizeCloudPath(sourceFile.path),
+      name: sourceFile.name,
+      destinationPath: normalizeCloudPath(targetPath),
+      type: 'file',
+    }),
+  });
+  if (response.status === 404 || response.status === 405) return false;
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body?.error || `No se pudo copiar el archivo (${response.status})`);
+  return true;
 }
 
 async function updateCloudFileSharing(pathValue, fileName, privacy) {
@@ -11662,22 +11679,33 @@ async function prepareDownloadValues(form, values) {
           setDownloadUploadProgress(form, 24 + Math.round((fileNumber / Math.max(totalFiles, 1)) * 54), `Ya existe ${fileNumber} de ${totalFiles}`);
           continue;
         }
-        setDownloadUploadProgress(form, progressBeforeFile, `Descargando ${fileNumber} de ${totalFiles}`);
-        let localFile;
-        try {
-          localFile = source?.kind === 'folder'
-            ? await cloudSourceToFile(sourceFile, { supabase, cloudOrigin: CLOUD_HIDDENROOM_URL })
-            : sourceFile.file;
-        } catch (error) {
-          throw new Error(`No se pudo descargar "${sourceFile.name}": ${error?.message || 'Cloud no devolvió el archivo.'}`);
+        let copiedInternally = false;
+        if (source?.kind === 'folder') {
+          setDownloadUploadProgress(form, progressBeforeFile, `Copiando ${fileNumber} de ${totalFiles}`);
+          try {
+            copiedInternally = await copyCloudFileToPath(sourceFile, destination);
+          } catch (error) {
+            throw new Error(`No se pudo copiar "${sourceFile.name}": ${error?.message || 'Cloud rechazó la copia interna.'}`);
+          }
         }
-        setDownloadUploadProgress(form, progressBeforeFile, `Subiendo ${fileNumber} de ${totalFiles}`);
-        try {
-          await uploadCloudFileToPath(localFile, destination);
-          existingFiles.add(sourceFile.name);
-        } catch (error) {
-          throw new Error(`No se pudo subir "${sourceFile.name}": ${error?.message || 'Cloud rechazó el archivo.'}`);
+        if (!copiedInternally) {
+          setDownloadUploadProgress(form, progressBeforeFile, `Descargando ${fileNumber} de ${totalFiles}`);
+          let localFile;
+          try {
+            localFile = source?.kind === 'folder'
+              ? await cloudSourceToFile(sourceFile, { supabase, cloudOrigin: CLOUD_HIDDENROOM_URL, timeoutMs: 30000 })
+              : sourceFile.file;
+          } catch (error) {
+            throw new Error(`No se pudo descargar "${sourceFile.name}": ${error?.message || 'Cloud no devolvió el archivo.'}`);
+          }
+          setDownloadUploadProgress(form, progressBeforeFile, `Subiendo ${fileNumber} de ${totalFiles}`);
+          try {
+            await uploadCloudFileToPath(localFile, destination);
+          } catch (error) {
+            throw new Error(`No se pudo subir "${sourceFile.name}": ${error?.message || 'Cloud rechazó el archivo.'}`);
+          }
         }
+        existingFiles.add(sourceFile.name);
         setDownloadUploadProgress(form, 24 + Math.round((fileNumber / Math.max(totalFiles, 1)) * 54), `Copiando carpeta · ${fileNumber} de ${totalFiles}`);
       }
       values.type = 'folder';
