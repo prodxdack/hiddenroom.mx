@@ -18,7 +18,7 @@
 
 // Release marker: 20261213-dashboard-syntax-hotfix-v2
 
-import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261213-cloud-folder-transfer-v4";
+import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261213-cloud-folder-transfer-v5";
 import { getHrDisclosureState, renderHrDisclosure } from "../assets/js/hr-disclosure.js?v=20261028-hr-disclosure-v2";
 import { initProfileAvatarEditor } from "../assets/js/profile-avatar-editor.js?v=20261213-portal-profile-avatar-v1";
 import { createCrmController } from "./crm.js?v=20261112-crm-commercial-hardening-v1";
@@ -307,12 +307,19 @@ async function createCloudFolder(folderName, basePath = state.erpCloud.currentPa
 
 async function createCloudFolderAt(basePath, folderName) {
   if (!folderName) return null;
+  const normalizedBasePath = normalizeCloudPath(basePath);
+  const normalizedFolderName = folderName.trim();
+  const currentListing = await listCloudFiles(normalizedBasePath);
+  if (currentListing.pending) throw new Error('Cloud está procesando la carpeta. Intenta de nuevo.');
+  if (currentListing.folders.some((item) => String(item?.name || item) === normalizedFolderName)) {
+    return { ok: true, existed: true };
+  }
   const response = await cloudApiFetch(`${CLOUD_HIDDENROOM_URL.replace(/\/$/, '')}/api/folders`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      path: normalizeCloudPath(basePath),
-      name: folderName.trim(),
+      path: normalizedBasePath,
+      name: normalizedFolderName,
     }),
   });
 
@@ -320,6 +327,12 @@ async function createCloudFolderAt(basePath, folderName) {
     const error = await response.json().catch(() => null);
     const message = error?.error || `No se pudo crear la carpeta (${response.status})`;
     if (response.status === 409 || /exist|existe|already/i.test(message)) return { ok: true, existed: true };
+    if (response.status >= 500) {
+      const verification = await listCloudFiles(normalizedBasePath).catch(() => null);
+      if (verification && !verification.pending && verification.folders.some((item) => String(item?.name || item) === normalizedFolderName)) {
+        return { ok: true, existed: true };
+      }
+    }
     throw new Error(message);
   }
 
