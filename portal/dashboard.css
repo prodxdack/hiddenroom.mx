@@ -1688,6 +1688,11 @@
   color: var(--white-faint);
 }
 
+.db-ticket-recipient-create {
+  border-top: var(--border-subtle);
+  color: var(--hr-teal, #24d6c5);
+}
+
 .db-user-picker__empty {
   color: var(--white-dim);
   font-size: var(--text-xs);

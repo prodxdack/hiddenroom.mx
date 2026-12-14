@@ -64,6 +64,25 @@ Deno.serve(async (req) => {
     return json({ error: "JSON inválido." }, 400);
   }
 
+  const admin = createClient(supabaseUrl, serviceRoleKey);
+  const { data: authData, error: authError } = await admin.auth.getUser(bearerToken);
+  const authUser = authData?.user;
+  if (authError || !authUser) return json({ error: "Tu sesión no es válida. Inicia sesión nuevamente." }, 401);
+
+  if (body.action === "search_recipients") {
+    const query = normalizeEmail(body.query);
+    if (!validEmail(query)) return json({ matches: [], can_create: false });
+
+    const { data: matches, error: searchError } = await admin
+      .from("users")
+      .select("email,display_name,username")
+      .eq("email", query)
+      .limit(1);
+
+    if (searchError) return json({ error: "No se pudo buscar usuarios." }, 500);
+    return json({ matches: matches ?? [], can_create: true });
+  }
+
   const ticketIds = Array.isArray(body.ticket_ids)
     ? [...new Set(body.ticket_ids.map((value) => cleanText(value, 80)).filter(Boolean))]
     : [cleanText(body.ticket_id, 80)].filter(Boolean);
@@ -71,11 +90,6 @@ Deno.serve(async (req) => {
   if (!ticketIds.length || ticketIds.length > 10 || !recipientEmail || !validEmail(recipientEmail)) {
     return json({ error: "Selecciona entre 1 y 10 tickets y captura un correo válido." }, 400);
   }
-
-  const admin = createClient(supabaseUrl, serviceRoleKey);
-  const { data: authData, error: authError } = await admin.auth.getUser(bearerToken);
-  const authUser = authData?.user;
-  if (authError || !authUser) return json({ error: "Tu sesión no es válida. Inicia sesión nuevamente." }, 401);
 
   const { data: sender, error: senderError } = await admin
     .from("users")

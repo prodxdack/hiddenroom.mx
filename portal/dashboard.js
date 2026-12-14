@@ -3991,10 +3991,11 @@ async function renderClientTickets() {
         <strong>Enviar tickets</strong>
         <p class="db-note">Selecciona los boletos que quieras enviar. Puedes enviar hasta 10 a la vez; si el correo no tiene cuenta, se creará y recibirá una invitación.</p>
       </div>
-      <label class="db-field">
-        <span>Correo de la persona receptora</span>
-        <input class="hr-input" name="recipient_email" type="email" autocomplete="email" maxlength="254" placeholder="persona@correo.com" required>
-      </label>
+      <div class="db-field db-ticket-recipient-picker db-user-picker">
+        <label for="ticket-recipient-email">Correo de la persona receptora</label>
+        <input id="ticket-recipient-email" class="hr-input" name="recipient_email" type="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254" placeholder="persona@correo.com" data-ticket-recipient-search required>
+        <div class="db-user-picker__menu" data-ticket-recipient-menu hidden></div>
+      </div>
       <div class="db-ticket-transfer-panel__footer">
         <span class="db-note" data-ticket-transfer-count>0 tickets seleccionados</span>
         <button class="btn-primary" type="submit" data-ticket-transfer-submit disabled>Enviar seleccionados</button>
@@ -4031,6 +4032,83 @@ function updateTicketTransferSelection(root = document) {
   const submit = panel.querySelector('[data-ticket-transfer-submit]');
   if (counter) counter.textContent = `${selected} ticket${selected === 1 ? '' : 's'} seleccionado${selected === 1 ? '' : 's'}`;
   if (submit) submit.disabled = selected < 1 || selected > 10;
+}
+
+let ticketRecipientLookupTimer = 0;
+let ticketRecipientLookupController = null;
+
+function renderTicketRecipientOptions(menu, matches = [], canCreate = false, query = '') {
+  const options = matches.map((match) => `
+    <button class="db-user-option" type="button" data-ticket-recipient-option data-email="${escapeAttr(match.email || '')}">
+      <span>${escapeHTML(match.display_name || match.username || match.email || 'Usuario')}</span>
+      <small>${escapeHTML(match.email || '')}</small>
+    </button>
+  `).join('');
+  const createOption = canCreate && validEmailForTicketRecipient(query) ? `
+    <button class="db-user-option db-ticket-recipient-create" type="button" data-ticket-recipient-option data-create-recipient="true" data-email="${escapeAttr(query)}">
+      <span>Crear usuario y enviar invitación</span>
+      <small>${escapeHTML(query)}</small>
+    </button>
+  ` : '';
+  menu.innerHTML = options || createOption || '<div class="db-user-picker__empty">Sigue escribiendo el correo.</div>';
+  menu.hidden = false;
+}
+
+function validEmailForTicketRecipient(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
+}
+
+async function lookupTicketRecipients(input) {
+  const form = input.closest('[data-ticket-transfer-form]');
+  const menu = form?.querySelector('[data-ticket-recipient-menu]');
+  if (!form || !menu) return;
+
+  const query = String(input.value || '').trim().toLowerCase();
+  window.clearTimeout(ticketRecipientLookupTimer);
+  ticketRecipientLookupController?.abort();
+  if (query.length < 2) {
+    menu.hidden = true;
+    menu.innerHTML = '';
+    return;
+  }
+
+  ticketRecipientLookupTimer = window.setTimeout(async () => {
+    ticketRecipientLookupController = new AbortController();
+    menu.innerHTML = '<div class="db-user-picker__empty">Buscando usuarios…</div>';
+    menu.hidden = false;
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (sessionError || !accessToken) return;
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/transfer-ticket`, {
+        method: 'POST',
+        signal: ticketRecipientLookupController.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ action: 'search_recipients', query }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'No se pudo buscar usuarios.');
+      if (String(input.value || '').trim().toLowerCase() !== query) return;
+      renderTicketRecipientOptions(menu, payload.matches || [], payload.can_create, query);
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
+      menu.innerHTML = '<div class="db-user-picker__empty">No se pudo completar la búsqueda.</div>';
+      menu.hidden = false;
+    }
+  }, 240);
+}
+
+function selectTicketRecipientOption(option) {
+  const picker = option?.closest('[data-ticket-transfer-form]');
+  const input = picker?.querySelector('[data-ticket-recipient-search]');
+  if (!input) return;
+  input.value = option.dataset.email || '';
+  input.dataset.recipientCreated = option.dataset.createRecipient === 'true' ? 'true' : 'false';
+  picker.querySelector('[data-ticket-recipient-menu]')?.setAttribute('hidden', '');
 }
 
 function safeDomId(value) {
@@ -13991,6 +14069,12 @@ function attachMainDelegation() {
       openCloudPickerFromButton(cloudButton);
       return;
     }
+    const ticketRecipientOption = e.target.closest?.('[data-ticket-recipient-option]');
+    if (ticketRecipientOption) {
+      e.preventDefault();
+      selectTicketRecipientOption(ticketRecipientOption);
+      return;
+    }
     const userOption = e.target.closest?.('.db-user-option[data-user-value]');
     if (!userOption) return;
     e.preventDefault();
@@ -14571,6 +14655,11 @@ function attachMainDelegation() {
   });
 
   main?.addEventListener('input', (e) => {
+    const ticketRecipientSearch = e.target.closest('[data-ticket-recipient-search]');
+    if (ticketRecipientSearch) {
+      lookupTicketRecipients(ticketRecipientSearch);
+      return;
+    }
     const tableSearch = e.target.closest('[data-table-search]');
     if (tableSearch) {
       const tableName = tableSearch.dataset.adminTableName;
