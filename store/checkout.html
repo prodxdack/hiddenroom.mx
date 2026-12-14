@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="../styles.css?v=20261213-no-emoji-icons-v1">
 
   <link rel="stylesheet" href="/styles-uiux-night.css?v=20261213-uiux-night-v6" data-hr-uiux-night>
-  <link rel="stylesheet" href="../checkout/checkout.css?v=20261214-unified-checkout-v1">
+  <link rel="stylesheet" href="../checkout/checkout.css?v=20261214-store-checkout-v2">
 </head>
 <body class="store-page checkout-page hr-page" data-page="checkout" data-hr-chrome data-hr-context="store">
   <div id="hr-global-nav"></div>
@@ -25,7 +25,7 @@
     <div class="page-title checkout-hero hr-stack">
       <p class="eyebrow hr-eyebrow">Hidden Room / Compra</p>
       <h1 class="hr-title-xl">COMPRA</h1>
-      <p class="checkout-hero__note"><i class="ph ph-shield-check" aria-hidden="true"></i> El pago se procesa de forma segura con el proveedor disponible.</p>
+      <p class="checkout-hero__note"><i class="ph ph-shield-check" aria-hidden="true"></i> El pago se procesa de forma segura con Stripe.</p>
     </div>
 
     <div class="checkout-layout hr-grid">
@@ -45,8 +45,15 @@
           <input id="customer-phone" class="hr-input" name="phone" type="tel" autocomplete="tel" required maxlength="30">
         </div>
         <p id="checkout-error" class="form-error hr-error" role="alert" aria-live="assertive"></p>
+        <fieldset class="checkout-payment-methods" aria-labelledby="checkout-payment-title">
+          <legend id="checkout-payment-title">Procesador de pago</legend>
+          <label class="checkout-payment-method">
+            <input type="radio" name="payment_provider" value="stripe" checked>
+            <span><strong>Tarjeta con Stripe</strong><small>Checkout seguro, sin capturar datos de tarjeta en Hidden Room.</small></span>
+          </label>
+        </fieldset>
         <button id="checkout-button" class="primary-button hr-btn hr-btn-primary hr-btn-block" type="submit">Continuar al pago</button>
-        <p class="secure-note hr-help">Hidden Room no recibe ni almacena los datos de tu tarjeta. El formulario seguro lo procesa Mercado Pago.</p>
+        <p class="secure-note hr-help">Hidden Room no recibe ni almacena los datos de tu tarjeta. Stripe procesa el pago en una página segura.</p>
         <p class="checkout-policy-note hr-help">Al continuar confirmaras el resumen mostrado. <a href="https://wa.me/525542881737" target="_blank" rel="noopener noreferrer">Soporte por WhatsApp</a>.</p>
         </form>
         <section id="payment-panel" class="payment-panel checkout-payment-panel hr-card hr-panel hr-stack" hidden>
@@ -59,7 +66,7 @@
           </div>
           <p class="checkout-save-card checkout-secure-note">Se procesa de forma segura con el proveedor de pago. Hidden Room no posee datos de tu tarjeta.</p>
           <div id="cardPaymentBrick_container"></div>
-          <p id="payment-status" class="secure-note hr-help" aria-live="polite"></p>
+          <p id="payment-status" class="secure-note hr-help" aria-live="polite">Preparando pago seguro…</p>
         </section>
       </div>
       <aside id="checkout-summary" class="summary-card hr-card hr-panel"></aside>
@@ -67,13 +74,13 @@
   </main>
 
   <footer class="store-footer">
-    <span>Pago procesado por Mercado Pago.</span>
+    <span>Pago procesado por Stripe.</span>
     <a href="https://wa.me/525542881737" target="_blank" rel="noopener noreferrer">Soporte por WhatsApp</a>
   </footer>
   <script src="../site.js?v=20261213-global-nav-v3"></script>
   <script src="../analytics/analytics.js?v=20261002-runtime-assets-v1"></script>
   <script src="payment-config.js?v=20260808-mp-test"></script>
-  <script type="module" src="store.js?v=20261214-unified-checkout-v1"></script>
+  <script type="module" src="store.js?v=20261214-store-stripe-checkout-v1"></script>
 </body>
 </html>
 

@@ -579,7 +579,7 @@ async function renderCart() {
       </article>`).join("");
 
     summary.innerHTML = orderSummaryMarkup(items, true);
-    summary.insertAdjacentHTML("beforeend", '<p class="summary-next-step">Revisa este resumen y continua al checkout para capturar tus datos y pagar con Mercado Pago.</p>');
+    summary.insertAdjacentHTML("beforeend", '<p class="summary-next-step">Revisa este resumen y continua al checkout para capturar tus datos y pagar con Stripe.</p>');
     itemsContainer.onclick = async (event) => {
       const quantityButton = event.target.closest("[data-quantity]");
       const removeButton = event.target.closest("[data-remove]");
@@ -631,6 +631,7 @@ async function initializeCheckout() {
   const paymentPanel = document.getElementById("payment-panel");
   const paymentStatus = document.getElementById("payment-status");
   const paymentBack = document.getElementById("payment-back");
+  const providerInput = document.querySelector('input[name="payment_provider"]:checked');
   const viewAs = await Promise.resolve(window.HiddenRoomViewAs?.ready?.());
 
   let items = [];
@@ -705,9 +706,26 @@ async function initializeCheckout() {
         throw new Error("Completa nombre, correo y teléfono.");
       }
 
-      trackStoreEvent("payment_attempt", { provider: "mercadopago" });
-      enterPaymentStep({ form, paymentPanel, button, titleElement: document.getElementById("payment-title"), title: "Pago con Card Payment Brick", status: paymentStatus, buttonLabel: "Preparando pago…" });
-      paymentStatus.textContent = "Carga el formulario seguro para ingresar tu tarjeta.";
+      const provider = providerInput?.value || "stripe";
+      const containsBeatLicense = items.some((item) => item.license_id);
+      if (provider !== "stripe") throw new Error("Stripe es el único procesador disponible.");
+
+      // Standard Store products use the same one-page-to-Stripe flow as
+      // Tickets. Beat licenses keep their existing protected delivery path
+      // until the backend supports Stripe fulfillment for license assets.
+      if (!containsBeatLicense) {
+        trackStoreEvent("payment_attempt", { provider: "stripe" });
+        enterPaymentStep({ form, paymentPanel, button, titleElement: document.getElementById("payment-title"), title: "Pago con Stripe", status: paymentStatus, buttonLabel: "Redirigiendo…" });
+        paymentStatus.textContent = "Redirigiendo a Stripe…";
+        const stripeUrl = await createStripeCheckout(customerData, items);
+        trackStoreEvent("payment_result", { provider: "stripe", result: "redirect" });
+        window.location.assign(stripeUrl);
+        return;
+      }
+
+      trackStoreEvent("payment_attempt", { provider: "legacy-license-flow" });
+      enterPaymentStep({ form, paymentPanel, button, titleElement: document.getElementById("payment-title"), title: "Pago seguro de licencia", status: paymentStatus, buttonLabel: "Preparando pago…" });
+      paymentStatus.textContent = "Cargando el formulario seguro de licencia…";
 
       const total = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
       paymentForm?.unmount();
@@ -726,24 +744,24 @@ async function initializeCheckout() {
           paymentStatus.textContent = "Formulario listo.";
         },
         onError: (error) => {
-          console.error("Mercado Pago Brick error", error);
-          paymentStatus.textContent = "Mercado Pago no pudo cargar el formulario.";
+          console.error("License payment form error", error);
+          paymentStatus.textContent = "No se pudo cargar el formulario de licencia.";
         },
         onSubmit: async (cardData) => {
-          paymentStatus.textContent = "Procesando pago...";
+          paymentStatus.textContent = "Procesando pago…";
           try {
             const result = await createMercadoPagoOrder(customerData, items, cardData, Boolean(currentSession?.user));
             if (["approved", "paid", "authorized"].includes(result.status)) {
-              trackStoreEvent("payment_result", { provider: "mercadopago", result: "approved" });
+              trackStoreEvent("payment_result", { provider: "legacy-license-flow", result: "approved" });
               clearCart();
-              window.location.assign(`success.html?provider=mercadopago&order_id=${encodeURIComponent(result.order_id)}`);
+              window.location.assign(`success.html?provider=license&order_id=${encodeURIComponent(result.order_id)}`);
               return;
             }
-            paymentStatus.textContent = `Mercado Pago respondio: ${result.status || "pendiente"}.`;
+            paymentStatus.textContent = `El pago respondió: ${result.status || "pendiente"}.`;
             throw new Error("El pago no fue aprobado.");
           } catch (error) {
-            const message = error instanceof Error ? error.message : "Mercado Pago rechazo la solicitud.";
-            trackStoreEvent("payment_result", { provider: "mercadopago", result: "error" });
+            const message = error instanceof Error ? error.message : "No se pudo procesar la licencia.";
+            trackStoreEvent("payment_result", { provider: "legacy-license-flow", result: "error" });
             paymentStatus.textContent = message;
             throw error;
           }
@@ -814,7 +832,7 @@ function initializeSuccess() {
   document.getElementById("success-refresh")?.addEventListener("click", refreshSuccessOrderState);
   refreshSuccessOrderState();
   const query = new URLSearchParams(window.location.search);
-  const sessionId = null; // Stripe legacy remains available but is out of the active release flow.
+  const sessionId = query.get("session_id");
   const provider = query.get("provider");
   const detail = document.getElementById("success-detail");
   const accountAction = document.getElementById("success-account-action");
@@ -833,7 +851,7 @@ function initializeSuccess() {
 async function refreshSuccessOrderState() {
   const query = new URLSearchParams(window.location.search);
   const orderId = query.get("order_id");
-  const sessionId = null; // Stripe legacy remains available but is out of the active release flow.
+  const sessionId = query.get("session_id");
   const statusElement = document.getElementById("success-status");
   const detail = document.getElementById("success-detail");
   const refresh = document.getElementById("success-refresh");
@@ -857,7 +875,7 @@ async function refreshSuccessOrderState() {
     paid: ["Pago confirmado", "Tu pago fue confirmado. La descarga aparece en Mis compras."],
     cancelled: ["Pago cancelado", "La orden fue cancelada y no se habilito ninguna descarga."],
     refunded: ["Pago reembolsado", "La orden fue reembolsada."],
-    pending: ["Pago pendiente", "Mercado Pago aun esta confirmando la orden."],
+    pending: ["Pago pendiente", "Stripe aun esta confirmando la orden."],
   };
   const [label, message] = states[order.status] || ["Procesando pago", "La orden esta siendo validada por el proveedor."];
   statusElement.textContent = label;
