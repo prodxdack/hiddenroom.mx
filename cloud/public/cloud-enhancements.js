@@ -25,7 +25,7 @@ function currentPath() {
 async function token(force = false) {
   if (window.HRCloudLocalSession?.base) return window.HRCloudLocalSession.token(force);
   const result = await supabase.auth.getSession();
-  if (!result.data.session?.access_token) throw Error('Sesion requerida.');
+  if (!result.data.session?.access_token) throw Error('Sesión requerida.');
   return result.data.session.access_token;
 }
 async function api(url, options) {
@@ -114,8 +114,8 @@ function updateSelectionControls() {
   const label = button.querySelector('.selection-label');
   button.classList.toggle('active', custom.selectionMode);
   button.setAttribute('aria-pressed', String(custom.selectionMode));
-  button.title = custom.selectionMode ? 'Cancelar seleccion multiple' : 'Seleccionar varios';
-  if (label) label.textContent = custom.selectionMode ? 'Cancelar selecci�n' : 'Seleccionar varios';
+  button.title = custom.selectionMode ? 'Cancelar selección múltiple' : 'Seleccionar varios';
+  if (label) label.textContent = custom.selectionMode ? 'Cancelar selección' : 'Seleccionar varios';
   if (count) {
     count.hidden = !custom.selected.size;
     count.textContent = String(custom.selected.size);
@@ -168,7 +168,7 @@ function renderActionMenu() {
   const items = actionItemsForMenu();
   const hasItems = items.length > 0;
   const onlyFolders = hasItems && items.every((item) => item.type === 'folder');
-  const favoriteLabel = items.length === 1 && custom.favorites.has(favoriteKey(items[0].path, items[0].name)) ? 'Quitar de favoritos' : 'A�adir a favoritos';
+  const favoriteLabel = items.length === 1 && custom.favorites.has(favoriteKey(items[0].path, items[0].name)) ? 'Quitar de favoritos' : 'Añadir a favoritos';
   menu.innerHTML = actionMenuItems.map((action) => {
     const disabled = !hasItems || (action.key === 'favorite' && onlyFolders);
     const label = action.key === 'favorite' ? favoriteLabel : action.label;
@@ -229,12 +229,12 @@ async function runActionMenu(kind) {
       await json('/api/favorites', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: item.path, name: item.name, type: 'file', favorite: shouldFavorite }) });
     }
     await loadFavoriteRows();
-    setStatus(shouldFavorite ? 'A�adido a favoritos.' : 'Quitado de favoritos.');
+    setStatus(shouldFavorite ? 'Añadido a favoritos.' : 'Quitado de favoritos.');
     decorateFiles();
     return;
   }
   if (kind === 'delete') {
-    if (!confirm('�Mover ' + items.length + ' elemento' + (items.length === 1 ? '' : 's') + ' a la papelera?')) return;
+    if (!confirm('¿Mover ' + items.length + ' elemento' + (items.length === 1 ? '' : 's') + ' a la papelera?')) return;
     for (const item of items) await api('/api/item?path=' + encodeURIComponent(item.path) + '&type=' + encodeURIComponent(item.type) + '&name=' + encodeURIComponent(item.name), { method: 'DELETE' });
     await refreshAfterAction();
     setStatus('Elemento' + (items.length === 1 ? '' : 's') + ' movido' + (items.length === 1 ? '' : 's') + ' a la papelera.');
@@ -290,11 +290,11 @@ function renderCustom(data, mode) {
   document.getElementById('list').hidden = true;
   document.getElementById('loading').hidden = true;
   document.getElementById('empty').hidden = Boolean(filtered.length);
-  document.getElementById('empty-title').textContent = mode === 'favorites' ? 'Aun no tienes favoritos' : 'La papelera esta vacia';
-  document.getElementById('empty-copy').textContent = mode === 'favorites' ? 'Pulsa el corazon de un archivo para guardarlo aqui.' : 'Los archivos que muevas a la papelera apareceran aqui.';
+  document.getElementById('empty-title').textContent = mode === 'favorites' ? 'Aún no tienes favoritos' : 'La papelera está vacía';
+  document.getElementById('empty-copy').textContent = mode === 'favorites' ? 'Pulsa el corazón de un archivo para guardarlo aquí.' : 'Los archivos que muevas a la papelera aparecerán aquí.';
   document.getElementById('item-count').textContent = filtered.length + ' elemento' + (filtered.length === 1 ? '' : 's');
   document.getElementById('sidebar-path').textContent = mode === 'favorites' ? 'Favoritos' : 'Papelera';
-  document.getElementById('storage-label').textContent = mode === 'favorites' ? 'Archivos marcados con corazon' : 'Elementos eliminados recientemente';
+  document.getElementById('storage-label').textContent = mode === 'favorites' ? 'Archivos marcados con corazón' : 'Elementos eliminados recientemente';
   document.getElementById('folder-button').hidden = true;
   document.querySelector('.upload-control').hidden = true;
   document.getElementById('drop-hint').hidden = true;
@@ -327,7 +327,7 @@ async function toggleFavorite(button) {
     else custom.favorites.add(favoriteKey(path, name));
     decorateFiles();
   }
-  setStatus(isFavorite ? 'Quitado de favoritos.' : 'Anadido a favoritos.');
+  setStatus(isFavorite ? 'Quitado de favoritos.' : 'Añadido a favoritos.');
 }
 async function download(name, path) {
   const data = await json('/api/download-link?path=' + encodeURIComponent(path) + '&name=' + encodeURIComponent(name) + '&mode=download');
@@ -363,7 +363,7 @@ function decorateFiles() {
     button.dataset.type = 'file';
     button.classList.add('favorite-button');
     button.classList.toggle('is-favorite', favorite);
-    button.title = favorite ? 'Quitar de favoritos' : 'Anadir a favoritos';
+    button.title = favorite ? 'Quitar de favoritos' : 'Añadir a favoritos';
     button.innerHTML = '<i class="ph ' + (favorite ? 'ph-heart-fill' : 'ph-heart') + '"></i>';
   });
   decorateSelection();
