@@ -32,10 +32,10 @@ No se ejecutaron migraciones, funciones ni despliegues de Supabase. Los cambios 
 
 ### Media
 
-- El archivo editorial ahora usa `media/articles/index.json` cuando la consulta remota no devuelve publicaciones.
-- Los artículos individuales usan `content/media/articles.json` como fallback, con conversión segura de Markdown básico a HTML.
-- Se evita llamar telemetría y relacionados remotos para artículos estáticos.
-- Se conservaron los CTA hacia Beat Store, Studio y Tickets.
+- Supabase quedó como única fuente de publicaciones visibles; Media ya no publica catálogos ni artículos estáticos locales cuando la consulta remota está vacía o falla.
+- Se eliminaron definitivamente el catálogo JSON, el contenido JSON, el script de fallback, el índice, sitemap y las páginas HTML estáticas de artículos.
+- Las rutas eliminadas responden 404 en la copia local y no vuelven a aparecer en el feed.
+- Se conservaron los CTA hacia Beat Store, Studio y Tickets para publicaciones que sí existan en el CMS.
 
 ### Home
 
@@ -54,7 +54,7 @@ Empresas fue auditada en móvil y escritorio; su formulario y CTA no mostraron d
 - `node --check` para `media/post.js`, `media/media.js`, `studio/studio.js` y `empresas/empresas.js`.
 - `git diff --check` sin errores.
 - Playwright en 390, 768 y 1440 px para Store y Studio.
-- Playwright local para formularios de Studio y Empresas, búsqueda/fallback de Media y alternancia de Login.
+- Playwright local para formularios de Studio y Empresas, consulta remota del feed Media y alternancia de Login.
 - Auditoría de enlaces internos, IDs duplicados, imágenes sin `alt` y controles sin nombre.
 - QA de producción en Home, Tickets, Store Checkout, Studio, Empresas, Media, artículo Media, Academia y Portal: HTTP 200 y cero errores de consola.
 - No se realizaron compras, cobros ni pruebas que modificaran datos reales.
@@ -72,7 +72,7 @@ Archivos principales:
 - `studio-mobile-before.png` / `studio-mobile-after.png`
 - `studio-desktop-before.png` / `studio-desktop-after.png`
 - `media-mobile-before.png` / `media-mobile-after.png`
-- `media-post-after.png`
+- `media-post-after.png` (captura histórica antes del retiro de artículos estáticos)
 - `empresas-mobile-before.png` / `empresas-desktop-before.png`
 - `academia-mobile-after.png` / `academia-desktop-after.png`
 - `portal-mobile-audit-current.png`
@@ -100,6 +100,7 @@ Archivos principales:
 - `studio/studio.css`
 - `media/media.js`
 - `media/post.js`
+- Eliminados: `content/media/articles.json`, `media/static-articles.js`, `media/articles/index.json`, `media/articles/index.html`, `media/articles/sitemap.xml` y las tres páginas HTML estáticas de artículos.
 - `academia/index.html`
 - `portal/index.html`
 - `index.html`
@@ -124,7 +125,6 @@ Rutas recomendadas para revisar:
 - `/studio/`
 - `/empresas/`
 - `/media/`
-- `/media/post.html?slug=elegir-una-licencia-para-tu-siguiente-lanzamiento`
 - `/academia/`
 - `/portal/`
 - `/tickets/`

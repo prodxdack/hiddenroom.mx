@@ -120,58 +120,18 @@ async function loadFeatured() {
 
   if (error) {
     console.error("[Media] editorial selection:", error);
-    await loadStaticFallback();
+    editorialStatus.hidden = false;
+    editorialStatus.textContent = "La selección editorial no está disponible en este momento.";
     return;
   }
   if (!data?.length) {
-    await loadStaticFallback();
+    editorialStatus.hidden = false;
+    editorialStatus.textContent = "No hay publicaciones destacadas.";
     return;
   }
   state.editorialIds = data.map((post) => post.id).filter(Boolean);
   featuredGrid.innerHTML = data.map((post, index) => card(post, index === 0 ? "lead" : "secondary")).join("");
   featuredSection.hidden = false;
-}
-
-async function loadStaticFallback({ renderFeatured = true } = {}) {
-  try {
-    const response = await fetch("./articles/index.json", { headers: { Accept: "application/json" } });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const payload = await response.json();
-    if (payload.schemaVersion !== 1 || !Array.isArray(payload.articles) || !payload.articles.length) return;
-
-    const posts = payload.articles.map((article) => ({
-      slug: article.slug,
-      title: article.title,
-      excerpt: article.excerpt,
-      category: article.category,
-      author_name: article.author,
-      published_at: article.publishedAt,
-      cover_image: article.coverImage,
-      url: article.url,
-    }));
-    if (renderFeatured) {
-      featuredGrid.innerHTML = posts.slice(0, 3).map((post, index) => card(post, index === 0 ? "lead" : "secondary")).join("");
-      featuredSection.hidden = false;
-      editorialStatus.hidden = true;
-    }
-    state.staticFallback = posts;
-  } catch (error) {
-    console.error("[Media] static editorial fallback:", error);
-  }
-}
-
-async function ensureStaticArchiveFallback() {
-  if (!state.staticFallback) await loadStaticFallback({ renderFeatured: false });
-  return state.staticFallback || [];
-}
-
-function filteredStaticPosts() {
-  const term = search.value.trim().toLowerCase();
-  return (state.staticFallback || []).filter((post) => {
-    const matchesCategory = !category.value || post.category === category.value;
-    const haystack = `${post.title} ${post.excerpt}`.toLowerCase();
-    return matchesCategory && (!term || haystack.includes(term));
-  });
 }
 
 async function loadPosts(reset = false) {
@@ -195,26 +155,18 @@ async function loadPosts(reset = false) {
 
   if (error) {
     console.error("[Media] feed:", error);
-    await ensureStaticArchiveFallback();
     postsGrid.querySelector(".media-loading")?.remove();
-    const fallbackPosts = filteredStaticPosts();
-    postsGrid.innerHTML = fallbackPosts.length
-      ? fallbackPosts.map((post) => card(post)).join("")
-      : '<div class="media-empty"><h2>Sin publicaciones</h2><p>Prueba otra búsqueda o categoría.</p></div>';
-    status.textContent = fallbackPosts.length
-      ? `${fallbackPosts.length} publicaciones disponibles en el archivo.`
-      : "No encontramos publicaciones con esos filtros.";
+    postsGrid.innerHTML = '<div class="media-empty"><h2>Sin publicaciones</h2><p>El archivo Media no está disponible en este momento.</p></div>';
+    status.textContent = "El archivo Media no está disponible en este momento.";
     state.done = true;
     return;
   }
 
-  if (!data?.length && !state.staticFallback) await ensureStaticArchiveFallback();
   postsGrid.querySelector(".media-loading")?.remove();
-  const fallbackPosts = filteredStaticPosts();
-  const posts = data?.length ? data : fallbackPosts;
+  const posts = data || [];
   postsGrid.insertAdjacentHTML("beforeend", posts.map((post) => card(post)).join(""));
   state.page += 1;
-  state.done = state.staticFallback ? true : from + (data?.length || 0) >= (count || 0) || (data?.length || 0) < PAGE_SIZE;
+  state.done = from + posts.length >= (count || 0) || posts.length < PAGE_SIZE;
 
   if (!postsGrid.children.length) {
     status.textContent = "No encontramos publicaciones con esos filtros.";

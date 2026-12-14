@@ -111,79 +111,6 @@ function renderNextStep(post) {
   section.hidden = false;
 }
 
-function markdownToSafeHtml(markdown = "") {
-  const escape = (value) => escapeHTML(value).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  const inline = (value) => escape(value).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, href) => {
-    const safeHref = /^(https?:|mailto:|\/|#)/i.test(href) ? href : "#";
-    return `<a href="${escapeHTML(safeHref)}">${label}</a>`;
-  });
-  const blocks = [];
-  let paragraph = [];
-  let list = [];
-  const flushParagraph = () => {
-    if (paragraph.length) blocks.push(`<p>${inline(paragraph.join(" "))}</p>`);
-    paragraph = [];
-  };
-  const flushList = () => {
-    if (list.length) blocks.push(`<ul>${list.map((item) => `<li>${inline(item)}</li>`).join("")}</ul>`);
-    list = [];
-  };
-
-  String(markdown).split(/\r?\n/).forEach((line) => {
-    const value = line.trim();
-    if (!value) {
-      flushParagraph();
-      flushList();
-      return;
-    }
-    const heading = value.match(/^(#{2,3})\s+(.+)$/);
-    if (heading) {
-      flushParagraph();
-      flushList();
-      blocks.push(`<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`);
-      return;
-    }
-    const bullet = value.match(/^[-*]\s+(.+)$/);
-    if (bullet) {
-      flushParagraph();
-      list.push(bullet[1]);
-      return;
-    }
-    flushList();
-    paragraph.push(value);
-  });
-  flushParagraph();
-  flushList();
-  return blocks.join("");
-}
-
-async function loadStaticArticle(articleSlug) {
-  try {
-    const response = await fetch("../content/media/articles.json", { headers: { Accept: "application/json" } });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const articles = await response.json();
-    const source = Array.isArray(articles) ? articles.find((item) => item.slug === articleSlug) : null;
-    if (!source) return null;
-    return {
-      id: `static-${source.slug}`,
-      slug: source.slug,
-      title: source.title,
-      excerpt: source.excerpt,
-      category: source.category || "Media",
-      author_name: source.author || "Hidden Room Media",
-      published_at: source.publishedAt,
-      updated_at: source.publishedAt,
-      cover_image: source.coverImage,
-      content: markdownToSafeHtml(source.body),
-      tags: [],
-      views: 0,
-    };
-  } catch (error) {
-    console.warn("[Media] static article fallback:", error);
-    return null;
-  }
-}
-
 async function loadRelated(post) {
   const { data } = await supabase
     .from("media_posts")
@@ -213,7 +140,7 @@ async function init() {
     .eq("status", "published")
     .maybeSingle();
   const remotePost = result.data;
-  const post = remotePost || await loadStaticArticle(slug);
+  const post = remotePost;
 
   if (!post) {
     console.error("[Media] post:", result.error);
