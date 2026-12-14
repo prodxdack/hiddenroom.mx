@@ -9593,6 +9593,16 @@ function getDownloadCloudPicker(form) {
 }
 const beatSaleCloudPickerRecords = new Set();
 
+function openCloudPickerFromButton(button) {
+  const form = button?.closest('form');
+  if (!form) return;
+  if (button.matches('[data-beat-sale-cloud]')) {
+    getBeatSaleCloudPicker(form)?.open();
+    return;
+  }
+  getDownloadCloudPicker(form)?.open();
+}
+
 function getBeatSaleCloudPicker(form) {
   if (!form) return null;
   for (const record of [...beatSaleCloudPickerRecords]) {
@@ -13842,6 +13852,12 @@ function attachMainDelegation() {
   // the menu. Select immediately on pointerdown so tapping an option is reliable.
   main?.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse') return;
+    const cloudButton = e.target.closest?.('[data-download-cloud], [data-beat-sale-cloud]');
+    if (cloudButton) {
+      e.preventDefault();
+      openCloudPickerFromButton(cloudButton);
+      return;
+    }
     const userOption = e.target.closest?.('.db-user-option[data-user-value]');
     if (!userOption) return;
     e.preventDefault();
@@ -13893,19 +13909,13 @@ function attachMainDelegation() {
 
     const beatSaleCloudButton = e.target.closest("[data-beat-sale-cloud]");
     if (beatSaleCloudButton) {
-      const form = beatSaleCloudButton.closest("form");
-      const existing = [...beatSaleCloudPickerRecords].find((record) => record.form === form);
-      const picker = getBeatSaleCloudPicker(form);
-      if (!existing) picker?.open();
+      openCloudPickerFromButton(beatSaleCloudButton);
       return;
     }
 
     const downloadCloudButton = e.target.closest("[data-download-cloud]");
     if (downloadCloudButton) {
-      const form = downloadCloudButton.closest("form");
-      const existing = [...downloadCloudPickerRecords].find((record) => record.form === form);
-      const picker = getDownloadCloudPicker(form);
-      if (!existing) picker?.open();
+      openCloudPickerFromButton(downloadCloudButton);
       return;
     }
 
