@@ -18,7 +18,7 @@
 
 // Release marker: 20261213-dashboard-syntax-hotfix-v2
 
-import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261213-cloud-folder-transfer-v2";
+import { cloudSourceToFile, createCloudSourcePicker, joinCloudPath, walkCloudSource } from "../assets/js/cloud-source-picker.js?v=20261213-cloud-folder-transfer-v3";
 import { getHrDisclosureState, renderHrDisclosure } from "../assets/js/hr-disclosure.js?v=20261028-hr-disclosure-v2";
 import { initProfileAvatarEditor } from "../assets/js/profile-avatar-editor.js?v=20261213-portal-profile-avatar-v1";
 import { createCrmController } from "./crm.js?v=20261112-crm-commercial-hardening-v1";
@@ -13982,9 +13982,9 @@ function attachMainDelegation() {
   // Touch browsers may delay the synthetic click until after focusout closes
   // the menu. Select immediately on pointerdown so tapping an option is reliable.
   main?.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse') return;
     const cloudButton = e.target.closest?.('[data-download-cloud], [data-beat-sale-cloud]');
     if (cloudButton) {
+      if (e.pointerType === 'mouse') return;
       e.preventDefault();
       openCloudPickerFromButton(cloudButton);
       return;
@@ -13992,6 +13992,7 @@ function attachMainDelegation() {
     const userOption = e.target.closest?.('.db-user-option[data-user-value]');
     if (!userOption) return;
     e.preventDefault();
+    userOption.dataset.hrUserPickerHandled = 'true';
     selectUserPickerOption(userOption);
   });
 
@@ -14086,6 +14087,10 @@ function attachMainDelegation() {
 
     const userOption = e.target.closest('.db-user-option[data-user-value]');
     if (userOption) {
+      if (userOption.dataset.hrUserPickerHandled === 'true') {
+        delete userOption.dataset.hrUserPickerHandled;
+        return;
+      }
       selectUserPickerOption(userOption);
       return;
     }
