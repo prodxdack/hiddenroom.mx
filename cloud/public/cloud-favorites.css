@@ -73,9 +73,14 @@
 
 .favorite-button:hover,
 .favorite-button.is-favorite {
-  border-color: #e0525d77;
-  background: var(--redsoft);
+  border-color: rgba(224, 82, 93, .72);
+  background: rgba(224, 82, 93, .16);
   color: var(--danger);
+}
+
+.favorite-button.is-favorite .ph-heart {
+  color: var(--danger);
+  filter: drop-shadow(0 0 5px rgba(224, 82, 93, .28));
 }
 
 .custom-file-card .card-menu {

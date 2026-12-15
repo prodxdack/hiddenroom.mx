@@ -108,6 +108,83 @@ function ensureActionControls() {
   button.innerHTML = '<i class="ph ph-dots-three-vertical" aria-hidden="true"></i>';
   search.appendChild(button);
 }
+function ensureCloudNavigation() {
+  const sidebar = document.querySelector('.sidebar');
+  if (!sidebar || sidebar.querySelector('.cloud-nav')) return;
+  const nav = document.createElement('nav');
+  nav.className = 'cloud-nav';
+  nav.setAttribute('aria-label', 'Navegación de archivos');
+  nav.innerHTML = '<p class="cloud-nav-label">Archivos</p><button class="cloud-nav-item active" data-cloud-view="files" type="button"><i class="ph ph-folder-simple" aria-hidden="true"></i><span>Mis archivos</span></button><button class="cloud-nav-item" data-cloud-view="favorites" type="button"><i class="ph ph-heart" aria-hidden="true"></i><span>Favoritos</span></button><button class="cloud-nav-item" data-cloud-view="trash" type="button"><i class="ph ph-trash" aria-hidden="true"></i><span>Papelera</span></button>';
+  sidebar.insertBefore(nav, sidebar.querySelector('.storage-card') || sidebar.firstChild);
+}
+function syncCloudNavigation() {
+  const mode = custom.mode || 'files';
+  const sidebarPath = document.getElementById('sidebar-path');
+  if (sidebarPath && mode === 'files' && currentPath() === '/') sidebarPath.textContent = 'Mis archivos';
+  document.querySelectorAll('.cloud-nav-item').forEach((button) => {
+    const active = button.dataset.cloudView === mode;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-current', active ? 'page' : 'false');
+  });
+}
+function ensurePreviewNavigation() {
+  const header = document.querySelector('#preview-dialog .preview-header');
+  if (!header || header.querySelector('.preview-navigation')) return;
+  const navigation = document.createElement('div');
+  navigation.className = 'preview-navigation';
+  navigation.innerHTML = '<button class="preview-nav-button" data-preview-nav="previous" type="button" aria-label="Archivo anterior" title="Archivo anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button><span class="preview-position" aria-live="polite"></span><button class="preview-nav-button" data-preview-nav="next" type="button" aria-label="Archivo siguiente" title="Archivo siguiente"><i class="ph ph-caret-right" aria-hidden="true"></i></button>';
+  header.insertBefore(navigation, header.querySelector('.close-btn'));
+}
+function visiblePreviewButtons() {
+  const surface = document.querySelector('#grid:not([hidden]), #list:not([hidden])') || document.getElementById('grid');
+  return surface ? [...surface.querySelectorAll('[data-action="preview"][data-name]')] : [];
+}
+function syncPreviewNavigation() {
+  ensurePreviewNavigation();
+  const dialog = document.getElementById('preview-dialog');
+  const position = dialog?.querySelector('.preview-position');
+  const previous = dialog?.querySelector('[data-preview-nav="previous"]');
+  const next = dialog?.querySelector('[data-preview-nav="next"]');
+  if (!dialog || !position || !previous || !next) return;
+  const buttons = visiblePreviewButtons();
+  const name = document.getElementById('preview-title')?.textContent?.trim();
+  const index = buttons.findIndex((button) => button.dataset.name === name);
+  const hasPosition = dialog.open && index >= 0;
+  position.textContent = hasPosition ? `${index + 1} de ${buttons.length}` : '';
+  previous.disabled = !hasPosition || index <= 0;
+  next.disabled = !hasPosition || index >= buttons.length - 1;
+}
+function movePreview(direction) {
+  const buttons = visiblePreviewButtons();
+  const name = document.getElementById('preview-title')?.textContent?.trim();
+  const index = buttons.findIndex((button) => button.dataset.name === name);
+  const target = buttons[index + direction];
+  if (target) target.click();
+}
+function ensureFavoriteButtons() {
+  const path = currentPath();
+  document.querySelectorAll('.file-card .card-menu, .list-row .row-menu').forEach((menu) => {
+    const owner = menu.closest('.file-card, .list-row');
+    const source = owner?.matches('.file-card') ? owner : owner?.querySelector('[data-name]');
+    const name = owner?.dataset.name || source?.dataset.name;
+    if (!name || owner?.dataset.action === 'open' || owner?.dataset.type === 'folder' || owner?.querySelector('[data-type="folder"]')) return;
+    let button = menu.querySelector('.favorite-button');
+    if (!button) {
+      button = document.createElement('button');
+      button.className = 'mini favorite-button';
+      button.type = 'button';
+      button.dataset.cloudAction = 'favorite';
+      button.dataset.type = 'file';
+      menu.insertBefore(button, menu.firstChild);
+    }
+    button.dataset.path = path;
+    button.dataset.name = name;
+    const favorite = custom.favorites.has(favoriteKey(path, name));
+    button.classList.toggle('is-favorite', favorite);
+    button.title = favorite ? 'Quitar de favoritos' : 'Añadir a favoritos';
+    button.innerHTML = favoriteIcon(favorite);
+  });
+}
 function decorateAccessibleControls() {
   const labels = {
     open: 'Abrir carpeta',
@@ -128,8 +205,7 @@ function decorateAccessibleControls() {
     if (button.id === 'sort-direction') return;
     const action = button.dataset.action || button.dataset.cloudAction;
     const label = labels[action];
-    const accessibleLabel = button.title || label;
-    if (accessibleLabel) button.setAttribute('aria-label', accessibleLabel);
+    if (label && !button.getAttribute('aria-label')) button.setAttribute('aria-label', label);
     if (label && !button.title) button.title = label;
   });
 }
@@ -338,6 +414,7 @@ function renderCustom(data, mode) {
   document.querySelector('.upload-control').hidden = true;
   document.getElementById('drop-hint').hidden = true;
   document.querySelectorAll('#cloud-menu [data-view]').forEach((button) => button.classList.toggle('active', button.dataset.view === mode));
+  syncCloudNavigation();
   decorateSelection();
 }
 async function openCustom(mode) {
@@ -397,21 +474,7 @@ async function purge(id, name) {
 }
 function decorateFiles() {
   if (custom.mode !== 'files') return;
-  const path = currentPath();
-  document.querySelectorAll('.file-card .card-menu .mini, .list-row .row-menu .mini').forEach((button) => {
-    if (button.dataset.action !== 'preview' && !button.querySelector('.ph-eye')) return;
-    const name = button.dataset.name;
-    if (!name) return;
-    const favorite = custom.favorites.has(favoriteKey(path, name));
-    button.dataset.action = 'favorite';
-    button.dataset.cloudAction = 'favorite';
-    button.dataset.path = path;
-    button.dataset.type = 'file';
-    button.classList.add('favorite-button');
-    button.classList.toggle('is-favorite', favorite);
-    button.title = favorite ? 'Quitar de favoritos' : 'Añadir a favoritos';
-    button.innerHTML = favoriteIcon(favorite);
-  });
+  ensureFavoriteButtons();
   decorateSelection();
 }
 function showFiles() {
@@ -534,6 +597,19 @@ document.getElementById('search-input').addEventListener('input', (event) => {
     renderCustom(custom.data, custom.mode);
   }
 }, true);
+document.addEventListener('click', (event) => {
+  const view = event.target.closest('[data-cloud-view]');
+  if (view) {
+    event.preventDefault();
+    document.getElementById('menu-' + view.dataset.cloudView)?.click();
+    return;
+  }
+  const navigation = event.target.closest('[data-preview-nav]');
+  if (navigation) {
+    event.preventDefault();
+    movePreview(navigation.dataset.previewNav === 'previous' ? -1 : 1);
+  }
+}, true);
 loadFavoriteRows().then(() => decorateFiles()).catch((error) => setStatus(error.message, true));
 supabase.auth.onAuthStateChange((event) => {
   if (event === 'SIGNED_IN') loadFavoriteRows().then(() => decorateFiles()).catch((error) => setStatus(error.message, true));
@@ -546,11 +622,24 @@ const observer = new MutationObserver(() => {
 observer.observe(document.getElementById('grid'), { childList: true, subtree: true });
 ensureSelectionControls();
 ensureActionControls();
+ensureCloudNavigation();
+ensurePreviewNavigation();
 updateSelectionControls();
 decorateSelection();
 syncExplorerControls();
 document.addEventListener('click', () => requestAnimationFrame(syncExplorerControls), true);
+const previewObserver = new MutationObserver(() => requestAnimationFrame(syncPreviewNavigation));
+previewObserver.observe(document.getElementById('preview-dialog'), { childList: true, subtree: true, characterData: true, attributes: true });
+document.addEventListener('click', () => requestAnimationFrame(() => {
+  syncCloudNavigation();
+  syncPreviewNavigation();
+}), true);
 addEventListener('keydown', (event) => {
+  const dialog = document.getElementById('preview-dialog');
+  if (dialog?.open && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    event.preventDefault();
+    movePreview(event.key === 'ArrowLeft' ? -1 : 1);
+  }
   if (event.key === 'Escape') {
     setMenu(false);
     closeActionMenu();
