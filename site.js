@@ -3305,7 +3305,7 @@ function injectUiuxNightStyles() {
   if (document.querySelector("link[data-hr-uiux-night]")) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "/styles-uiux-night.css?v=20261213-uiux-night-v6";
+  link.href = "/styles-uiux-night.css?v=20261215-responsive-nav-cta-v1";
   link.dataset.hrUiuxNight = "true";
   document.head.append(link);
 }
@@ -3363,7 +3363,9 @@ function renderGlobalNav() {
           ${renderMoreNav(activeModule, navPath)}
         </nav>
         <div class="hr-nav__mobile-controls">
-          <a class="hr-nav__mobile-cta" href="/store/beat_store/" data-hr-funnel-event="store_entry">Beat Store</a>
+          <a class="hr-nav__mobile-cta" href="/store/beat_store/" data-hr-responsive-cta data-hr-funnel-event="store_entry" aria-label="Beat Store">
+            <span data-hr-responsive-cta-label aria-live="polite">Beat Store</span>
+          </a>
           <div class="${actionsClass}">${renderNavActions(module)}</div>
           <button class="hr-nav__mobile-toggle" type="button" aria-label="Abrir menú"
             aria-controls="hr-global-drawer" aria-expanded="false">
@@ -3624,6 +3626,53 @@ function initHomeRotatingCta() {
   schedule();
 }
 
+function initResponsiveNavCta() {
+  const link = document.querySelector("[data-hr-responsive-cta]");
+  const label = link?.querySelector("[data-hr-responsive-cta-label]");
+  if (!link || !label) return;
+
+  const destinations = [
+    { label: "Beat Store", href: "/store/beat_store/", event: "store_entry" },
+    { label: "Estudio", href: "/studio/", event: "studio_entry" },
+    { label: "Tickets", href: "/tickets/", event: "tickets_entry" },
+  ];
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  const interval = 4600;
+  let activeIndex = 0;
+  let timer = null;
+  let paused = false;
+
+  const render = (nextIndex, animate = true) => {
+    activeIndex = (nextIndex + destinations.length) % destinations.length;
+    const destination = destinations[activeIndex];
+    if (animate && !reducedMotion) link.classList.add("is-switching");
+    link.href = destination.href;
+    link.dataset.hrFunnelEvent = destination.event;
+    link.setAttribute("aria-label", destination.label);
+    label.textContent = destination.label;
+    window.setTimeout(() => link.classList.remove("is-switching"), reducedMotion ? 0 : 420);
+  };
+
+  const schedule = () => {
+    window.clearTimeout(timer);
+    if (paused || document.hidden) return;
+    timer = window.setTimeout(() => {
+      render(activeIndex + 1);
+      schedule();
+    }, interval);
+  };
+
+  link.addEventListener("mouseenter", () => { paused = true; window.clearTimeout(timer); });
+  link.addEventListener("mouseleave", () => { paused = false; schedule(); });
+  link.addEventListener("focusin", () => { paused = true; window.clearTimeout(timer); });
+  link.addEventListener("focusout", (event) => {
+    if (!link.contains(event.relatedTarget)) { paused = false; schedule(); }
+  });
+  document.addEventListener("visibilitychange", schedule);
+  render(0, false);
+  schedule();
+}
+
 document.addEventListener("click", (event) => {
   const banner = event.target.closest("#hr-view-as-banner");
   if (banner?.dataset.hrSuppressClick === "true") {
@@ -3658,6 +3707,7 @@ attachGlobalSessionSync();
 initGlobalFooter();
 initGlobalCopyEditor();
 initHomeRotatingCta();
+initResponsiveNavCta();
 
 document.querySelectorAll(".site-status").forEach(el => {
   el.textContent = SITE_STATUS;

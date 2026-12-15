@@ -1,5 +1,8 @@
 /* Hidden Room UI/UX night pass — additive, token-first, page-safe. */
 .hr-nav__mobile-cta {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: none;
   min-height: 34px;
   align-items: center;
@@ -13,6 +16,34 @@
   text-decoration: none;
   text-transform: uppercase;
   transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease;
+}
+
+.hr-nav__mobile-cta::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  background: linear-gradient(110deg, rgba(255, 255, 255, .18), transparent 42%, rgba(255, 255, 255, .08) 58%, transparent 76%);
+  transform: translateX(-120%);
+  transition: transform .55s cubic-bezier(.2, .8, .2, 1);
+}
+
+.hr-nav__mobile-cta.is-switching::before,
+.hr-nav__mobile-cta:hover::before,
+.hr-nav__mobile-cta:focus-visible::before { transform: translateX(120%); }
+
+.hr-nav__mobile-cta [data-hr-responsive-cta-label] {
+  display: inline-block;
+  transition: opacity .18s ease, transform .18s ease;
+}
+
+.hr-nav__mobile-cta.is-switching [data-hr-responsive-cta-label] {
+  animation: hr-responsive-nav-cta-label-in .42s cubic-bezier(.2, .8, .2, 1);
+}
+
+@keyframes hr-responsive-nav-cta-label-in {
+  0% { opacity: .2; transform: translateY(7px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
 .hr-nav__mobile-cta:hover,
@@ -1501,6 +1532,10 @@ body.docs-page .hero-cta {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hr-nav__mobile-cta,
+  .hr-nav__mobile-cta::before,
+  .hr-nav__mobile-cta [data-hr-responsive-cta-label] { transition: none; animation: none !important; }
+
   .home-page .hero-rotating-cta,
   .home-page .hero-rotating-cta::before,
   .home-page .hero-rotating-cta__label,
