@@ -126,10 +126,6 @@ function showInviteModal(notificationId, rawUsername, access) {
   overlay.innerHTML = `
     <div class="beat-store-invite-modal__backdrop" data-beat-store-invite-close></div>
     <section class="beat-store-invite-modal__dialog hr-panel">
-      <header class="beat-store-invite-modal__header">
-        <div class="beat-store-invite-modal__brand"><span class="beat-store-invite-modal__mark">HR</span><span>Beat Store / Acceso de productor</span></div>
-        <span class="beat-store-invite-modal__badge">Revisión requerida</span>
-      </header>
       <h2 id="beat-store-invite-title"><span>ACCESO</span><span>DE PRODUCTOR</span><span data-beat-store-invite-username></span></h2>
       <p class="beat-store-invite-modal__lede">Tu acceso a Beat Store ya está listo para publicar, gestionar y dar a conocer tu catálogo.</p>
       <div class="beat-store-invite-modal__plan" aria-label="Plan de productor">
