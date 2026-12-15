@@ -3305,7 +3305,7 @@ function injectUiuxNightStyles() {
   if (document.querySelector("link[data-hr-uiux-night]")) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "/styles-uiux-night.css?v=20261215-responsive-nav-cta-v2";
+  link.href = "/styles-uiux-night.css?v=20261215-responsive-nav-cta-v3";
   link.dataset.hrUiuxNight = "true";
   document.head.append(link);
 }
@@ -3584,6 +3584,7 @@ function initHomeRotatingCta() {
   let activeIndex = 0;
   let timer = null;
   let paused = false;
+  let touchStartX = null;
 
   const render = (nextIndex, animate = true) => {
     activeIndex = (nextIndex + destinations.length) % destinations.length;
@@ -3621,6 +3622,18 @@ function initHomeRotatingCta() {
   root.addEventListener("focusout", (event) => {
     if (!root.contains(event.relatedTarget)) { paused = false; schedule(); }
   });
+  root.addEventListener("touchstart", (event) => {
+    touchStartX = event.changedTouches[0]?.clientX ?? null;
+  }, { passive: true });
+  root.addEventListener("touchend", (event) => {
+    if (touchStartX === null) return;
+    const deltaX = event.changedTouches[0]?.clientX - touchStartX;
+    touchStartX = null;
+    if (!Number.isFinite(deltaX) || Math.abs(deltaX) < 38) return;
+    event.preventDefault();
+    render(activeIndex + (deltaX < 0 ? 1 : -1));
+    schedule();
+  }, { passive: false });
   document.addEventListener("visibilitychange", schedule);
   render(0, false);
   schedule();
@@ -3637,7 +3650,7 @@ function initResponsiveNavCta() {
     { label: "Tickets", href: "/tickets/", event: "tickets_entry" },
   ];
   const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-  const interval = 4600;
+  const interval = 2800;
   let activeIndex = Math.floor(Math.random() * destinations.length);
   let timer = null;
   let paused = false;

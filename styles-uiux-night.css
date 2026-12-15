@@ -1477,6 +1477,7 @@ body.docs-page .hero-cta {
 
 .home-page .hero-rotating-cta {
   position: relative;
+  touch-action: pan-y;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
