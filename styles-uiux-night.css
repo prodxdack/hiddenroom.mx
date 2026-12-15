@@ -1510,12 +1510,8 @@ body.docs-page .hero-cta {
 .home-page .hero-rotating-cta:focus-visible::before,
 .home-page .hero-rotating-cta.is-switching::before { transform: translateX(120%); }
 
-.home-page .hero-rotating-cta__label,
-.home-page .hero-rotating-cta__arrow { transition: opacity .22s ease, transform .22s ease; }
+.home-page .hero-rotating-cta__label { transition: opacity .22s ease, transform .22s ease; }
 .home-page .hero-rotating-cta.is-switching .hero-rotating-cta__label { animation: hr-rotating-cta-label-in .52s cubic-bezier(.2, .8, .2, 1); }
-.home-page .hero-rotating-cta.is-switching .hero-rotating-cta__arrow { animation: hr-rotating-cta-arrow-in .52s cubic-bezier(.2, .8, .2, 1); }
-
-.home-page .hero-rotating-cta__arrow { font-size: 1.25em; line-height: 1; }
 .home-page .hero-rotating-cta__rail { display: flex; align-items: center; gap: 16px; min-height: 18px; }
 .home-page .hero-rotating-cta__kicker { color: var(--hr-muted, #aaa); font: 500 10px/1 var(--font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; }
 .home-page .hero-rotating-cta__dots { display: inline-flex; align-items: center; gap: 5px; }
@@ -1524,8 +1520,6 @@ body.docs-page .hero-cta {
 .home-page .hero-rotating-cta__dot.is-active { width: 24px; background: var(--red, #e60012); }
 
 @keyframes hr-rotating-cta-label-in { 0% { opacity: .2; transform: translateY(12px); } 100% { opacity: 1; transform: translateY(0); } }
-@keyframes hr-rotating-cta-arrow-in { 0% { opacity: .2; transform: translate(8px, 8px); } 100% { opacity: 1; transform: translate(0, 0); } }
-
 @media (max-width: 620px) {
   .home-page .hero-rotating-cta { width: min(100%, 320px); min-width: 0; }
   .home-page .hero-rotating-cta__rail { width: min(100%, 320px); justify-content: space-between; }
@@ -1539,6 +1533,5 @@ body.docs-page .hero-cta {
   .home-page .hero-rotating-cta,
   .home-page .hero-rotating-cta::before,
   .home-page .hero-rotating-cta__label,
-  .home-page .hero-rotating-cta__arrow,
   .home-page .hero-rotating-cta__dot { transition: none; animation: none !important; }
 }

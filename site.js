@@ -3305,7 +3305,7 @@ function injectUiuxNightStyles() {
   if (document.querySelector("link[data-hr-uiux-night]")) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "/styles-uiux-night.css?v=20261215-responsive-nav-cta-v1";
+  link.href = "/styles-uiux-night.css?v=20261215-responsive-nav-cta-v2";
   link.dataset.hrUiuxNight = "true";
   document.head.append(link);
 }
@@ -3638,7 +3638,7 @@ function initResponsiveNavCta() {
   ];
   const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   const interval = 4600;
-  let activeIndex = 0;
+  let activeIndex = Math.floor(Math.random() * destinations.length);
   let timer = null;
   let paused = false;
 
@@ -3669,7 +3669,7 @@ function initResponsiveNavCta() {
     if (!link.contains(event.relatedTarget)) { paused = false; schedule(); }
   });
   document.addEventListener("visibilitychange", schedule);
-  render(0, false);
+  render(activeIndex, false);
   schedule();
 }
 
