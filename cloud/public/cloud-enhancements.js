@@ -129,7 +129,7 @@ function decorateAccessibleControls() {
     const action = button.dataset.action || button.dataset.cloudAction;
     const label = labels[action];
     const accessibleLabel = button.title || label;
-    if (accessibleLabel && !button.getAttribute('aria-label')) button.setAttribute('aria-label', accessibleLabel);
+    if (accessibleLabel) button.setAttribute('aria-label', accessibleLabel);
     if (label && !button.title) button.title = label;
   });
 }
