@@ -4,7 +4,7 @@ El checkout de tickets queda preparado para enviar correos mediante Resend despu
 
 ## Configuración desde Admin
 
-Entra a `/tickets/admin.html` con una cuenta administradora y usa la tarjeta **Correo de tickets**. Pega ahí la API key de Resend y, si hace falta, actualiza el remitente o la URL. La interfaz envía la clave al RPC protegido y la guarda en Supabase Vault; después de guardar la clave nunca vuelve a mostrarse.
+Entra a `/tickets/admin.html` con una cuenta administradora y usa la tarjeta **Correo de tickets**. Solo necesitas pegar la API key de Resend. El remitente `Hidden Room Tickets <tickets@hiddenroom.mx>` y la URL `https://hiddenroom.mx` ya están configurados como valores predeterminados. La interfaz envía la clave al RPC protegido y la guarda en Supabase Vault; después de guardar la clave nunca vuelve a mostrarse.
 
 Como alternativa operativa, la misma configuración puede existir como secretos de Edge Functions en el proyecto de producción `rpcunbkstadgngqrjafp`:
 

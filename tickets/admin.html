@@ -12,7 +12,7 @@
   <link rel="icon" type="image/webp" href="/assets/img/orange_logo.webp">
   <link rel="stylesheet" href="../assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
   <link rel="stylesheet" href="../styles-20260809.css?v=20261213-no-emoji-icons-v1">
-  <link rel="stylesheet" href="tickets.css?v=20261215-resend-admin-v1">
+  <link rel="stylesheet" href="tickets.css?v=20261215-resend-admin-v2">
   <link rel="stylesheet" href="/styles-uiux-night.css?v=20261215-responsive-nav-cta-v4" data-hr-uiux-night>
 </head>
 <body class="tickets-page hr-page" data-hr-chrome data-hr-context="tickets">
@@ -84,16 +84,16 @@
           <input id="ticket-resend-api-key" name="api_key" type="password" autocomplete="new-password" spellcheck="false" placeholder="re_… · dejar vacío para conservar">
           <small>Empieza con <code>re_</code>. Nunca se muestra después de guardarla.</small>
         </label>
-        <label class="ticket-admin-settings__field">
+        <div class="ticket-admin-settings__field">
           <span>Remitente verificado</span>
-          <input id="ticket-resend-from" name="from" type="text" autocomplete="off" placeholder="Hidden Room Tickets &lt;tickets@hiddenroom.mx&gt;">
-          <small>Usa un correo o dominio verificado en Resend.</small>
-        </label>
-        <label class="ticket-admin-settings__field">
+          <output class="ticket-admin-settings__value">Hidden Room Tickets &lt;tickets@hiddenroom.mx&gt;</output>
+          <small>Configurado automáticamente con tu dominio verificado en Resend.</small>
+        </div>
+        <div class="ticket-admin-settings__field">
           <span>URL del sitio</span>
-          <input id="ticket-resend-site-url" name="site_url" type="url" autocomplete="url" placeholder="https://hiddenroom.mx">
-          <small>Se usa para los botones que llevan al Portal.</small>
-        </label>
+          <output class="ticket-admin-settings__value">https://hiddenroom.mx</output>
+          <small>Configurada automáticamente para los botones del Portal.</small>
+        </div>
         <p id="ticket-email-config-error" class="ticket-alert ticket-alert--error" role="alert" hidden></p>
         <div class="ticket-admin-settings__actions">
           <button class="ticket-btn ticket-btn--primary" type="submit">Guardar configuración</button>
@@ -103,7 +103,7 @@
     </section>
   </main>
   <script src="../site.js?v=20261215-responsive-nav-cta-v4"></script>
-  <script type="module" src="./admin.js?v=20261215-resend-admin-v1"></script>
+  <script type="module" src="./admin.js?v=20261215-resend-admin-v2"></script>
 </body>
 </html>
 

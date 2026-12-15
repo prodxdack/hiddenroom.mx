@@ -8,9 +8,9 @@ const emailError = document.getElementById("ticket-email-config-error");
 
 function renderEmailConfigStatus(config) {
   if (!emailStatus) return;
-  const configured = [config?.api_key_configured, config?.from_configured, config?.site_url_configured].filter(Boolean).length;
-  emailStatus.textContent = `${configured}/3 valores configurados.`;
-  emailStatus.dataset.state = configured === 3 ? "ready" : "pending";
+  const configured = Boolean(config?.api_key_configured);
+  emailStatus.textContent = configured ? "Resend listo · configuración predeterminada activa." : "Falta la API key de Resend.";
+  emailStatus.dataset.state = configured ? "ready" : "pending";
 }
 
 async function loadEmailConfig() {
@@ -34,10 +34,8 @@ emailForm?.addEventListener("submit", async (event) => {
   emailError.hidden = true;
   emailError.textContent = "";
   const apiKey = document.getElementById("ticket-resend-api-key")?.value.trim() || null;
-  const from = document.getElementById("ticket-resend-from")?.value.trim() || null;
-  const siteUrl = document.getElementById("ticket-resend-site-url")?.value.trim() || null;
-  if (!apiKey && !from && !siteUrl) {
-    emailError.textContent = "Escribe al menos un valor nuevo.";
+  if (!apiKey) {
+    emailError.textContent = "Pega tu API key de Resend para continuar.";
     emailError.hidden = false;
     return;
   }
@@ -50,8 +48,8 @@ emailForm?.addEventListener("submit", async (event) => {
   try {
     const { data, error } = await supabase.rpc("set_resend_config", {
       p_api_key: apiKey,
-      p_from: from,
-      p_site_url: siteUrl,
+      p_from: null,
+      p_site_url: null,
     });
     if (error) throw error;
     emailForm.reset();

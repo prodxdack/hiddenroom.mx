@@ -777,6 +777,18 @@
   font: 500 14px/1.2 var(--font-mono);
 }
 
+.ticket-admin-settings__value {
+  display: block;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid var(--hr-border);
+  background: rgba(240, 236, 228, .035);
+  color: var(--teal);
+  font: 500 14px/1.2 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
 .ticket-admin-settings__field input:focus-visible {
   outline: 2px solid var(--teal);
   outline-offset: 2px;
