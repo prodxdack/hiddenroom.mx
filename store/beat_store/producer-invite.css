@@ -17,16 +17,55 @@
 .beat-store-invite-modal__dialog {
   position: relative;
   z-index: 1;
-  width: min(440px, 100%);
-  max-height: min(90vh, 680px);
+  width: min(520px, 100%);
+  max-height: min(90vh, 720px);
   overflow: auto;
   display: grid;
-  gap: 16px;
-  padding: 24px;
-  border-radius: 10px;
-  border: 1px solid var(--hr-border, rgba(255, 255, 255, .16));
-  background: var(--hr-surface-strong, #101010);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, .45);
+  gap: 18px;
+  padding: clamp(22px, 4vw, 32px);
+  border-radius: 18px;
+  border: 1px solid rgba(240, 236, 228, .18);
+  background: linear-gradient(145deg, rgba(20, 20, 23, .99), rgba(10, 10, 12, .99));
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .62), 0 0 0 1px rgba(230, 0, 18, .08);
+}
+
+.beat-store-invite-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(240, 236, 228, .12);
+}
+
+.beat-store-invite-modal__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--hr-muted, #aaa);
+  font: 600 10px/1.3 var(--font-mono, monospace);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.beat-store-invite-modal__mark {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--hr-red, #e60012);
+  border-radius: 50%;
+  color: var(--hr-text, #f0ece4);
+  font-size: 9px;
+  letter-spacing: 0;
+}
+
+.beat-store-invite-modal__badge,
+.beat-store-invite-modal__legal-label {
+  color: var(--hr-red, #e60012);
+  font: 600 10px/1.3 var(--font-mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
 }
 
 .beat-store-invite-modal__eyebrow {
@@ -35,6 +74,14 @@
   font-size: 11px;
   letter-spacing: .14em;
   text-transform: uppercase;
+}
+
+.beat-store-invite-modal__lede {
+  max-width: 42ch;
+  margin: -8px 0 0;
+  color: var(--hr-muted, #aaa);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .beat-store-invite-modal h2 {
@@ -54,10 +101,10 @@
 .beat-store-invite-modal__plan {
   display: grid;
   gap: 3px;
-  padding: 10px 12px;
+  padding: 14px;
   border: 1px solid var(--hr-border, rgba(255, 255, 255, .14));
-  border-radius: 6px;
-  background: rgba(255, 255, 255, .035);
+  border-radius: 10px;
+  background: linear-gradient(110deg, rgba(230, 0, 18, .12), rgba(255, 255, 255, .035));
   color: var(--hr-text, #f0ece4);
 }
 
@@ -85,8 +132,10 @@
 .beat-store-invite-modal__legal {
   display: grid;
   gap: 14px;
-  padding-top: 16px;
-  border-top: 1px solid var(--hr-border, rgba(255, 255, 255, .12));
+  padding: 16px;
+  border: 1px solid rgba(230, 0, 18, .22);
+  border-radius: 12px;
+  background: rgba(230, 0, 18, .045);
 }
 
 .beat-store-invite-modal__consent {
@@ -107,18 +156,22 @@
 }
 
 .beat-store-invite-modal__consent a {
-  color: var(--hr-text, #f0ece4);
+  color: var(--hr-red, #e60012);
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+.beat-store-invite-modal__consent a:hover,
+.beat-store-invite-modal__consent a:focus-visible { color: #ff3d9a; }
 
 .beat-store-invite-modal__button {
   width: 100%;
   min-height: 46px;
   border: 0;
-  border-radius: 6px;
-  background: var(--hr-text, #f0ece4);
-  color: #0a0a0a;
+  border-radius: 8px;
+  background: var(--hr-red, #e60012);
+  color: #fff;
   font-weight: 700;
   transition: opacity .2s ease, transform .2s ease;
 }
@@ -140,10 +193,15 @@
   .beat-store-invite-modal__dialog {
     width: min(340px, calc(100vw - 20px));
     max-height: calc(100dvh - 20px);
-    gap: 11px;
+    gap: 12px;
     padding: 18px 16px;
-    border-radius: 8px;
+    border-radius: 16px;
   }
+
+  .beat-store-invite-modal__header { align-items: flex-start; }
+  .beat-store-invite-modal__brand { font-size: 8px; }
+  .beat-store-invite-modal__badge { max-width: 92px; text-align: right; font-size: 8px; }
+  .beat-store-invite-modal__mark { width: 24px; height: 24px; }
 
   .beat-store-invite-modal__eyebrow {
     font-size: 9px;
@@ -162,11 +220,13 @@
     line-height: 1.38;
   }
 
+  .beat-store-invite-modal__lede { margin-top: -5px; font-size: 12px; line-height: 1.4; }
+
   .beat-store-invite-modal__signature { font-size: 11px; }
 
   .beat-store-invite-modal__legal {
     gap: 10px;
-    padding-top: 11px;
+    padding: 12px;
   }
 
   .beat-store-invite-modal__consent {

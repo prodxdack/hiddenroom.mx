@@ -1,4 +1,4 @@
-import { createLegalService } from '../../assets/js/legal-service.js?v=20261031-global-legal-gate-v7';
+import { createLegalService } from '../../assets/js/legal-service.js?v=20261214-legal-modal-v1';
 
 const BEAT_STORE_INVITE_TYPE = "beat-store-invite";
 const BEAT_UPLOAD_PERMISSION_KEY = "beats.upload";
@@ -126,24 +126,29 @@ function showInviteModal(notificationId, rawUsername, access) {
   overlay.innerHTML = `
     <div class="beat-store-invite-modal__backdrop" data-beat-store-invite-close></div>
     <section class="beat-store-invite-modal__dialog hr-panel">
-      <p class="beat-store-invite-modal__eyebrow">Beat Store · Hidden Room</p>
-      <h2 id="beat-store-invite-title"><span>¡BIENVENIDO A</span><span>BEAT STORE,</span><span data-beat-store-invite-username></span></h2>
+      <header class="beat-store-invite-modal__header">
+        <div class="beat-store-invite-modal__brand"><span class="beat-store-invite-modal__mark">HR</span><span>Beat Store / Acceso de productor</span></div>
+        <span class="beat-store-invite-modal__badge">Revisión requerida</span>
+      </header>
+      <h2 id="beat-store-invite-title"><span>ACCESO</span><span>DE PRODUCTOR</span><span data-beat-store-invite-username></span></h2>
+      <p class="beat-store-invite-modal__lede">Tu acceso a Beat Store ya está listo para publicar, gestionar y dar a conocer tu catálogo.</p>
       <div class="beat-store-invite-modal__plan" aria-label="Plan de productor">
         <span class="beat-store-invite-modal__plan-label">PLAN DE PRODUCTOR</span>
         <strong data-beat-store-invite-plan></strong>
         <span data-beat-store-invite-limit></span>
       </div>
       <div class="beat-store-invite-modal__copy">
-        <p>Esperamos que nuestra plataforma te sea de gran ayuda para generar ingresos y dar a conocer tus beats. Si tienes quejas o sugerencias no dudes en contactarnos por WhatsApp o con tu PR.</p>
-        <p class="beat-store-invite-modal__signature">— Equipo de Hidden Room</p>
+        <p>Antes de entrar, confirma que revisaste las condiciones de publicación y distribución de Beat Store.</p>
+        <p class="beat-store-invite-modal__signature">Si necesitas ayuda, escríbenos por WhatsApp o con tu PR.</p>
       </div>
       <div class="beat-store-invite-modal__legal">
+        <span class="beat-store-invite-modal__legal-label">Antes de continuar</span>
         <label class="beat-store-invite-modal__consent">
           <input type="checkbox" data-beat-store-invite-consent>
           <span>Al usar Beat Store, confirmas que aceptas los <a href="/docs/#terminos-beat-store" target="_blank" rel="noopener noreferrer">términos y condiciones de Beat Store</a>.</span>
         </label>
         <p class="beat-store-invite-modal__status" data-beat-store-invite-status role="status" aria-live="polite"></p>
-        <button class="primary-button beat-store-invite-modal__button" type="button" data-beat-store-invite-accept aria-disabled="true" disabled>Aceptar</button>
+        <button class="primary-button beat-store-invite-modal__button" type="button" data-beat-store-invite-accept aria-disabled="true" disabled>Aceptar y continuar</button>
       </div>
     </section>
   `;

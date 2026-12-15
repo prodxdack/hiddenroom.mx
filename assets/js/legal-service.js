@@ -14,6 +14,20 @@ function normalizeRequirementList(requirements) {
   return Array.isArray(requirements) ? requirements.filter((item) => item?.document_id && item?.version_id) : [];
 }
 
+function displayLegalDocumentName(requirement) {
+  const key = String(requirement?.document_key || '').trim().toLowerCase();
+  const type = String(requirement?.document_type || '').trim().toLowerCase();
+  const name = String(requirement?.name || '').trim().toLowerCase();
+  if (key.includes('beatstore') || key.includes('producer')) return requirement?.name || 'Documento';
+  if (key === 'hiddenroom-privacy' || type === 'privacy' || name.includes('privacidad')) {
+    return 'Política de Privacidad';
+  }
+  if (key === 'hiddenroom-terms' || key === 'terminos-hidden-room' || type === 'terms' || name.includes('términos y condiciones')) {
+    return 'TyC';
+  }
+  return requirement?.name || 'Documento';
+}
+
 export async function sha256Hex(value) {
   const bytes = typeof value === 'string'
     ? new TextEncoder().encode(value)
@@ -199,11 +213,12 @@ export function renderLegalAcceptance(requirement, { inputId = '' } = {}) {
   const id = inputId || `legal-acceptance-${String(requirement.document_id).replace(/[^a-z0-9_-]/gi, '-')}`;
   const version = requirement.version_label ? ` · v${escapeHtml(requirement.version_label)}` : '';
   const required = requirement.is_required ? '<span class="hr-legal-acceptance__required">Obligatorio</span>' : '<span>Informativo</span>';
+  const documentName = displayLegalDocumentName(requirement);
   return `
     <label class="hr-legal-acceptance" data-legal-acceptance="${escapeHtml(requirement.document_id)}">
       <input id="${escapeHtml(id)}" type="checkbox" data-legal-acceptance-input="${escapeHtml(requirement.document_id)}" />
       <span>
-        Acepto <strong>${escapeHtml(requirement.name)}</strong>${version}.
+        Acepto <strong>${escapeHtml(documentName)}</strong>${version}.
         <small>${required}</small>
       </span>
     </label>
@@ -222,7 +237,7 @@ export function openLegalAcceptanceGate(options = {}) {
   return result;
 }
 
-async function openLegalAcceptanceGateNow({ service, requirements, title = 'Aceptación requerida', eyebrow = 'Hidden Room · Documento legal' } = {}) {
+async function openLegalAcceptanceGateNow({ service, requirements, title = 'TyC y Política de Privacidad', eyebrow = 'Hidden Room · Documento legal' } = {}) {
   const pending = normalizeRequirementList(requirements).filter((requirement) => requirement.is_required && !requirement.has_accepted);
   if (!pending.length) return true;
 
@@ -236,14 +251,13 @@ async function openLegalAcceptanceGateNow({ service, requirements, title = 'Acep
     <section class="hr-legal-gate__dialog hr-panel">
       <p class="hr-legal-gate__eyebrow">${escapeHtml(eyebrow)}</p>
       <h2 id="hr-legal-gate-title">${escapeHtml(title)}</h2>
-      <p class="hr-legal-gate__intro">Antes de continuar, revisa y acepta los documentos aplicables.</p>
       <div class="hr-legal-gate__documents">
         ${pending.map((requirement, index) => `
           <article class="hr-legal-gate__document">
             <div class="hr-legal-gate__document-header">
               <div>
                 <span class="section-label">${escapeHtml(requirement.document_type || 'Documento')}</span>
-                <h3>${escapeHtml(requirement.name)}</h3>
+                <h3>${escapeHtml(displayLegalDocumentName(requirement))}</h3>
                 <p>${escapeHtml(requirement.description || `Versión ${requirement.version_label || 'vigente'}.`)}</p>
               </div>
               ${requirement.storage_path ? `<button type="button" class="secondary-button" data-legal-gate-file="${escapeHtml(requirement.storage_path)}">Ver PDF</button>` : ''}
@@ -334,7 +348,7 @@ export function openGlobalLegalAcceptanceBanner(options = {}) {
   return result;
 }
 
-async function openGlobalLegalAcceptanceBannerNow({ service, requirements, title = 'Protegemos tus datos' } = {}) {
+async function openGlobalLegalAcceptanceBannerNow({ service, requirements, title = 'TyC y Política de Privacidad' } = {}) {
   const pending = normalizeRequirementList(requirements)
     .filter((requirement) => requirement.is_required && !requirement.has_accepted);
   if (!pending.length) return true;
@@ -346,7 +360,7 @@ async function openGlobalLegalAcceptanceBannerNow({ service, requirements, title
     const href = requirement.document_key === 'hiddenroom-privacy'
       ? '/docs/#politica-de-privacidad'
       : '/docs/#terminos-hidden-room';
-    return `<a href="${href}" target="_blank" rel="noopener noreferrer">${escapeHtml(requirement.name)}</a>`;
+    return `<a href="${href}" target="_blank" rel="noopener noreferrer">${escapeHtml(displayLegalDocumentName(requirement))}</a>`;
   });
 
   const overlay = document.createElement('div');
@@ -366,7 +380,7 @@ async function openGlobalLegalAcceptanceBannerNow({ service, requirements, title
       <div class="hr-global-legal-gate__actions">
         <label class="hr-global-legal-gate__consent">
           <input type="checkbox" data-global-legal-consent>
-          <span>Acepto los términos y condiciones de uso y la política de privacidad.</span>
+          <span>Acepto TyC y Política de Privacidad.</span>
         </label>
         <p class="hr-global-legal-gate__error" data-global-legal-error role="alert"></p>
         <button type="button" class="primary-button" data-global-legal-submit disabled>Aceptar y continuar</button>
