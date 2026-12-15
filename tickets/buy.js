@@ -66,7 +66,7 @@ const calculateTotals = (price, quantity) => {
   const serviceFee = roundMoney(subtotal * serviceFeeRate());
   return { subtotal, serviceFee, total: roundMoney(subtotal + serviceFee) };
 };
-const inventoryKey = (item) => `${item.ticket_type}::${Number(item.price).toFixed(2)}::${normalizePromoCode(item.promo_code)}::${item.promo_enabled ? "promo" : "regular"}::${Number(item.promo_units || 1)}::${Number(item.promo_price ?? item.price).toFixed(2)}`;
+const inventoryKey = (item) => `${item.ticket_name || item.ticket_type}::${item.ticket_type}::${Number(item.price).toFixed(2)}::${normalizePromoCode(item.promo_code)}::${item.promo_enabled ? "promo" : "regular"}::${Number(item.promo_units || 1)}::${Number(item.promo_price ?? item.price).toFixed(2)}`;
 const selectedInventory = () => inventory.find((item) => inventoryKey(item) === els.type.value);
 const selectedProvider = () => document.querySelector('input[name="payment_provider"]:checked')?.value || "stripe";
 const normalizePromoCode = (value) => String(value ?? "").trim().toUpperCase().replace(/\s+/g, "");
@@ -101,14 +101,14 @@ function updateSummary() {
   const packageLabel = selected.promo_enabled
     ? `${Number(selected.promo_units || 1)} boleto${Number(selected.promo_units || 1) === 1 ? "" : "s"} por ${money(selected.price)}`
     : `Precio unitario ${money(selected.price)}`;
-  els.summary.innerHTML = `<dl><div><dt>${selected.promo_enabled ? "Paquetes" : "Boletos"}</dt><dd>${esc(selected.ticket_type)} × ${packageQuantity}</dd></div><div><dt>Boletos físicos</dt><dd>${physicalQuantity}</dd></div><div><dt>Subtotal</dt><dd>${money(totals.subtotal)}</dd></div><div><dt>Comisión de servicio (10%)</dt><dd>${money(totals.serviceFee)}</dd></div><div class="is-total"><dt>Total a pagar</dt><dd>${money(totals.total)}</dd></div></dl><p>${Number(selected.available)} ${selected.promo_enabled ? "paquetes" : "boletos"} disponibles · ${packageLabel}</p>`;
+  els.summary.innerHTML = `<dl><div><dt>${selected.promo_enabled ? "Paquetes" : "Boletos"}</dt><dd>${esc(selected.ticket_name || selected.ticket_type)} × ${packageQuantity}</dd></div><div><dt>Boletos físicos</dt><dd>${physicalQuantity}</dd></div><div><dt>Subtotal</dt><dd>${money(totals.subtotal)}</dd></div><div><dt>Comisión de servicio (10%)</dt><dd>${money(totals.serviceFee)}</dd></div><div class="is-total"><dt>Total a pagar</dt><dd>${money(totals.total)}</dd></div></dl><p>${Number(selected.available)} ${selected.promo_enabled ? "paquetes" : "boletos"} disponibles · ${packageLabel}</p>`;
   syncTicketTypePickerSelection();
 }
 
 function ticketOptionLabel(item) {
   const units = Math.max(1, Number(item.promo_units || 1));
-  if (item.promo_enabled) return `${item.ticket_type} · ${units} boleto${units === 1 ? "" : "s"} por ${money(item.price)}`;
-  return `${item.ticket_type} · ${money(item.price)}`;
+  if (item.promo_enabled) return `${item.ticket_name || item.ticket_type} · ${units} boleto${units === 1 ? "" : "s"} por ${money(item.price)}`;
+  return `${item.ticket_name || item.ticket_type} · ${money(item.price)}`;
 }
 
 function renderTicketTypePicker() {
@@ -193,7 +193,7 @@ async function loadInventory() {
   els.type.innerHTML = inventory.map((item) => {
     const artistLabel = item.promo_artist ? ` · ${item.promo_artist}` : item.promo_enabled ? " · Promocional" : "";
     const promoLabel = item.promo_enabled ? ` · ${Number(item.promo_units || 1)} boleto${Number(item.promo_units || 1) === 1 ? "" : "s"} por ${money(item.price)}` : ` · ${money(item.price)}`;
-    return `<option value="${esc(inventoryKey(item))}">${esc(item.ticket_type)}${esc(artistLabel)}${promoLabel} (${item.available} disponibles)</option>`;
+    return `<option value="${esc(inventoryKey(item))}">${esc(item.ticket_name || item.ticket_type)}${esc(artistLabel)}${promoLabel} (${item.available} disponibles)</option>`;
   }).join("");
   renderTicketTypePicker();
   updateSummary();

@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Space+Grotesk:wght@400;500;600;700&family=Unbounded:wght@400;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../styles-20260809.css?v=20261213-no-emoji-icons-v1">
-  <link rel="stylesheet" href="./tickets.css?v=20261215-ticket-picker-v2">
+  <link rel="stylesheet" href="./tickets.css?v=20261215-ticket-names-v3">
 
   <link rel="stylesheet" href="/styles-uiux-night.css?v=20261213-uiux-night-v6" data-hr-uiux-night>
 </head>
@@ -85,6 +85,11 @@
               <option value="ACREDITACIÓN">ACREDITACIÓN</option>
               <option value="TEST">TEST · solo admin</option>
             </select>
+          </label>
+
+          <label class="ticket-field hr-field">
+            <span>Nombre público del ticket <small>aparece en la compra</small></span>
+            <input id="ticket-name" class="hr-input" name="ticket_name" type="text" maxlength="120" autocomplete="off" placeholder="FASE 1 🪅">
           </label>
 
           <label class="ticket-field hr-field">
@@ -230,7 +235,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
           crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="../site.js?v=20261214-global-membership-legal-v2"></script>
-  <script type="module" src="./tickets.js?v=20261215-ticket-picker-v2"></script>
+  <script type="module" src="./tickets.js?v=20261215-ticket-names-v3"></script>
 </body>
 </html>
 

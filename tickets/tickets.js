@@ -34,6 +34,7 @@ const els = {
   downloadPdfButton: document.getElementById("download-pdf-button"),
   refreshButton: document.getElementById("refresh-button"),
   ticketPrice: document.getElementById("ticket-price"),
+  ticketName: document.getElementById("ticket-name"),
   ticketPriceLabel: document.getElementById("ticket-price-label"),
   ticketPromoEnabled: document.getElementById("ticket-promo-enabled"),
   ticketPromoFields: document.getElementById("ticket-promo-fields"),
@@ -172,6 +173,7 @@ async function handleGenerateTickets(event) {
   const eventKey = normalizeEventKey(formData.get("event_key"));
   const quantity = Number.parseInt(formData.get("quantity"), 10);
   const ticketType = cleanTicketType(formData.get("ticket_type"));
+  const ticketName = cleanOptional(formData.get("ticket_name")) || ticketType;
   const promoEnabled = formData.get("promo_enabled") === "true";
   const promoScoped = formData.get("promo_scoped") !== "false";
   const promoCodes = promoEnabled && promoScoped ? parsePromoCodes(formData.get("promo_codes")) : [];
@@ -222,6 +224,7 @@ async function handleGenerateTickets(event) {
         qr_payload: buildValidationURL(folio),
         status: "valid",
         ticket_type: ticketType,
+        ticket_name: ticketName,
         price,
         promo_code: promoCodes[0] || null,
         promo_codes: promoCodes,

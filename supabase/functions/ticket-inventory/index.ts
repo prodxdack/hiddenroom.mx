@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
 
   const ticketsQuery = admin
     .from("event_tickets")
-    .select("ticket_type,price,promo_code,promo_codes,promo_enabled,promo_units,promo_price,promo_artist,reserved_until,store_order_id,sold_at")
+    .select("ticket_type,ticket_name,price,promo_code,promo_codes,promo_enabled,promo_units,promo_price,promo_artist,reserved_until,store_order_id,sold_at")
     .eq("event_key", eventKey)
     .eq("status", "valid")
     .neq("ticket_type", "COVER");
@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
   if (ticketsError) return json({ error: "No se pudo cargar la disponibilidad." }, 500);
 
   const now = Date.now();
-  const groups = new Map<string, { ticket_type: string; price: number; promo_code: string | null; promo_artist: string | null; promo_enabled: boolean; promo_units: number; promo_price: number | null; physical_available: number }>();
+  const groups = new Map<string, { ticket_type: string; ticket_name: string; price: number; promo_code: string | null; promo_artist: string | null; promo_enabled: boolean; promo_units: number; promo_price: number | null; physical_available: number }>();
   let promoUnlocked = false;
   for (const ticket of tickets ?? []) {
     const ticketPromoCode = normalizePromoCode(ticket.promo_code);
@@ -108,10 +108,12 @@ Deno.serve(async (req) => {
     const selectedCode = promoEnabled && ticketPromoCodes.length
       ? (promoCode && ticketPromoCodes.includes(promoCode) ? promoCode : (ticketPromoCodes[0] || null))
       : null;
+    const ticketName = cleanText(ticket.ticket_name, 120) || ticket.ticket_type;
     if (promoCode && promoEnabled && ticketPromoCodes.includes(promoCode)) promoUnlocked = true;
-    const key = `${ticket.ticket_type}::${price.toFixed(2)}::${selectedCode || ""}::${promoEnabled ? "promo" : "regular"}::${promoUnits}`;
+    const key = `${ticketName}::${ticket.ticket_type}::${price.toFixed(2)}::${selectedCode || ""}::${promoEnabled ? "promo" : "regular"}::${promoUnits}`;
     const current = groups.get(key) ?? {
       ticket_type: ticket.ticket_type,
+      ticket_name: ticketName,
       price,
       promo_code: selectedCode,
       promo_artist: cleanText(ticket.promo_artist, 120) || null,

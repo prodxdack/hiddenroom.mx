@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
 
   const { data: available, error: inventoryError } = await admin
     .from("event_tickets")
-    .select("price,promo_code,promo_codes,promo_artist,promo_enabled,promo_units,promo_price,reserved_until,store_order_id,sold_at")
+    .select("price,ticket_name,promo_code,promo_codes,promo_artist,promo_enabled,promo_units,promo_price,reserved_until,store_order_id,sold_at")
     .eq("event_key", eventKey)
     .eq("ticket_type", ticketType)
     .neq("ticket_type", "COVER")
@@ -161,6 +161,7 @@ Deno.serve(async (req) => {
     return json({ error: "El precio de este lote necesita revisión de Admin." }, 409);
   }
   const promoArtist = cleanText(priced[0]?.promo_artist, 120) || null;
+  const ticketName = cleanText(priced[0]?.ticket_name, 120) || ticketType;
 
   const subtotal = roundMoney(unitPrice * quantity);
   const serviceFee = roundMoney(subtotal * SERVICE_FEE_RATE);
@@ -182,6 +183,7 @@ Deno.serve(async (req) => {
       external_reference: reference,
       ticket_event_key: eventKey,
       ticket_type: ticketType,
+      ticket_name: ticketName,
       ticket_promo_code: effectivePromoCode || null,
       ticket_promo_artist: promoArtist,
       ticket_promo_units: promoUnits,
@@ -218,6 +220,7 @@ Deno.serve(async (req) => {
       kind: "event_ticket",
       event_key: eventKey,
       ticket_type: ticketType,
+      ticket_name: ticketName,
       promo_code: effectivePromoCode || null,
       promo_artist: promoArtist,
       promo_enabled: promoEnabled,
@@ -246,6 +249,7 @@ Deno.serve(async (req) => {
     "metadata[kind]": "event_ticket",
     "metadata[event_key]": eventKey,
     "metadata[ticket_type]": ticketType,
+    "metadata[ticket_name]": ticketName,
     "metadata[quantity]": String(quantity),
     "metadata[promo_code]": effectivePromoCode,
     "metadata[promo_enabled]": String(promoEnabled),
@@ -253,8 +257,8 @@ Deno.serve(async (req) => {
     "metadata[promo_price]": promoEnabled ? String(unitPrice) : "",
   });
   const lineItemName = promoEnabled
-    ? `${ticketType} · ${promoUnits} boleto${promoUnits === 1 ? "" : "s"} · Promoción`
-    : `${ticketType} · ${event.name}`;
+    ? `${ticketName} · ${promoUnits} boleto${promoUnits === 1 ? "" : "s"} · Promoción`
+    : ticketName;
   appendLineItem(params, 0, lineItemName, unitPrice, quantity, "ticket");
   if (serviceFee > 0) appendLineItem(params, 1, "Comisión de servicio", serviceFee, 1, "service_fee");
 
