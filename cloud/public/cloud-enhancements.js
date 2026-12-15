@@ -128,7 +128,8 @@ function decorateAccessibleControls() {
     if (button.id === 'sort-direction') return;
     const action = button.dataset.action || button.dataset.cloudAction;
     const label = labels[action];
-    if (label && !button.getAttribute('aria-label')) button.setAttribute('aria-label', label);
+    const accessibleLabel = button.title || label;
+    if (accessibleLabel && !button.getAttribute('aria-label')) button.setAttribute('aria-label', accessibleLabel);
     if (label && !button.title) button.title = label;
   });
 }
