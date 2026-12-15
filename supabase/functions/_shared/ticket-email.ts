@@ -119,8 +119,6 @@ function emailShell({
   content,
   ctaLabel,
   ctaUrl,
-  secondaryCtaLabel,
-  secondaryCtaUrl,
   footer,
 }: {
   siteUrl: string;
@@ -131,13 +129,8 @@ function emailShell({
   content: string;
   ctaLabel: string;
   ctaUrl: string;
-  secondaryCtaLabel?: string;
-  secondaryCtaUrl?: string;
   footer: string;
 }) {
-  const secondaryCta = secondaryCtaLabel && secondaryCtaUrl
-    ? `<a href="${escapeHtml(secondaryCtaUrl)}" style="display:inline-block;margin:12px 0 0 10px;border:1px solid #5a5a60;color:#f5f2ec;text-decoration:none;font-size:13px;font-weight:700;letter-spacing:.2px;padding:15px 20px;">${escapeHtml(secondaryCtaLabel)} <span style="font-size:16px;">→</span></a>`
-    : "";
   return `<!doctype html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head>
@@ -163,7 +156,7 @@ function emailShell({
         </td></tr>
         <tr><td style="padding:10px 28px 26px;">${content}</td></tr>
         <tr><td style="padding:0 28px 38px;">
-          <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;background:#ed1c24;color:#ffffff;text-decoration:none;font-size:14px;font-weight:800;letter-spacing:.3px;padding:16px 22px;">${escapeHtml(ctaLabel)} <span style="font-size:18px;">→</span></a>${secondaryCta}
+          <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;background:#ed1c24;color:#ffffff;text-decoration:none;font-size:14px;font-weight:800;letter-spacing:.3px;padding:16px 22px;">${escapeHtml(ctaLabel)} <span style="font-size:18px;">→</span></a>
         </td></tr>
         <tr><td style="padding:20px 28px;border-top:1px solid #2b2b2f;color:#77787d;font-size:12px;line-height:1.6;">${escapeHtml(footer)}</td></tr>
       </table>
@@ -233,10 +226,8 @@ export function buildPurchaseTicketEmail({
       title: "Regístrate o inicia sesión para ver tus tickets",
       intro: `${greeting}, usa este mismo correo para entrar a tu Portal y consultar tus accesos.`,
       content: htmlContent,
-      ctaLabel: "Registrarme o iniciar sesión",
-      ctaUrl: isGuest ? `${portalUrl}?mode=register` : `${SITE_URL(runtimeConfig)}/portal/dashboard.html#client-tickets`,
-      secondaryCtaLabel: "Ir a mis tickets",
-      secondaryCtaUrl: `${SITE_URL(runtimeConfig)}/portal/dashboard.html#client-tickets`,
+      ctaLabel: "Ir a mis tickets",
+      ctaUrl: `${SITE_URL(runtimeConfig)}/portal/dashboard.html#client-tickets`,
       footer: "Conserva este correo y no compartas tus folios. Si necesitas ayuda, responde a este mensaje o contacta a Hidden Room.",
     }),
     text,
@@ -287,10 +278,8 @@ export function buildTransferTicketEmail({
       title: "Regístrate o inicia sesión para ver tus tickets",
       intro: `${greeting}, ${sender} te compartió accesos. Usa este mismo correo para entrar a tu Portal.`,
       content: `${eventCard(event)}${ticketTable(tickets)}<p style="margin:22px 0 0;color:#b8b6b1;font-size:14px;line-height:1.6;">${escapeHtml(accountNote)}</p>`,
-      ctaLabel: "Registrarme o iniciar sesión",
-      ctaUrl: isNewAccount ? `${portalUrl}?mode=register` : `${SITE_URL(runtimeConfig)}/portal/dashboard.html#client-tickets`,
-      secondaryCtaLabel: "Ir a mis tickets",
-      secondaryCtaUrl: `${SITE_URL(runtimeConfig)}/portal/dashboard.html#client-tickets`,
+      ctaLabel: "Ir a mis tickets",
+      ctaUrl: `${SITE_URL(runtimeConfig)}/portal/dashboard.html#client-tickets`,
       footer: "Los folios se mantienen bajo tu cuenta. Si no esperabas este envío, contacta a Hidden Room.",
     }),
     text,
