@@ -2882,6 +2882,12 @@ body {
 }
 
 /* cloud-responsive-fix-v1: collapse the desktop workspace before the mobile chrome. */
+@media (max-width: 980px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 720px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
