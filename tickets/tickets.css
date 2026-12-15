@@ -163,6 +163,36 @@
   grid-column: 1 / -1;
 }
 
+.ticket-promo-fields {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border-color: rgba(38, 214, 199, .25);
+  background: rgba(38, 214, 199, .045);
+}
+
+.ticket-promo-fields__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ticket-promo-fields__heading h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.ticket-promo-fields__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ticket-promo-fields .ticket-help {
+  margin: 0;
+}
+
 .ticket-field > span {
   font-size: 10px;
   letter-spacing: .12em;
@@ -787,6 +817,14 @@
 
   .ticket-field--wide {
     grid-column: auto;
+  }
+
+  .ticket-promo-fields__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ticket-promo-fields__heading {
+    flex-direction: column;
   }
 
   .ticket-panel__heading,

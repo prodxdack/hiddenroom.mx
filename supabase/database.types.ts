@@ -335,6 +335,10 @@ export type Database = {
           price: number
           promo_artist: string | null
           promo_code: string | null
+          promo_codes: string[]
+          promo_enabled: boolean
+          promo_price: number | null
+          promo_units: number
           qr_payload: string
           reserved_until: string | null
           sold_at: string | null
@@ -358,6 +362,10 @@ export type Database = {
           price?: number
           promo_artist?: string | null
           promo_code?: string | null
+          promo_codes?: string[]
+          promo_enabled?: boolean
+          promo_price?: number | null
+          promo_units?: number
           qr_payload: string
           reserved_until?: string | null
           sold_at?: string | null
@@ -381,6 +389,10 @@ export type Database = {
           price?: number
           promo_artist?: string | null
           promo_code?: string | null
+          promo_codes?: string[]
+          promo_enabled?: boolean
+          promo_price?: number | null
+          promo_units?: number
           qr_payload?: string
           reserved_until?: string | null
           sold_at?: string | null
@@ -2007,6 +2019,8 @@ export type Database = {
           subtotal: number
           ticket_promo_artist: string | null
           ticket_promo_code: string | null
+          ticket_promo_price: number | null
+          ticket_promo_units: number | null
           total: number
           user_id: string | null
         }
@@ -2029,6 +2043,8 @@ export type Database = {
           subtotal?: number
           ticket_promo_artist?: string | null
           ticket_promo_code?: string | null
+          ticket_promo_price?: number | null
+          ticket_promo_units?: number | null
           total?: number
           user_id?: string | null
         }
@@ -2051,6 +2067,8 @@ export type Database = {
           subtotal?: number
           ticket_promo_artist?: string | null
           ticket_promo_code?: string | null
+          ticket_promo_price?: number | null
+          ticket_promo_units?: number | null
           total?: number
           user_id?: string | null
         }

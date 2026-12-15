@@ -7,7 +7,8 @@ const supabase = createClient(
 
 const TICKET_SITE_ORIGIN = "https://hiddenroom.mx";
 
-const TICKET_TYPES = ["COVER", "ESTÁNDAR", "VIP", "2x1", "3x2", "3x1", "ACREDITACIÓN", "CORTESÍA", "TEST"];
+const TICKET_TYPES = ["COVER", "ESTÁNDAR", "VIP", "ACREDITACIÓN", "CORTESÍA", "TEST"];
+const LEGACY_PROMO_TYPES = ["2X1", "3X2", "3X1"];
 
 const state = {
   user: null,
@@ -676,15 +677,17 @@ function normalizeEventKey(value) {
 }
 
 function ticketTypeOptionsHTML(value) {
-  const current = cleanTicketType(value);
-  return TICKET_TYPES.map((type) => (
+  const raw = String(value || "").trim().toUpperCase();
+  const current = cleanTicketType(raw);
+  const options = LEGACY_PROMO_TYPES.includes(raw) ? [...TICKET_TYPES, raw] : TICKET_TYPES;
+  return options.map((type) => (
     `<option value="${escapeHTML(type)}" ${current === type ? "selected" : ""}>${escapeHTML(type)}</option>`
   )).join("");
 }
 
 function cleanTicketType(value) {
   const normalized = String(value || "").trim().toUpperCase();
-  return TICKET_TYPES.includes(normalized) ? normalized : "COVER";
+  return TICKET_TYPES.includes(normalized) || LEGACY_PROMO_TYPES.includes(normalized) ? normalized : "COVER";
 }
 
 function cleanOptional(value) {

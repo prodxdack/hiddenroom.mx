@@ -66,7 +66,7 @@ const calculateTotals = (price, quantity) => {
   const serviceFee = roundMoney(subtotal * serviceFeeRate());
   return { subtotal, serviceFee, total: roundMoney(subtotal + serviceFee) };
 };
-const inventoryKey = (item) => `${item.ticket_type}::${Number(item.price).toFixed(2)}::${normalizePromoCode(item.promo_code)}`;
+const inventoryKey = (item) => `${item.ticket_type}::${Number(item.price).toFixed(2)}::${normalizePromoCode(item.promo_code)}::${item.promo_enabled ? "promo" : "regular"}::${Number(item.promo_units || 1)}::${Number(item.promo_price ?? item.price).toFixed(2)}`;
 const selectedInventory = () => inventory.find((item) => inventoryKey(item) === els.type.value);
 const selectedProvider = () => document.querySelector('input[name="payment_provider"]:checked')?.value || "stripe";
 const normalizePromoCode = (value) => String(value ?? "").trim().toUpperCase().replace(/\s+/g, "");
@@ -95,8 +95,13 @@ function updateSummary() {
   if (!selected) { els.summary.textContent = "Selecciona un tipo de ticket."; return; }
   els.quantity.max = String(Math.min(10, selected.available));
   if (quantity > selected.available) els.quantity.value = String(selected.available);
-  const totals = calculateTotals(selected.price, Number(els.quantity.value) || 0);
-  els.summary.innerHTML = `<dl><div><dt>Boletos</dt><dd>${esc(selected.ticket_type)} × ${Number(els.quantity.value) || 0}</dd></div><div><dt>Subtotal</dt><dd>${money(totals.subtotal)}</dd></div><div><dt>Comisión de servicio (10%)</dt><dd>${money(totals.serviceFee)}</dd></div><div class="is-total"><dt>Total a pagar</dt><dd>${money(totals.total)}</dd></div></dl><p>${Number(selected.available)} disponibles · Precio unitario ${money(selected.price)}</p>`;
+  const packageQuantity = Number(els.quantity.value) || 0;
+  const physicalQuantity = packageQuantity * Number(selected.promo_units || 1);
+  const totals = calculateTotals(selected.price, packageQuantity);
+  const packageLabel = selected.promo_enabled
+    ? `${Number(selected.promo_units || 1)} boleto${Number(selected.promo_units || 1) === 1 ? "" : "s"} por ${money(selected.price)}`
+    : `Precio unitario ${money(selected.price)}`;
+  els.summary.innerHTML = `<dl><div><dt>${selected.promo_enabled ? "Paquetes" : "Boletos"}</dt><dd>${esc(selected.ticket_type)} × ${packageQuantity}</dd></div><div><dt>Boletos físicos</dt><dd>${physicalQuantity}</dd></div><div><dt>Subtotal</dt><dd>${money(totals.subtotal)}</dd></div><div><dt>Comisión de servicio (10%)</dt><dd>${money(totals.serviceFee)}</dd></div><div class="is-total"><dt>Total a pagar</dt><dd>${money(totals.total)}</dd></div></dl><p>${Number(selected.available)} ${selected.promo_enabled ? "paquetes" : "boletos"} disponibles · ${packageLabel}</p>`;
 }
 
 function renderResult(tickets, totals = null) {
@@ -156,8 +161,9 @@ async function loadInventory() {
   els.quantity.disabled = false;
   els.continue.disabled = false;
   els.type.innerHTML = inventory.map((item) => {
-    const artistLabel = item.promo_artist ? ` · ${item.promo_artist}` : item.promo_code ? " · Promocional" : "";
-    return `<option value="${esc(inventoryKey(item))}">${esc(item.ticket_type)}${esc(artistLabel)} · ${money(item.price)} (${item.available} disponibles)</option>`;
+    const artistLabel = item.promo_artist ? ` · ${item.promo_artist}` : item.promo_enabled ? " · Promocional" : "";
+    const promoLabel = item.promo_enabled ? ` · ${Number(item.promo_units || 1)} boleto${Number(item.promo_units || 1) === 1 ? "" : "s"} por ${money(item.price)}` : ` · ${money(item.price)}`;
+    return `<option value="${esc(inventoryKey(item))}">${esc(item.ticket_type)}${esc(artistLabel)}${promoLabel} (${item.available} disponibles)</option>`;
   }).join("");
   updateSummary();
 }
@@ -177,6 +183,9 @@ async function startStripeCheckout() {
       ticket_type: selected.ticket_type,
       quantity,
       promo_code: normalizePromoCode(els.promoCode?.value),
+      promo_enabled: selected.promo_enabled === true,
+      promo_units: Number(selected.promo_units || 1),
+      promo_price: selected.promo_enabled ? Number(selected.promo_price ?? selected.price) : null,
       customer: {
         name: document.getElementById("customer-name").value.trim(),
         email: document.getElementById("customer-email").value.trim(),

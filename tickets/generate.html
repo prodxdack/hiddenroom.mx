@@ -82,28 +82,63 @@
               <option value="COVER" selected>COVER</option>
               <option value="ESTÁNDAR">ESTÁNDAR</option>
               <option value="VIP">VIP</option>
-              <option value="2x1">2x1</option>
-              <option value="3x2">3x2</option>
-              <option value="3x1">3x1</option>
               <option value="ACREDITACIÓN">ACREDITACIÓN</option>
               <option value="TEST">TEST · solo admin</option>
             </select>
           </label>
 
           <label class="ticket-field hr-field">
-            <span>Precio</span>
+            <span id="ticket-price-label">Precio unitario</span>
             <input id="ticket-price" class="hr-input" name="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" required>
           </label>
 
           <label class="ticket-field hr-field">
-            <span>Código promocional <small>opcional</small></span>
-            <input id="ticket-promo-code" class="hr-input" name="promo_code" type="text" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ARTISTA20">
+            <span>¿Es promocional?</span>
+            <select id="ticket-promo-enabled" class="hr-select" name="promo_enabled">
+              <option value="false" selected>No</option>
+              <option value="true">Sí</option>
+            </select>
           </label>
 
-          <label class="ticket-field hr-field">
-            <span>Artista <small>opcional</small></span>
-            <input id="ticket-promo-artist" class="hr-input" name="promo_artist" type="text" maxlength="120" autocomplete="off" placeholder="Nombre del artista">
-          </label>
+          <div id="ticket-promo-fields" class="ticket-field ticket-field--wide ticket-promo-fields hr-card hr-panel" hidden>
+            <div class="ticket-promo-fields__heading">
+              <div>
+                <p class="tickets-kicker hr-kicker">Regla de promoción</p>
+                <h3>Define cómo se desbloquea y se cobra</h3>
+              </div>
+              <span id="ticket-promo-preview" class="ticket-chip hr-badge hr-badge-info">1 boleto por $0.00</span>
+            </div>
+            <div class="ticket-promo-fields__grid">
+              <label class="ticket-field hr-field">
+                <span>¿Con código?</span>
+                <select id="ticket-promo-scoped" class="hr-select" name="promo_scoped">
+                  <option value="true" selected>Sí, requiere código</option>
+                  <option value="false">No, global</option>
+                </select>
+              </label>
+
+              <label id="ticket-promo-codes-field" class="ticket-field hr-field ticket-field--wide">
+                <span>Códigos que activan la promo <small>separados por coma o línea</small></span>
+                <textarea id="ticket-promo-codes" class="hr-textarea" name="promo_codes" rows="3" maxlength="1200" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KTHER777, FRESHDELAYZ"></textarea>
+              </label>
+
+              <label class="ticket-field hr-field">
+                <span>Unidades por promoción</span>
+                <input id="ticket-promo-units" class="hr-input" name="promo_units" type="number" min="1" max="20" step="1" value="1" inputmode="numeric">
+              </label>
+
+              <label class="ticket-field hr-field">
+                <span>Precio total de la promoción</span>
+                <input id="ticket-promo-price" class="hr-input" name="promo_price" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="50.00">
+              </label>
+
+              <label class="ticket-field hr-field ticket-field--wide">
+                <span>Artista o campaña <small>opcional</small></span>
+                <input id="ticket-promo-artist" class="hr-input" name="promo_artist" type="text" maxlength="120" autocomplete="off" placeholder="Nombre del artista o campaña">
+              </label>
+            </div>
+            <p class="ticket-help">Ejemplos: 2 boletos por $1, 3 boletos por $5 o 2 boletos por $100. La cantidad generada sigue siendo la disponibilidad física; el checkout muestra paquetes disponibles.</p>
+          </div>
 
           <label class="ticket-field hr-field">
             <span>Nombre del cliente <small>opcional</small></span>

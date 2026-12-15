@@ -83,12 +83,15 @@ Deno.serve(async (req) => {
   const eventKey = cleanText(body.event_key, 80).toUpperCase();
   const ticketType = cleanText(body.ticket_type, 40).toUpperCase();
   const promoCode = normalizePromoCode(body.promo_code);
+  const promoEnabled = body.promo_enabled === true;
+  const promoUnits = promoEnabled ? Number(body.promo_units) : 1;
+  const effectivePromoCode = promoEnabled ? promoCode : "";
   const quantity = Number(body.quantity);
   const customer = (body.customer ?? {}) as Record<string, unknown>;
   const name = cleanText(customer.name, 120);
   const email = cleanText(customer.email, 254).toLowerCase();
   const phone = cleanText(customer.phone, 30);
-  if (!eventKey || !ticketType || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+  if (!eventKey || !ticketType || !Number.isInteger(quantity) || quantity < 1 || quantity > 10 || !Number.isInteger(promoUnits) || promoUnits < 1 || promoUnits > 20) {
     return json({ error: "Evento, tipo y cantidad inválidos." }, 400);
   }
   if (ticketType === "COVER") return json({ error: "Los boletos de cover no se venden en línea." }, 409);
@@ -124,7 +127,7 @@ Deno.serve(async (req) => {
 
   const { data: available, error: inventoryError } = await admin
     .from("event_tickets")
-    .select("price,promo_code,promo_artist,reserved_until,store_order_id,sold_at")
+    .select("price,promo_code,promo_codes,promo_artist,promo_enabled,promo_units,promo_price,reserved_until,store_order_id,sold_at")
     .eq("event_key", eventKey)
     .eq("ticket_type", ticketType)
     .neq("ticket_type", "COVER")
@@ -136,15 +139,25 @@ Deno.serve(async (req) => {
     const reservationExpired = row.store_order_id && row.reserved_until
       ? new Date(row.reserved_until).getTime() <= now
       : false;
-    return normalizePromoCode(row.promo_code) === promoCode &&
-      Number.isFinite(Number(row.price)) && !row.sold_at &&
+    const rowPromoCode = normalizePromoCode(row.promo_code);
+    const rowPromoCodes = Array.isArray(row.promo_codes)
+      ? row.promo_codes.map(normalizePromoCode).filter(Boolean)
+      : (rowPromoCode ? [rowPromoCode] : []);
+    const rowPromoEnabled = row.promo_enabled === true || Boolean(rowPromoCode) || rowPromoCodes.length > 0;
+    const rowPromoUnits = rowPromoEnabled ? Math.max(1, Number.parseInt(String(row.promo_units ?? 1), 10) || 1) : 1;
+    const rowPrice = Number(rowPromoEnabled ? (row.promo_price ?? row.price) : row.price);
+    const codeMatches = !rowPromoEnabled || rowPromoCodes.length === 0 || (Boolean(effectivePromoCode) && rowPromoCodes.includes(effectivePromoCode));
+    return rowPromoEnabled === promoEnabled &&
+      rowPromoUnits === promoUnits &&
+      codeMatches &&
+      Number.isFinite(rowPrice) && !row.sold_at &&
       (!row.store_order_id || reservationExpired);
   });
   if (priced.length < quantity) return json({ error: "Ya no hay suficientes tickets disponibles." }, 409);
 
-  const unitPrice = Number(priced[0].price);
+  const unitPrice = Number(promoEnabled ? (priced[0].promo_price ?? priced[0].price) : priced[0].price);
   if (unitPrice <= 0) return json({ error: "Este lote no está habilitado para venta en línea." }, 409);
-  if (priced.some((row: any) => Number(row.price) !== unitPrice)) {
+  if (priced.some((row: any) => Number(promoEnabled ? (row.promo_price ?? row.price) : row.price) !== unitPrice)) {
     return json({ error: "El precio de este lote necesita revisión de Admin." }, 409);
   }
   const promoArtist = cleanText(priced[0]?.promo_artist, 120) || null;
@@ -169,20 +182,24 @@ Deno.serve(async (req) => {
       external_reference: reference,
       ticket_event_key: eventKey,
       ticket_type: ticketType,
-      ticket_promo_code: promoCode || null,
+      ticket_promo_code: effectivePromoCode || null,
       ticket_promo_artist: promoArtist,
+      ticket_promo_units: promoUnits,
+      ticket_promo_price: promoEnabled ? unitPrice : null,
     })
     .select("id")
     .single();
   if (orderError || !storeOrder) return json({ error: "No se pudo crear la orden." }, 500);
 
-  const { error: reserveError } = await admin.rpc("reserve_event_tickets", {
+  const { error: reserveError } = await admin.rpc("reserve_event_tickets_v2", {
     p_event_key: eventKey,
     p_ticket_type: ticketType,
+    p_promo_enabled: promoEnabled,
+    p_promo_code: effectivePromoCode || null,
+    p_promo_units: promoUnits,
     p_unit_price: unitPrice,
     p_quantity: quantity,
     p_store_order_id: storeOrder.id,
-    p_promo_code: promoCode || null,
   });
   if (reserveError) {
     await admin.from("store_orders").delete().eq("id", storeOrder.id);
@@ -201,8 +218,12 @@ Deno.serve(async (req) => {
       kind: "event_ticket",
       event_key: eventKey,
       ticket_type: ticketType,
-      promo_code: promoCode || null,
+      promo_code: effectivePromoCode || null,
       promo_artist: promoArtist,
+      promo_enabled: promoEnabled,
+      promo_units: promoUnits,
+      promo_price: promoEnabled ? unitPrice : null,
+      physical_quantity: quantity * promoUnits,
       quantity,
       subtotal,
       service_fee: serviceFee,
@@ -226,9 +247,15 @@ Deno.serve(async (req) => {
     "metadata[event_key]": eventKey,
     "metadata[ticket_type]": ticketType,
     "metadata[quantity]": String(quantity),
-    "metadata[promo_code]": promoCode,
+    "metadata[promo_code]": effectivePromoCode,
+    "metadata[promo_enabled]": String(promoEnabled),
+    "metadata[promo_units]": String(promoUnits),
+    "metadata[promo_price]": promoEnabled ? String(unitPrice) : "",
   });
-  appendLineItem(params, 0, `${ticketType} · ${event.name}`, unitPrice, quantity, "ticket");
+  const lineItemName = promoEnabled
+    ? `${ticketType} · ${promoUnits} boleto${promoUnits === 1 ? "" : "s"} · Promoción`
+    : `${ticketType} · ${event.name}`;
+  appendLineItem(params, 0, lineItemName, unitPrice, quantity, "ticket");
   if (serviceFee > 0) appendLineItem(params, 1, "Comisión de servicio", serviceFee, 1, "service_fee");
 
   try {

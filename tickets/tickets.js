@@ -7,7 +7,8 @@ const supabase = createClient(
 
 const TICKET_SITE_ORIGIN = "https://hiddenroom.mx";
 
-const TICKET_TYPES = ["COVER", "ESTÁNDAR", "VIP", "2x1", "3x2", "3x1", "ACREDITACIÓN", "CORTESÍA", "TEST"];
+const TICKET_TYPES = ["COVER", "ESTÁNDAR", "VIP", "ACREDITACIÓN", "CORTESÍA", "TEST"];
+const LEGACY_PROMO_TYPES = ["2X1", "3X2", "3X1"];
 
 const state = {
   user: null,
@@ -32,7 +33,16 @@ const els = {
   printBatchButton: document.getElementById("print-batch-button"),
   downloadPdfButton: document.getElementById("download-pdf-button"),
   refreshButton: document.getElementById("refresh-button"),
-  ticketPromoCode: document.getElementById("ticket-promo-code"),
+  ticketPrice: document.getElementById("ticket-price"),
+  ticketPriceLabel: document.getElementById("ticket-price-label"),
+  ticketPromoEnabled: document.getElementById("ticket-promo-enabled"),
+  ticketPromoFields: document.getElementById("ticket-promo-fields"),
+  ticketPromoScoped: document.getElementById("ticket-promo-scoped"),
+  ticketPromoCodesField: document.getElementById("ticket-promo-codes-field"),
+  ticketPromoCodes: document.getElementById("ticket-promo-codes"),
+  ticketPromoUnits: document.getElementById("ticket-promo-units"),
+  ticketPromoPrice: document.getElementById("ticket-promo-price"),
+  ticketPromoPreview: document.getElementById("ticket-promo-preview"),
   ticketPromoArtist: document.getElementById("ticket-promo-artist"),
   deleteBatchForm: document.getElementById("delete-batch-form"),
   deleteEventKey: document.getElementById("delete-event-key"),
@@ -96,6 +106,10 @@ function hasAdminRole(rawRoles = "") {
 
 function bindEvents() {
   els.form.addEventListener("submit", handleGenerateTickets);
+  els.ticketPromoEnabled?.addEventListener("change", syncPromoFields);
+  els.ticketPromoScoped?.addEventListener("change", syncPromoFields);
+  els.ticketPromoUnits?.addEventListener("input", updatePromoPreview);
+  els.ticketPromoPrice?.addEventListener("input", updatePromoPreview);
   els.deleteBatchForm?.addEventListener("submit", handleDeleteBatch);
   els.deleteEventKey?.addEventListener("change", () => loadDeleteFolioOptions(normalizeEventKey(els.deleteEventKey.value)));
   els.eventKey.addEventListener("change", async () => {
@@ -111,6 +125,7 @@ function bindEvents() {
   els.downloadPdfButton?.addEventListener("click", downloadBatchPDF);
   els.ticketsList.addEventListener("click", handleTicketAction);
   window.addEventListener("afterprint", clearPrintState);
+  syncPromoFields();
 }
 
 async function loadEvents() {
@@ -156,9 +171,13 @@ async function handleGenerateTickets(event) {
   const formData = new FormData(els.form);
   const eventKey = normalizeEventKey(formData.get("event_key"));
   const quantity = Number.parseInt(formData.get("quantity"), 10);
-  const price = Number.parseFloat(formData.get("price"));
   const ticketType = cleanTicketType(formData.get("ticket_type"));
-  const promoCode = normalizePromoCode(formData.get("promo_code"));
+  const promoEnabled = formData.get("promo_enabled") === "true";
+  const promoScoped = formData.get("promo_scoped") !== "false";
+  const promoCodes = promoEnabled && promoScoped ? parsePromoCodes(formData.get("promo_codes")) : [];
+  const promoUnits = promoEnabled ? Number.parseInt(formData.get("promo_units"), 10) : 1;
+  const promoPrice = promoEnabled ? Number.parseFloat(formData.get("promo_price")) : null;
+  const price = promoEnabled ? promoPrice : Number.parseFloat(formData.get("price"));
   const promoArtist = cleanOptional(formData.get("promo_artist"));
 
   if (!eventKey || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
@@ -168,6 +187,21 @@ async function handleGenerateTickets(event) {
 
   if (!Number.isFinite(price) || price < 0) {
     showMessage("Captura un precio válido.", "error");
+    return;
+  }
+
+  if (promoEnabled && (!Number.isInteger(promoUnits) || promoUnits < 1 || promoUnits > 20)) {
+    showMessage("La promoción debe tener entre 1 y 20 unidades.", "error");
+    return;
+  }
+
+  if (promoEnabled && promoScoped && !promoCodes.length) {
+    showMessage("Captura al menos un código o selecciona la promoción global.", "error");
+    return;
+  }
+
+  if (promoEnabled && (!Number.isFinite(promoPrice) || promoPrice <= 0)) {
+    showMessage("Captura el precio total de la promoción.", "error");
     return;
   }
 
@@ -189,8 +223,12 @@ async function handleGenerateTickets(event) {
         status: "valid",
         ticket_type: ticketType,
         price,
-        promo_code: promoCode,
-        promo_artist: promoArtist,
+        promo_code: promoCodes[0] || null,
+        promo_codes: promoCodes,
+        promo_artist: promoEnabled ? promoArtist : null,
+        promo_enabled: promoEnabled,
+        promo_units: promoEnabled ? promoUnits : 1,
+        promo_price: promoEnabled ? promoPrice : null,
         sold_at: null,
         created_by: creator,
         customer_name: customerName,
@@ -210,8 +248,9 @@ async function handleGenerateTickets(event) {
     state.tickets = data || rows;
     if (els.deleteEventKey?.value === eventKey) await loadDeleteFolioOptions(eventKey);
     renderTickets();
+    const promoLabel = promoEnabled ? ` Promo: ${promoUnits} boleto${promoUnits === 1 ? "" : "s"} por ${formatMoney(promoPrice)}${promoScoped ? ` · ${promoCodes.length} código${promoCodes.length === 1 ? "" : "s"}` : " · global"}.` : "";
     showMessage(
-      `${quantity} ticket${quantity === 1 ? "" : "s"} generado${quantity === 1 ? "" : "s"}: ${rows[0].folio}${quantity > 1 ? ` a ${rows.at(-1).folio}` : ""}.`,
+      `${quantity} ticket${quantity === 1 ? "" : "s"} generado${quantity === 1 ? "" : "s"}: ${rows[0].folio}${quantity > 1 ? ` a ${rows.at(-1).folio}` : ""}.${promoLabel}`,
       "success"
     );
   } catch (error) {
@@ -224,6 +263,34 @@ async function handleGenerateTickets(event) {
 
 function normalizePromoCode(value) {
   return String(value ?? "").trim().toUpperCase().replace(/\s+/g, "");
+}
+
+function parsePromoCodes(value) {
+  return [...new Set(String(value ?? "")
+    .split(/[\s,;]+/)
+    .map(normalizePromoCode)
+    .filter((code) => /^[A-Z0-9_-]{2,48}$/.test(code)))];
+}
+
+function syncPromoFields() {
+  const enabled = els.ticketPromoEnabled?.value === "true";
+  const scoped = els.ticketPromoScoped?.value !== "false";
+  if (els.ticketPromoFields) els.ticketPromoFields.hidden = !enabled;
+  if (els.ticketPrice) {
+    els.ticketPrice.disabled = enabled;
+    els.ticketPrice.required = !enabled;
+  }
+  if (els.ticketPriceLabel) els.ticketPriceLabel.textContent = enabled ? "Precio unitario (no usado en promo)" : "Precio unitario";
+  if (els.ticketPromoCodesField) els.ticketPromoCodesField.hidden = !enabled || !scoped;
+  if (els.ticketPromoCodes) els.ticketPromoCodes.required = enabled && scoped;
+  updatePromoPreview();
+}
+
+function updatePromoPreview() {
+  if (!els.ticketPromoPreview) return;
+  const units = Math.max(1, Number.parseInt(els.ticketPromoUnits?.value, 10) || 1);
+  const price = Number.parseFloat(els.ticketPromoPrice?.value);
+  els.ticketPromoPreview.textContent = `${units} boleto${units === 1 ? "" : "s"} por ${formatMoney(Number.isFinite(price) ? price : 0)}`;
 }
 
 async function loadDeleteFolioOptions(eventKey) {
@@ -755,7 +822,8 @@ function statusLabel(status) {
 
 function cleanTicketType(value) {
   const normalized = String(value || "").trim().toUpperCase();
-  return TICKET_TYPES.includes(normalized) ? normalized : "COVER";
+  if (TICKET_TYPES.includes(normalized)) return normalized;
+  return LEGACY_PROMO_TYPES.includes(normalized) ? "ESTÁNDAR" : "COVER";
 }
 
 function cleanOptional(value) {

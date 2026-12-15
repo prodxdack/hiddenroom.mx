@@ -80,39 +80,54 @@ Deno.serve(async (req) => {
 
   const ticketsQuery = admin
     .from("event_tickets")
-    .select("ticket_type,price,promo_code,reserved_until,store_order_id,sold_at")
+    .select("ticket_type,price,promo_code,promo_codes,promo_enabled,promo_units,promo_price,promo_artist,reserved_until,store_order_id,sold_at")
     .eq("event_key", eventKey)
     .eq("status", "valid")
-    .neq("ticket_type", "COVER")
-    .is("store_order_id", null);
+    .neq("ticket_type", "COVER");
   if (!isAdmin) ticketsQuery.neq("ticket_type", "TEST");
   const { data: tickets, error: ticketsError } = await ticketsQuery;
   if (ticketsError) return json({ error: "No se pudo cargar la disponibilidad." }, 500);
 
   const now = Date.now();
-  const groups = new Map<string, { ticket_type: string; price: number; promo_code: string | null; promo_artist: string | null; available: number }>();
+  const groups = new Map<string, { ticket_type: string; price: number; promo_code: string | null; promo_artist: string | null; promo_enabled: boolean; promo_units: number; promo_price: number | null; physical_available: number }>();
   let promoUnlocked = false;
   for (const ticket of tickets ?? []) {
     const ticketPromoCode = normalizePromoCode(ticket.promo_code);
-    if (!isAdmin && ticketPromoCode && ticketPromoCode !== promoCode) continue;
+    const ticketPromoCodes = Array.isArray(ticket.promo_codes)
+      ? ticket.promo_codes.map(normalizePromoCode).filter(Boolean)
+      : (ticketPromoCode ? [ticketPromoCode] : []);
+    const promoEnabled = ticket.promo_enabled === true || Boolean(ticketPromoCode) || ticketPromoCodes.length > 0;
+    const codeMatches = !promoEnabled || ticketPromoCodes.length === 0 || (Boolean(promoCode) && ticketPromoCodes.includes(promoCode));
+    if (!isAdmin && promoEnabled && !codeMatches) continue;
     const reservationExpired = ticket.reserved_until && new Date(ticket.reserved_until).getTime() <= now;
     const available = !ticket.sold_at && (!ticket.store_order_id || reservationExpired);
     if (!available) continue;
-    const price = Number(ticket.price);
+    const price = Number(promoEnabled ? (ticket.promo_price ?? ticket.price) : ticket.price);
     if (!Number.isFinite(price) || price <= 0) continue;
-    if (promoCode && ticketPromoCode === promoCode) promoUnlocked = true;
-    const key = `${ticket.ticket_type}::${price.toFixed(2)}::${ticketPromoCode}`;
+    const promoUnits = promoEnabled ? Math.max(1, Number.parseInt(String(ticket.promo_units ?? 1), 10) || 1) : 1;
+    const selectedCode = promoEnabled && ticketPromoCodes.length
+      ? (promoCode && ticketPromoCodes.includes(promoCode) ? promoCode : (ticketPromoCodes[0] || null))
+      : null;
+    if (promoCode && promoEnabled && ticketPromoCodes.includes(promoCode)) promoUnlocked = true;
+    const key = `${ticket.ticket_type}::${price.toFixed(2)}::${selectedCode || ""}::${promoEnabled ? "promo" : "regular"}::${promoUnits}`;
     const current = groups.get(key) ?? {
       ticket_type: ticket.ticket_type,
       price,
-      promo_code: ticketPromoCode || null,
+      promo_code: selectedCode,
       promo_artist: cleanText(ticket.promo_artist, 120) || null,
-      available: 0,
+      promo_enabled: promoEnabled,
+      promo_units: promoUnits,
+      promo_price: promoEnabled ? price : null,
+      physical_available: 0,
     };
-    current.available += 1;
+    current.physical_available += 1;
     groups.set(key, current);
   }
 
-  return json({ providers, service_fee_rate: SERVICE_FEE_RATE, event, promo_code: promoCode || null, promo_unlocked: promoUnlocked, inventory: [...groups.values()].sort((a, b) => a.price - b.price || a.ticket_type.localeCompare(b.ticket_type) || String(a.promo_artist || '').localeCompare(String(b.promo_artist || ''))) });
+  const inventory = [...groups.values()].map((group) => ({
+    ...group,
+    available: Math.floor(group.physical_available / group.promo_units),
+  })).filter((group) => group.available > 0).map(({ physical_available, ...group }) => group);
+  return json({ providers, service_fee_rate: SERVICE_FEE_RATE, event, promo_code: promoCode || null, promo_unlocked: promoUnlocked, inventory: inventory.sort((a, b) => a.price - b.price || a.ticket_type.localeCompare(b.ticket_type) || String(a.promo_artist || '').localeCompare(String(b.promo_artist || ''))) });
 });
 
