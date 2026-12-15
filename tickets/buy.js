@@ -13,6 +13,8 @@ let inventory = [];
 let eventData = null;
 let currentSession = null;
 let paymentProviders = { stripe: false };
+let inventoryRequestId = 0;
+let inventoryAbortController = null;
 
 const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
 const money = (value) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(value) || 0);
@@ -155,12 +157,16 @@ async function loadOptionalSession() {
 
 async function loadInventory() {
   if (!eventKey) throw new Error("Falta seleccionar el evento.");
+  const requestId = ++inventoryRequestId;
+  inventoryAbortController?.abort();
+  inventoryAbortController = new AbortController();
   const promoCode = normalizePromoCode(els.promoCode?.value);
   const inventoryParams = new URLSearchParams({ event_key: eventKey });
   if (promoCode) inventoryParams.set("promo_code", promoCode);
-  const response = await fetch(SUPABASE_URL + "/functions/v1/ticket-inventory?" + inventoryParams.toString(), { headers: { apikey: SUPABASE_ANON_KEY } });
+  const response = await fetch(SUPABASE_URL + "/functions/v1/ticket-inventory?" + inventoryParams.toString(), { headers: { apikey: SUPABASE_ANON_KEY }, signal: inventoryAbortController.signal });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || "No se pudo cargar la disponibilidad.");
+  if (requestId !== inventoryRequestId) return;
   applyPaymentProviders(payload.providers);
   eventData = { ...(payload.event || {}), service_fee_rate: Number(payload.service_fee_rate) || SERVICE_FEE_RATE };
   inventory = [...(payload.inventory || [])].sort((left, right) => {
@@ -246,7 +252,13 @@ els.typePickerOptions?.addEventListener("click", (event) => {
 let promoReloadTimer = null;
 els.promoCode?.addEventListener("input", () => {
   window.clearTimeout(promoReloadTimer);
-  promoReloadTimer = window.setTimeout(() => loadInventory().catch((error) => showErrorToast(error, "promo")), 450);
+  if (els.promoStatus) {
+    els.promoStatus.textContent = "Buscando tickets…";
+    els.promoStatus.dataset.state = "loading";
+  }
+  promoReloadTimer = window.setTimeout(() => loadInventory().catch((error) => {
+    if (error?.name !== "AbortError") showErrorToast(error, "promo");
+  }), 450);
 });
 
 loadOptionalSession().then(loadInventory).catch((error) => { if (!els.status.innerHTML) { els.panel.hidden = true; setStatus(error instanceof Error ? error.message : "No se pudo cargar el evento.", true); } });
