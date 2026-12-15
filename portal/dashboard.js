@@ -4012,7 +4012,7 @@ async function renderClientTickets() {
   if (userId) {
     const { data, error } = await supabase
       .from('event_tickets')
-      .select('id, event_key, folio, qr_payload, status, price, sold_at, used_at, ticket_type, customer_name, customer_email, user_id, store_order_id, created_at')
+      .select('id, event_key, folio, qr_payload, status, price, sold_at, used_at, ticket_name, ticket_type, customer_name, customer_email, user_id, store_order_id, created_at')
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
 
@@ -4189,7 +4189,7 @@ function renderClientTicketCard(ticket, order = null) {
         <span class="section-label">${escapeHTML(ticket.event_key ?? 'Evento')}</span>
         <strong class="db-client-ticket-card__folio">${escapeHTML(folio || '-')}</strong>
         <dl class="db-client-ticket-card__meta">
-          <div><dt>Tipo</dt><dd>${escapeHTML(ticket.ticket_type ?? 'TICKET')}</dd></div>
+          <div><dt>Nombre</dt><dd>${escapeHTML(ticket.ticket_name || 'Ticket')}</dd></div>
           <div><dt>Precio</dt><dd>${escapeHTML(money(ticket.price))}</dd></div>
           <div><dt>Estado</dt><dd>${escapeHTML(ticket.status ?? '-')}</dd></div>
           ${order ? `<div><dt>Compra</dt><dd>${escapeHTML(money(order.total))}</dd></div><div><dt>Comisión incluida</dt><dd>${escapeHTML(money(order.service_fee))}</dd></div>` : ''}

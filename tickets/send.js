@@ -32,6 +32,10 @@ function money(value) {
   return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(value) || 0);
 }
 
+function ticketDisplayName(ticket) {
+  return String(ticket?.ticket_name || "Ticket").trim() || "Ticket";
+}
+
 function showMessage(text, type = "") {
   els.message.textContent = text;
   els.message.className = `ticket-alert hr-card${type ? ` ticket-alert--${type}` : ""}`;
@@ -79,7 +83,7 @@ async function loadAvailableTickets() {
 
 function renderTickets() {
   const query = String(els.filter.value || "").trim().toLowerCase();
-  const filtered = availableTickets.filter((ticket) => [ticket.event_key, ticket.folio, ticket.ticket_type]
+  const filtered = availableTickets.filter((ticket) => [ticket.event_key, ticket.folio, ticket.ticket_name, ticket.ticket_type]
     .some((value) => String(value || "").toLowerCase().includes(query)));
   els.count.textContent = `${filtered.length} ticket${filtered.length === 1 ? "" : "s"} disponible${filtered.length === 1 ? "" : "s"}`;
   if (!filtered.length) {
@@ -92,7 +96,7 @@ function renderTickets() {
       <input type="checkbox" data-ticket-id="${escapeHTML(ticket.id)}">
       <span class="ticket-available-card__body">
         <strong>${escapeHTML(ticket.folio)}</strong>
-        <span>${escapeHTML(ticket.event_key || "Evento")} · ${escapeHTML(ticket.ticket_type || "Ticket")}</span>
+        <span>${escapeHTML(ticket.event_key || "Evento")} · ${escapeHTML(ticketDisplayName(ticket))}</span>
         <small>${money(ticket.price)} · Sin dueño · Disponible</small>
       </span>
       <i class="ph ph-check-circle" aria-hidden="true"></i>

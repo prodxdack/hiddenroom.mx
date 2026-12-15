@@ -151,7 +151,7 @@ function renderValid() {
     <div class="validator-details">
       ${detailHTML("Folio", ticket.folio)}
       ${detailHTML("Evento", ticket.event_key)}
-      ${detailHTML("TICKET", cleanTicketType(ticket.ticket_type))}
+      ${detailHTML("Nombre", publicTicketName(ticket))}
       ${detailHTML("Precio", formatMoney(ticket.price))}
       ${ticket.customer_name ? detailHTML("Cliente", ticket.customer_name) : ""}
     </div>
@@ -248,6 +248,10 @@ function normalizeFolio(value) {
 function cleanTicketType(value) {
   const normalized = String(value || "").trim().toUpperCase();
   return TICKET_TYPES.includes(normalized) ? normalized : "COVER";
+}
+
+function publicTicketName(ticket) {
+  return String(ticket?.ticket_name || "Ticket").trim() || "Ticket";
 }
 
 function formatMoney(value) {

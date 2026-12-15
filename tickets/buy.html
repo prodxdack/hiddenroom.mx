@@ -12,7 +12,7 @@
   <link rel="icon" type="image/webp" href="../assets/img/orange_logo.webp">
   <link rel="stylesheet" href="../assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
   <link rel="stylesheet" href="../styles-20260809.css?v=20261213-no-emoji-icons-v1">
-  <link rel="stylesheet" href="tickets.css?v=20261215-ticket-names-v3">
+  <link rel="stylesheet" href="tickets.css?v=20261215-ticket-names-v4">
   <link rel="stylesheet" href="/styles-uiux-night.css?v=20261213-uiux-night-v6" data-hr-uiux-night>
   <link rel="stylesheet" href="../checkout/checkout.css?v=20261214-unified-checkout-v1">
 </head>
@@ -32,11 +32,11 @@
         <div class="hr-form-grid">
           <label class="hr-field ticket-promo-field"><span>Código promocional del artista <small>opcional</small></span><input id="ticket-promo-code" class="hr-input" type="text" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Escribe tu código"></label>
           <p id="ticket-promo-status" class="hr-help ticket-promo-status" role="status" aria-live="polite"></p>
-          <label class="hr-field ticket-type-field"><span>Tipo de ticket</span><div class="ticket-type-picker" data-ticket-type-picker>
+          <label class="hr-field ticket-type-field"><span>Nombre del ticket</span><div class="ticket-type-picker" data-ticket-type-picker>
             <select id="ticket-type" class="hr-select ticket-type-picker__native" required tabindex="-1" aria-hidden="true"></select>
             <details class="ticket-type-picker__details">
               <summary class="ticket-type-picker__summary"><span data-ticket-type-selected>Selecciona un ticket</span><i class="ph ph-caret-down" aria-hidden="true"></i></summary>
-              <div class="ticket-type-picker__menu" data-ticket-type-options role="listbox" aria-label="Tipos de ticket"></div>
+              <div class="ticket-type-picker__menu" data-ticket-type-options role="listbox" aria-label="Nombres de ticket"></div>
             </details>
           </div></label>
           <label class="hr-field"><span>Cantidad</span><input id="ticket-quantity" class="hr-input" type="number" min="1" max="10" value="1" required></label>
@@ -65,7 +65,7 @@
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="../site.js?v=20261214-global-membership-legal-v2"></script>
-  <script type="module" src="buy.js?v=20261215-ticket-names-v3"></script>
+  <script type="module" src="buy.js?v=20261215-public-ticket-names-v1"></script>
 </body>
 </html>
 

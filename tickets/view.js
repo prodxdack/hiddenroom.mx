@@ -218,7 +218,7 @@ function ticketCardHTML(ticket) {
         </div>
         <div class="ticket-card__meta">
           <div>Evento<strong>${escapeHTML(ticket.event_key || "—")}</strong></div>
-          <div>TICKET<strong>${escapeHTML(cleanTicketType(ticket.ticket_type))}</strong></div>
+          <div>NOMBRE<strong>${escapeHTML(publicTicketName(ticket))}</strong></div>
           <div>Precio<strong>${formatMoney(ticket.price)}</strong></div>
           ${ticket.customer_name ? `<div>Cliente<strong>${escapeHTML(ticket.customer_name)}</strong></div>` : ""}
           ${ticket.customer_email ? `<div>Email<strong>${escapeHTML(ticket.customer_email)}</strong></div>` : ""}
@@ -502,9 +502,9 @@ function drawPDFTicket(doc, ticket, x, y, width, height) {
   doc.setTextColor(0, 0, 0);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(4.2);
-  doc.text("TICKET", textX, textY);
+  doc.text("NOMBRE", textX, textY);
   doc.setFontSize(8.5);
-  doc.text(cleanTicketType(ticket.ticket_type), textX, textY + 3.6, { maxWidth: width - qrSize - 5 });
+  doc.text(publicTicketName(ticket), textX, textY + 3.6, { maxWidth: width - qrSize - 5 });
   doc.setFontSize(4.2);
   doc.text("PRECIO", textX, textY + 7.2);
   doc.setFontSize(7.2);
@@ -594,7 +594,7 @@ function printTicketCardHTML(ticket) {
     <article class="ticket-print-card">
       <div class="ticket-print-card__qr" id="${escapeHTML(qrId)}" aria-label="QR de ${escapeHTML(ticket.folio)}"></div>
       <div class="ticket-print-card__meta">
-        <div>TICKET<strong>${escapeHTML(cleanTicketType(ticket.ticket_type))}</strong></div>
+        <div>NOMBRE<strong>${escapeHTML(publicTicketName(ticket))}</strong></div>
         <div>Precio<strong>${formatMoney(ticket.price)}</strong></div>
       </div>
     </article>
@@ -689,6 +689,10 @@ function ticketTypeOptionsHTML(value) {
 function cleanTicketType(value) {
   const normalized = String(value || "").trim().toUpperCase();
   return TICKET_TYPES.includes(normalized) || LEGACY_PROMO_TYPES.includes(normalized) ? normalized : "COVER";
+}
+
+function publicTicketName(ticket) {
+  return String(ticket?.ticket_name || "Ticket").trim() || "Ticket";
 }
 
 function cleanOptional(value) {

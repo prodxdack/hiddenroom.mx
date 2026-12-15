@@ -70,6 +70,7 @@ const inventoryKey = (item) => `${item.ticket_name || item.ticket_type}::${item.
 const selectedInventory = () => inventory.find((item) => inventoryKey(item) === els.type.value);
 const selectedProvider = () => document.querySelector('input[name="payment_provider"]:checked')?.value || "stripe";
 const normalizePromoCode = (value) => String(value ?? "").trim().toUpperCase().replace(/\s+/g, "");
+const ticketDisplayName = (ticket) => String(ticket?.ticket_name || "Ticket").trim() || "Ticket";
 
 function applyPaymentProviders(providers = {}) {
   paymentProviders = {
@@ -92,7 +93,7 @@ function applyPaymentProviders(providers = {}) {
 function updateSummary() {
   const selected = selectedInventory();
   const quantity = Number(els.quantity.value) || 0;
-  if (!selected) { els.summary.textContent = "Selecciona un tipo de ticket."; return; }
+  if (!selected) { els.summary.textContent = "Selecciona un ticket."; return; }
   els.quantity.max = String(Math.min(10, selected.available));
   if (quantity > selected.available) els.quantity.value = String(selected.available);
   const packageQuantity = Number(els.quantity.value) || 0;
@@ -101,14 +102,14 @@ function updateSummary() {
   const packageLabel = selected.promo_enabled
     ? `${Number(selected.promo_units || 1)} boleto${Number(selected.promo_units || 1) === 1 ? "" : "s"} por ${money(selected.price)}`
     : `Precio unitario ${money(selected.price)}`;
-  els.summary.innerHTML = `<dl><div><dt>${selected.promo_enabled ? "Paquetes" : "Boletos"}</dt><dd>${esc(selected.ticket_name || selected.ticket_type)} × ${packageQuantity}</dd></div><div><dt>Boletos físicos</dt><dd>${physicalQuantity}</dd></div><div><dt>Subtotal</dt><dd>${money(totals.subtotal)}</dd></div><div><dt>Comisión de servicio (10%)</dt><dd>${money(totals.serviceFee)}</dd></div><div class="is-total"><dt>Total a pagar</dt><dd>${money(totals.total)}</dd></div></dl><p>${Number(selected.available)} ${selected.promo_enabled ? "paquetes" : "boletos"} disponibles · ${packageLabel}</p>`;
+  els.summary.innerHTML = `<dl><div><dt>${selected.promo_enabled ? "Paquetes" : "Boletos"}</dt><dd>${esc(ticketDisplayName(selected))} × ${packageQuantity}</dd></div><div><dt>Boletos físicos</dt><dd>${physicalQuantity}</dd></div><div><dt>Subtotal</dt><dd>${money(totals.subtotal)}</dd></div><div><dt>Comisión de servicio (10%)</dt><dd>${money(totals.serviceFee)}</dd></div><div class="is-total"><dt>Total a pagar</dt><dd>${money(totals.total)}</dd></div></dl><p>${Number(selected.available)} ${selected.promo_enabled ? "paquetes" : "boletos"} disponibles · ${packageLabel}</p>`;
   syncTicketTypePickerSelection();
 }
 
 function ticketOptionLabel(item) {
   const units = Math.max(1, Number(item.promo_units || 1));
-  if (item.promo_enabled) return `${item.ticket_name || item.ticket_type} · ${units} boleto${units === 1 ? "" : "s"} por ${money(item.price)}`;
-  return `${item.ticket_name || item.ticket_type} · ${money(item.price)}`;
+  if (item.promo_enabled) return `${ticketDisplayName(item)} · ${units} boleto${units === 1 ? "" : "s"} por ${money(item.price)}`;
+  return `${ticketDisplayName(item)} · ${money(item.price)}`;
 }
 
 function renderTicketTypePicker() {
@@ -134,7 +135,7 @@ function syncTicketTypePickerSelection() {
 function renderResult(tickets, totals = null) {
   els.result.hidden = false;
   const totalsHTML = totals ? `<dl class="ticket-purchase-summary__receipt"><div><dt>Subtotal</dt><dd>${money(totals.subtotal)}</dd></div><div><dt>Comisión de servicio (10%)</dt><dd>${money(totals.service_fee)}</dd></div><div class="is-total"><dt>Total pagado</dt><dd>${money(totals.total)}</dd></div></dl>` : "";
-  els.result.innerHTML = `<p class="hr-eyebrow">Compra confirmada</p><h2 class="hr-title">Tus tickets</h2><p class="hr-subtitle">Guarda esta pantalla y presenta el QR de cada folio en el acceso.</p>${totalsHTML}<div class="ticket-buy-results">${tickets.map((ticket) => `<article class="hr-card hr-panel"><p class="hr-eyebrow">${esc(ticket.ticket_type)}</p><h3 class="hr-title">${esc(ticket.folio)}</h3><div class="ticket-buy-results__qr" id="qr-${esc(ticket.folio).replaceAll(/[^a-zA-Z0-9_-]/g, "_")}"></div><p>${money(ticket.price)}</p></article>`).join("")}</div>`;
+  els.result.innerHTML = `<p class="hr-eyebrow">Compra confirmada</p><h2 class="hr-title">Tus tickets</h2><p class="hr-subtitle">Guarda esta pantalla y presenta el QR de cada folio en el acceso.</p>${totalsHTML}<div class="ticket-buy-results">${tickets.map((ticket) => `<article class="hr-card hr-panel"><p class="hr-eyebrow">${esc(ticketDisplayName(ticket))}</p><h3 class="hr-title">${esc(ticket.folio)}</h3><div class="ticket-buy-results__qr" id="qr-${esc(ticket.folio).replaceAll(/[^a-zA-Z0-9_-]/g, "_")}"></div><p>${money(ticket.price)}</p></article>`).join("")}</div>`;
   if (window.QRCode) tickets.forEach((ticket) => new window.QRCode(document.getElementById(`qr-${ticket.folio.replaceAll(/[^a-zA-Z0-9_-]/g, "_")}`), { text: ticket.qr_payload, width: 180, height: 180, correctLevel: window.QRCode.CorrectLevel.M }));
 }
 
@@ -193,7 +194,7 @@ async function loadInventory() {
   els.type.innerHTML = inventory.map((item) => {
     const artistLabel = item.promo_artist ? ` · ${item.promo_artist}` : item.promo_enabled ? " · Promocional" : "";
     const promoLabel = item.promo_enabled ? ` · ${Number(item.promo_units || 1)} boleto${Number(item.promo_units || 1) === 1 ? "" : "s"} por ${money(item.price)}` : ` · ${money(item.price)}`;
-    return `<option value="${esc(inventoryKey(item))}">${esc(item.ticket_name || item.ticket_type)}${esc(artistLabel)}${promoLabel} (${item.available} disponibles)</option>`;
+    return `<option value="${esc(inventoryKey(item))}">${esc(ticketDisplayName(item))}${esc(artistLabel)}${promoLabel} (${item.available} disponibles)</option>`;
   }).join("");
   renderTicketTypePicker();
   updateSummary();

@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
     const limit = Number.isFinite(requestedLimit) ? Math.min(500, Math.max(1, Math.floor(requestedLimit))) : 250;
     let ticketQuery = admin
       .from("event_tickets")
-      .select("id,event_key,folio,ticket_type,status,price,customer_name,customer_email,created_at")
+      .select("id,event_key,folio,ticket_name,ticket_type,status,price,customer_name,customer_email,created_at")
       .eq("status", "valid")
       .is("user_id", null)
       .is("sold_at", null)
@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
       .order("created_at", { ascending: false })
       .limit(limit);
     if (eventKey) ticketQuery = ticketQuery.eq("event_key", eventKey);
-    if (safeQuery) ticketQuery = ticketQuery.or(`event_key.ilike.%${safeQuery}%,folio.ilike.%${safeQuery}%,ticket_type.ilike.%${safeQuery}%`);
+    if (safeQuery) ticketQuery = ticketQuery.or(`event_key.ilike.%${safeQuery}%,folio.ilike.%${safeQuery}%,ticket_name.ilike.%${safeQuery}%,ticket_type.ilike.%${safeQuery}%`);
     const { data: tickets, error: ticketError } = await ticketQuery;
     if (ticketError) return json({ error: "No se pudieron cargar los tickets disponibles." }, 500);
     return json({ tickets: tickets ?? [] });
