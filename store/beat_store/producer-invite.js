@@ -138,7 +138,6 @@ function showInviteModal(notificationId, rawUsername, access) {
         <span data-beat-store-invite-limit></span>
       </div>
       <div class="beat-store-invite-modal__copy">
-        <p>Antes de entrar, confirma que revisaste las condiciones de publicación y distribución de Beat Store.</p>
         <p class="beat-store-invite-modal__signature">Si necesitas ayuda, escríbenos por WhatsApp o con tu PR.</p>
       </div>
       <div class="beat-store-invite-modal__legal">
