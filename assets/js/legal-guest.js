@@ -204,6 +204,16 @@ function ensureGlobalLegalModalStyles() {
     .hr-legal-modal__submit:disabled { cursor: not-allowed; opacity: .4; }
     .hr-legal-modal__logout { border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: #f6f7f9; }
     .hr-legal-modal__status { min-height: 1.5em; margin: 0 0 10px; color: #ffb98d; font-size: .82rem; line-height: 1.4; }
+    .hr-legal-modal__membership-card { display: grid; gap: 16px; margin: 0; padding: 18px; border: 1px solid rgba(230, 0, 18, .42); border-radius: 16px; background: linear-gradient(145deg, rgba(230, 0, 18, .12), rgba(192, 0, 168, .08)); }
+    .hr-legal-modal__membership-label { margin: 0; color: #e60012; font: 700 .7rem/1 var(--hr-font-mono, monospace); letter-spacing: .16em; text-transform: uppercase; }
+    .hr-legal-modal__membership-status { margin: -6px 0 0; color: rgba(246, 247, 249, .62); font: 600 .7rem/1.2 var(--hr-font-mono, monospace); letter-spacing: .08em; text-transform: uppercase; }
+    .hr-legal-modal__membership-copy { margin: 0; color: rgba(246, 247, 249, .78); line-height: 1.5; }
+    .hr-legal-modal__membership-legal { margin: 0; color: rgba(246, 247, 249, .58); font-size: .82rem; line-height: 1.45; }
+    .hr-legal-modal__membership-legal a { color: #d000b8; text-underline-offset: 3px; }
+    .hr-legal-modal__membership-legal a:hover { color: #ff3150; }
+    .hr-legal-modal__membership-consent { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; padding-top: 2px; color: #f6f7f9; line-height: 1.4; cursor: pointer; }
+    .hr-legal-modal__membership-consent input { width: 21px; height: 21px; margin: 1px 0 0; accent-color: #e60012; }
+    .hr-legal-modal__other-title { margin: 24px 0 10px; color: rgba(246, 247, 249, .55); font: 700 .68rem/1 var(--hr-font-mono, monospace); letter-spacing: .12em; text-transform: uppercase; }
     @media (max-width: 560px) { .hr-legal-modal { align-items: end; padding: 0; } .hr-legal-modal__dialog { width: 100%; max-height: min(92dvh, 780px); border-radius: 24px 24px 0 0; } .hr-legal-modal__header { padding-top: 24px; } .hr-legal-modal__title { max-width: 15ch; } .hr-legal-modal__content { padding-top: 18px; } .hr-legal-modal__actions { display: grid; grid-template-columns: 1fr; } .hr-legal-modal__submit, .hr-legal-modal__logout { width: 100%; } }
     @media (max-width: 560px) { .hr-legal-modal { align-items: end; padding: 0; } .hr-legal-modal__dialog { max-height: 94dvh; border-radius: 22px 22px 0 0; } }
   `;
@@ -228,6 +238,42 @@ function renderGlobalLegalModal(client, requirements) {
   if (!requirements.length) return false;
   ensureGlobalLegalModalStyles();
 
+  const membershipRequirement = requirements.find((item) => (
+    String(item?.document_key || "").trim().toLowerCase() === "hiddenroom-membership-terms"
+    || String(item?.module_key || "").trim().toLowerCase() === "membership"
+  ));
+  const otherRequirements = membershipRequirement
+    ? requirements.filter((item) => item !== membershipRequirement)
+    : requirements;
+  const membershipHref = membershipRequirement ? safeDocumentHref(membershipRequirement.storage_path) : "";
+  const otherDocuments = otherRequirements.map((item, index) => {
+    const href = safeDocumentHref(item.storage_path);
+    const label = href
+      ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(displayLegalDocumentName(item))}</a>`
+      : `<strong>${escapeHtml(displayLegalDocumentName(item))}</strong>`;
+    const inputIndex = membershipRequirement ? index + 1 : index;
+    return `<label class="hr-legal-modal__item">
+      <input type="checkbox" data-hr-legal-input="${inputIndex}">
+      <span>Acepto ${label}<small>${escapeHtml(item.document_type || "Documento")} · versión ${escapeHtml(item.version_label || "vigente")}</small></span>
+    </label>`;
+  }).join("");
+  const membershipMarkup = membershipRequirement ? `
+    <div class="hr-legal-modal__membership-card">
+      <p class="hr-legal-modal__membership-label">Membresía</p>
+      <p class="hr-legal-modal__membership-status">Acceso vigente</p>
+      <p class="hr-legal-modal__membership-copy">Tu aceptación digital quedará vinculada al contrato vigente que hayas aceptado previamente, en caso de que exista y resulte aplicable.</p>
+      <p class="hr-legal-modal__membership-legal">Consulta tu <a href="${escapeHtml(membershipHref || "#")}" target="_blank" rel="noopener noreferrer">contrato de membresía</a> antes de continuar.</p>
+      <label class="hr-legal-modal__membership-consent">
+        <input type="checkbox" data-hr-legal-input="0">
+        <span>Acepto el contrato vigente de membresía.</span>
+      </label>
+    </div>
+  ` : "";
+  const otherMarkup = otherRequirements.length ? `
+    ${membershipRequirement ? '<p class="hr-legal-modal__other-title">También pendiente</p>' : ""}
+    <div class="hr-legal-modal__list">${otherDocuments}</div>
+  ` : "";
+
   const root = document.createElement("div");
   root.id = "hr-global-legal-modal";
   root.className = "hr-legal-modal";
@@ -235,21 +281,10 @@ function renderGlobalLegalModal(client, requirements) {
   root.innerHTML = `
     <section class="hr-legal-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="hr-legal-modal-title">
       <header class="hr-legal-modal__header">
-        <div class="hr-legal-modal__topline"><p class="hr-legal-modal__eyebrow">Acceso condicionado</p><span class="hr-legal-modal__count">${requirements.length} pendiente${requirements.length === 1 ? "" : "s"}</span></div>
-        <h1 class="hr-legal-modal__title" id="hr-legal-modal-title">TyC y Política de Privacidad</h1>
+        <div class="hr-legal-modal__topline"><p class="hr-legal-modal__eyebrow">${membershipRequirement ? "Acceso de membresía" : "Acceso condicionado"}</p><span class="hr-legal-modal__count">${requirements.length} pendiente${requirements.length === 1 ? "" : "s"}</span></div>
+        <h1 class="hr-legal-modal__title" id="hr-legal-modal-title">${membershipRequirement ? "CONFIRMA TU MEMBRESÍA" : "TyC y Política de Privacidad"}</h1>
       </header>
-      <div class="hr-legal-modal__content"><div class="hr-legal-modal__list">
-        ${requirements.map((item, index) => {
-          const href = safeDocumentHref(item.storage_path);
-          const label = href
-            ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(displayLegalDocumentName(item))}</a>`
-            : `<strong>${escapeHtml(displayLegalDocumentName(item))}</strong>`;
-          return `<label class="hr-legal-modal__item">
-            <input type="checkbox" data-hr-legal-input="${index}">
-            <span>Acepto ${label}<small>${escapeHtml(item.document_type || "Documento")} · versión ${escapeHtml(item.version_label || "vigente")}</small></span>
-          </label>`;
-        }).join("")}
-      </div></div>
+      <div class="hr-legal-modal__content">${membershipMarkup}${otherMarkup}</div>
       <footer class="hr-legal-modal__footer"><p class="hr-legal-modal__status" role="status" aria-live="polite"></p><div class="hr-legal-modal__actions">
         <button class="hr-legal-modal__submit" type="button" disabled>Aceptar y continuar</button>
         <button class="hr-legal-modal__logout" type="button">Cerrar sesión</button>
@@ -333,7 +368,6 @@ function renderGuestGlobalLegalModal(requirements) {
       <header class="hr-legal-modal__header">
         <div class="hr-legal-modal__topline"><p class="hr-legal-modal__eyebrow">Aceptación requerida</p><span class="hr-legal-modal__count">${requirements.length} documento${requirements.length === 1 ? "" : "s"}</span></div>
         <h1 class="hr-legal-modal__title" id="hr-legal-guest-modal-title">TyC y Política de Privacidad</h1>
-      </header>
       </header>
       <div class="hr-legal-modal__content"><div class="hr-legal-modal__list">
         ${requirements.map((item, index) => {

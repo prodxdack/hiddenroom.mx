@@ -742,7 +742,7 @@ function getHiddenRoomSupabaseClient() {
 
 async function claimPendingGuestLegalAcceptances(supabase) {
   try {
-    const legalGuest = await import("/assets/js/legal-guest.js?v=20261214-guest-legal-v3");
+    const legalGuest = await import("/assets/js/legal-guest.js?v=20261214-guest-legal-v5");
     await legalGuest.claimStoredGuestAcceptances(supabase);
     await legalGuest.mountAuthenticatedLegalModal(supabase);
   } catch (error) {
@@ -1295,7 +1295,16 @@ window.HiddenRoomNavigation = window.HiddenRoomNavigation || {
 };
 
 async function hydrateGlobalSession() {
-  if (document.body.classList.contains("db-body")) return;
+  if (document.body.classList.contains("db-body")) {
+    try {
+      const supabase = await getHiddenRoomSupabaseClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) void claimPendingGuestLegalAcceptances(supabase);
+    } catch (error) {
+      console.info("[HR] No fue posible validar aceptación legal en Portal:", error?.message || error);
+    }
+    return;
+  }
   const sessionTargets = document.querySelectorAll("[data-hr-session]");
   const drawerTargets = document.querySelectorAll("[data-hr-drawer-session]");
 
@@ -1306,7 +1315,7 @@ async function hydrateGlobalSession() {
     const { data: { session } } = await supabase.auth.getSession();
     const user = session?.user || null;
     if (!user) {
-      void import("/assets/js/legal-guest.js?v=20261214-guest-legal-v3")
+      void import("/assets/js/legal-guest.js?v=20261214-guest-legal-v5")
         .then(async (legalGuest) => {
           legalGuest.clearAuthenticatedLegalModal?.();
           await legalGuest.mountGuestGlobalLegalModal?.();
@@ -1449,8 +1458,6 @@ async function hydrateGlobalInstagramUsernamePrompt() {
   }
 }
 async function attachGlobalSessionSync() {
-  if (document.body.classList.contains("db-body")) return;
-
   try {
     const supabase = await getHiddenRoomSupabaseClient();
     supabase.auth.onAuthStateChange(() => {
