@@ -119,8 +119,10 @@ function renderTicketTypePicker() {
   els.typePickerOptions.innerHTML = inventory.map((item) => {
     const selectedOption = selected && inventoryKey(selected) === inventoryKey(item);
     const promo = item.promo_enabled === true;
+    const secretPromo = promo && Boolean(normalizePromoCode(item.promo_code));
     const artist = item.promo_artist ? `<small>${esc(item.promo_artist)}</small>` : "";
-    return `<button type="button" class="ticket-type-picker__option${promo ? " is-promo" : ""}" role="option" aria-selected="${selectedOption ? "true" : "false"}" data-ticket-option="${esc(inventoryKey(item))}"><span class="ticket-type-picker__option-copy">${promo ? '<span class="ticket-type-picker__badge">PROMO</span>' : ""}<strong>${esc(ticketOptionLabel(item))}</strong>${artist}</span><span class="ticket-type-picker__availability">${Number(item.available)} disponibles</span></button>`;
+    const promoBadge = secretPromo ? '<span class="ticket-type-picker__badge ticket-type-picker__badge--secret">PROMO SECRETA</span>' : promo ? '<span class="ticket-type-picker__badge">PROMO</span>' : "";
+    return `<button type="button" class="ticket-type-picker__option${promo ? " is-promo" : ""}${secretPromo ? " is-secret-promo" : ""}" role="option" aria-selected="${selectedOption ? "true" : "false"}" data-ticket-option="${esc(inventoryKey(item))}"><span class="ticket-type-picker__option-copy">${promoBadge}<strong>${esc(ticketOptionLabel(item))}</strong>${artist}</span><span class="ticket-type-picker__availability">${Number(item.available)} disponibles</span></button>`;
   }).join("");
 }
 
