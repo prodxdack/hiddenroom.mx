@@ -742,7 +742,7 @@ function getHiddenRoomSupabaseClient() {
 
 async function claimPendingGuestLegalAcceptances(supabase) {
   try {
-    const legalGuest = await import("/assets/js/legal-guest.js?v=20261214-guest-legal-v5");
+    const legalGuest = await import("/assets/js/legal-guest.js?v=20261214-guest-legal-v6");
     await legalGuest.claimStoredGuestAcceptances(supabase);
     await legalGuest.mountAuthenticatedLegalModal(supabase);
   } catch (error) {
@@ -1315,7 +1315,7 @@ async function hydrateGlobalSession() {
     const { data: { session } } = await supabase.auth.getSession();
     const user = session?.user || null;
     if (!user) {
-      void import("/assets/js/legal-guest.js?v=20261214-guest-legal-v5")
+      void import("/assets/js/legal-guest.js?v=20261214-guest-legal-v6")
         .then(async (legalGuest) => {
           legalGuest.clearAuthenticatedLegalModal?.();
           await legalGuest.mountGuestGlobalLegalModal?.();
