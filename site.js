@@ -3564,6 +3564,66 @@ function initGlobalFooter() {
   if (!existingFooter) body.append(footer);
 }
 
+function initHomeRotatingCta() {
+  const root = document.querySelector("[data-hr-rotating-cta]");
+  const link = root?.querySelector("[data-hr-rotating-cta-link]");
+  const label = root?.querySelector("[data-hr-rotating-cta-label]");
+  const kicker = root?.querySelector("[data-hr-rotating-cta-kicker]");
+  const dots = [...(root?.querySelectorAll("[data-hr-rotating-cta-dot]") || [])];
+  if (!root || !link || !label || !kicker || dots.length < 3) return;
+
+  const destinations = [
+    { label: "Explorar Beat Store", kicker: "BEATS · LICENCIAS", href: "/store/beat_store/", event: "store_entry" },
+    { label: "Agendar Estudio", kicker: "GRABACIÓN · PRODUCCIÓN", href: "/studio/", event: "studio_entry" },
+    { label: "Comprar Tickets", kicker: "EVENTOS · ACCESO", href: "/tickets/", event: "tickets_entry" },
+  ];
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  const interval = Math.max(3200, Number(root.dataset.ctaInterval || 4600));
+  let activeIndex = 0;
+  let timer = null;
+  let paused = false;
+
+  const render = (nextIndex, animate = true) => {
+    activeIndex = (nextIndex + destinations.length) % destinations.length;
+    const destination = destinations[activeIndex];
+    if (animate && !reducedMotion) root.classList.add("is-switching");
+    link.href = destination.href;
+    link.dataset.hrFunnelEvent = destination.event;
+    link.setAttribute("aria-label", destination.label);
+    label.textContent = destination.label;
+    kicker.textContent = destination.kicker;
+    dots.forEach((dot, index) => {
+      const selected = index === activeIndex;
+      dot.classList.toggle("is-active", selected);
+      dot.setAttribute("aria-selected", String(selected));
+    });
+    window.setTimeout(() => root.classList.remove("is-switching"), reducedMotion ? 0 : 520);
+  };
+
+  const schedule = () => {
+    window.clearTimeout(timer);
+    if (paused || document.hidden) return;
+    timer = window.setTimeout(() => {
+      render(activeIndex + 1);
+      schedule();
+    }, interval);
+  };
+
+  dots.forEach((dot, index) => dot.addEventListener("click", () => {
+    render(index);
+    schedule();
+  }));
+  root.addEventListener("mouseenter", () => { paused = true; window.clearTimeout(timer); });
+  root.addEventListener("mouseleave", () => { paused = false; schedule(); });
+  root.addEventListener("focusin", () => { paused = true; window.clearTimeout(timer); });
+  root.addEventListener("focusout", (event) => {
+    if (!root.contains(event.relatedTarget)) { paused = false; schedule(); }
+  });
+  document.addEventListener("visibilitychange", schedule);
+  render(0, false);
+  schedule();
+}
+
 document.addEventListener("click", (event) => {
   const banner = event.target.closest("#hr-view-as-banner");
   if (banner?.dataset.hrSuppressClick === "true") {
@@ -3597,6 +3657,7 @@ hydrateGlobalSession();
 attachGlobalSessionSync();
 initGlobalFooter();
 initGlobalCopyEditor();
+initHomeRotatingCta();
 
 document.querySelectorAll(".site-status").forEach(el => {
   el.textContent = SITE_STATUS;
