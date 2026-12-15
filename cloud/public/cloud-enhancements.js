@@ -77,9 +77,11 @@ function decorateSelection() {
   document.querySelectorAll('.file-card[data-name], .list-row').forEach((node) => {
     const info = selectionInfo(node);
     if (!info) return;
-    node.dataset.selectable = 'true';
-    node.classList.toggle('is-selected', custom.selected.has(info.key));
-    node.setAttribute('aria-selected', String(custom.selected.has(info.key)));
+    if (node.dataset.selectable !== 'true') node.dataset.selectable = 'true';
+    const selected = custom.selected.has(info.key);
+    if (node.classList.contains('is-selected') !== selected) node.classList.toggle('is-selected', selected);
+    const selectedValue = String(selected);
+    if (node.getAttribute('aria-selected') !== selectedValue) node.setAttribute('aria-selected', selectedValue);
     if (node.matches('.file-card') && !node.querySelector('.selection-mark')) {
       node.insertAdjacentHTML('afterbegin', '<span class="selection-mark" aria-hidden="true"><i class="ph ph-check"></i></span>');
     }
@@ -201,7 +203,8 @@ function decorateAccessibleControls() {
   };
   document.querySelectorAll('.mini, .view, #sort-direction').forEach((button) => {
     if (button.classList.contains('view')) {
-      button.setAttribute('aria-pressed', String(button.classList.contains('active')));
+      const pressed = String(button.classList.contains('active'));
+      if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
       return;
     }
     if (button.id === 'sort-direction') return;
