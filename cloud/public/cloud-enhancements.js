@@ -177,12 +177,14 @@ function ensureFavoriteButtons() {
       button.dataset.type = 'file';
       menu.insertBefore(button, menu.firstChild);
     }
-    button.dataset.path = path;
-    button.dataset.name = name;
+    if (button.dataset.path !== path) button.dataset.path = path;
+    if (button.dataset.name !== name) button.dataset.name = name;
     const favorite = custom.favorites.has(favoriteKey(path, name));
-    button.classList.toggle('is-favorite', favorite);
-    button.title = favorite ? 'Quitar de favoritos' : 'Añadir a favoritos';
-    button.innerHTML = favoriteIcon(favorite);
+    if (button.classList.contains('is-favorite') !== favorite) button.classList.toggle('is-favorite', favorite);
+    const title = favorite ? 'Quitar de favoritos' : 'Añadir a favoritos';
+    if (button.title !== title) button.title = title;
+    const icon = favoriteIcon(favorite);
+    if (button.innerHTML !== icon) button.innerHTML = icon;
   });
 }
 function decorateAccessibleControls() {
@@ -206,7 +208,7 @@ function decorateAccessibleControls() {
     const action = button.dataset.action || button.dataset.cloudAction;
     const label = labels[action];
     const accessibleLabel = button.title || label;
-    if (accessibleLabel) button.setAttribute('aria-label', accessibleLabel);
+    if (accessibleLabel && button.getAttribute('aria-label') !== accessibleLabel) button.setAttribute('aria-label', accessibleLabel);
     if (label && !button.title) button.title = label;
   });
 }
