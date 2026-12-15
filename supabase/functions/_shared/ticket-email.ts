@@ -111,6 +111,7 @@ function ticketTextRows(tickets: TicketEmailTicket[]) {
 }
 
 function emailShell({
+  siteUrl,
   preheader,
   eyebrow,
   title,
@@ -120,6 +121,7 @@ function emailShell({
   ctaUrl,
   footer,
 }: {
+  siteUrl: string;
   preheader: string;
   eyebrow: string;
   title: string;
@@ -137,9 +139,15 @@ function emailShell({
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#090909;">
     <tr><td align="center" style="padding:28px 14px 44px;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:620px;background:#111113;border:1px solid #2b2b2f;">
-        <tr><td style="padding:22px 28px;border-bottom:3px solid #ed1c24;background:#0d0d0e;">
-          <div style="color:#ffffff;font-size:13px;font-weight:800;letter-spacing:2px;">HIDDEN ROOM</div>
-          <div style="margin-top:6px;color:#ed1c24;font-size:10px;font-weight:700;letter-spacing:2px;">TICKETS / LA CASA DEL UNDER</div>
+        <tr><td style="padding:18px 28px;border-bottom:3px solid #ed1c24;background:#0d0d0e;">
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+            <tr>
+              <td width="46" valign="middle"><a href="${escapeHtml(siteUrl)}" style="text-decoration:none;"><img src="${escapeHtml(siteUrl)}/assets/img/white_logo.webp" width="38" alt="Hidden Room" style="display:block;width:38px;height:auto;border:0;"></a></td>
+              <td width="1" style="width:1px;background:#3b3b3f;"></td>
+              <td width="52" valign="middle" style="padding-left:14px;"><a href="${escapeHtml(siteUrl)}/tickets/" style="text-decoration:none;"><img src="${escapeHtml(siteUrl)}/assets/img/hidden_tickets_isotipo_1.png" width="38" alt="Hidden Tickets" style="display:block;width:38px;height:38px;object-fit:contain;border:0;filter:brightness(0) invert(1);"></a></td>
+              <td valign="middle" style="padding-left:14px;"><div style="color:#ffffff;font-size:13px;font-weight:800;letter-spacing:2px;">HIDDEN ROOM</div><div style="margin-top:5px;color:#ed1c24;font-size:10px;font-weight:700;letter-spacing:2px;">TICKETS / LA CASA DEL UNDER</div></td>
+            </tr>
+          </table>
         </td></tr>
         <tr><td style="padding:42px 28px 18px;">
           <div style="color:#ed1c24;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">${escapeHtml(eyebrow)}</div>
@@ -212,6 +220,7 @@ export function buildPurchaseTicketEmail({
     to: "",
     subject: `Tu compra fue exitosa · ${title}`,
     html: emailShell({
+      siteUrl: SITE_URL(runtimeConfig),
       preheader: `Tu compra para ${title} fue confirmada.`,
       eyebrow: "Compra confirmada",
       title: "Tu compra fue exitosa",
@@ -263,6 +272,7 @@ export function buildTransferTicketEmail({
     to: "",
     subject: `Te han enviado tickets · ${title}`,
     html: emailShell({
+      siteUrl: SITE_URL(runtimeConfig),
       preheader: `${sender} te envió tickets para ${title}.`,
       eyebrow: "Ticket recibido",
       title: "Te han enviado tickets",
