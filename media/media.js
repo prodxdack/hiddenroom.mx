@@ -111,7 +111,7 @@ function filteredQuery() {
 
 async function loadStaticFallback() {
   try {
-    const response = await fetch("./articles/index.json", { headers: { Accept: "application/json" } });
+    const response = await fetch("./articles/index.json?v=20261215-uriel-nb-v3", { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const payload = await response.json();
     if (payload.schemaVersion !== 1 || !Array.isArray(payload.articles)) return;

@@ -5,7 +5,7 @@ const custom = { mode: 'files', data: null, favorites: new Set(), favoriteRows: 
 const $ = (id) => document.getElementById(id);
 const favoriteStyles = document.createElement('link');
 favoriteStyles.rel = 'stylesheet';
-favoriteStyles.href = '/cloud-favorites.css?v=20261014-cloud-actions-v1';
+favoriteStyles.href = '/cloud-favorites.css?v=20261020-cloud-favorites-v3';
 document.head.appendChild(favoriteStyles);
 function esc(value) {
   const node = document.createElement('span');
@@ -25,19 +25,21 @@ function currentPath() {
 async function token(force = false) {
   if (window.HRCloudLocalSession?.base) return window.HRCloudLocalSession.token(force);
   const result = await supabase.auth.getSession();
-  if (!result.data.session?.access_token) throw Error('Sesión requerida.');
+  if (!result.data.session?.access_token) throw Error('Sesion requerida.');
   return result.data.session.access_token;
 }
 async function api(url, options) {
   const send = async (value) => fetch(url, { ...(options || {}), cache: 'no-store', headers: { Authorization: 'Bearer ' + value, ...((options || {}).headers || {}) } });
-  let response = await send(await token());
-  if (response.status === 401 && window.HRCloudLocalSession?.base) {
-    response = await send(await token(true));
+  let response;
+  try {
+    response = await send(await token());
+    if (response.status === 401 && window.HRCloudLocalSession?.base) {
+      response = await send(await token(true));
+    }
+  } catch (error) {
+    throw new Error(window.HRCloudErrors.message(error, window.HRCloudErrors.actionFor(url)));
   }
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw Error(body?.error || 'Error ' + response.status);
-  }
+  if (!response.ok) throw await window.HRCloudErrors.fromResponse(response, window.HRCloudErrors.actionFor(url));
   return response;
 }
 async function json(url, options) {
@@ -75,9 +77,11 @@ function decorateSelection() {
   document.querySelectorAll('.file-card[data-name], .list-row').forEach((node) => {
     const info = selectionInfo(node);
     if (!info) return;
-    node.dataset.selectable = 'true';
-    node.classList.toggle('is-selected', custom.selected.has(info.key));
-    node.setAttribute('aria-selected', String(custom.selected.has(info.key)));
+    if (node.dataset.selectable !== 'true') node.dataset.selectable = 'true';
+    const selected = custom.selected.has(info.key);
+    if (node.classList.contains('is-selected') !== selected) node.classList.toggle('is-selected', selected);
+    const selectedValue = String(selected);
+    if (node.getAttribute('aria-selected') !== selectedValue) node.setAttribute('aria-selected', selectedValue);
     if (node.matches('.file-card') && !node.querySelector('.selection-mark')) {
       node.insertAdjacentHTML('afterbegin', '<span class="selection-mark" aria-hidden="true"><i class="ph ph-check"></i></span>');
     }
@@ -106,6 +110,120 @@ function ensureActionControls() {
   button.innerHTML = '<i class="ph ph-dots-three-vertical" aria-hidden="true"></i>';
   search.appendChild(button);
 }
+function ensureCloudNavigation() {
+  const sidebar = document.querySelector('.sidebar');
+  if (!sidebar || sidebar.querySelector('.cloud-nav')) return;
+  const nav = document.createElement('nav');
+  nav.className = 'cloud-nav';
+  nav.setAttribute('aria-label', 'Navegación de archivos');
+  nav.innerHTML = '<p class="cloud-nav-label">Archivos</p><button class="cloud-nav-item active" data-cloud-view="files" type="button"><i class="ph ph-folder-simple" aria-hidden="true"></i><span>Mis archivos</span></button><button class="cloud-nav-item" data-cloud-view="favorites" type="button"><i class="ph ph-heart" aria-hidden="true"></i><span>Favoritos</span></button><button class="cloud-nav-item" data-cloud-view="trash" type="button"><i class="ph ph-trash" aria-hidden="true"></i><span>Papelera</span></button>';
+  sidebar.insertBefore(nav, sidebar.querySelector('.storage-card') || sidebar.firstChild);
+}
+function syncCloudNavigation() {
+  const mode = custom.mode || 'files';
+  const sidebarPath = document.getElementById('sidebar-path');
+  if (sidebarPath && mode === 'files' && currentPath() === '/') sidebarPath.textContent = 'Mis archivos';
+  document.querySelectorAll('.cloud-nav-item').forEach((button) => {
+    const active = button.dataset.cloudView === mode;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-current', active ? 'page' : 'false');
+  });
+}
+function ensurePreviewNavigation() {
+  const header = document.querySelector('#preview-dialog .preview-header');
+  if (!header || header.querySelector('.preview-navigation')) return;
+  const navigation = document.createElement('div');
+  navigation.className = 'preview-navigation';
+  navigation.innerHTML = '<button class="preview-nav-button" data-preview-nav="previous" type="button" aria-label="Archivo anterior" title="Archivo anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button><span class="preview-position" aria-live="polite"></span><button class="preview-nav-button" data-preview-nav="next" type="button" aria-label="Archivo siguiente" title="Archivo siguiente"><i class="ph ph-caret-right" aria-hidden="true"></i></button>';
+  header.insertBefore(navigation, header.querySelector('.close-btn'));
+}
+function visiblePreviewButtons() {
+  const surface = document.querySelector('#grid:not([hidden]), #list:not([hidden])') || document.getElementById('grid');
+  return surface ? [...surface.querySelectorAll('[data-action="preview"][data-name]')] : [];
+}
+function syncPreviewNavigation() {
+  ensurePreviewNavigation();
+  const dialog = document.getElementById('preview-dialog');
+  const position = dialog?.querySelector('.preview-position');
+  const previous = dialog?.querySelector('[data-preview-nav="previous"]');
+  const next = dialog?.querySelector('[data-preview-nav="next"]');
+  if (!dialog || !position || !previous || !next) return;
+  const buttons = visiblePreviewButtons();
+  const name = document.getElementById('preview-title')?.textContent?.trim();
+  const index = buttons.findIndex((button) => button.dataset.name === name);
+  const hasPosition = dialog.open && index >= 0;
+  position.textContent = hasPosition ? `${index + 1} de ${buttons.length}` : '';
+  previous.disabled = !hasPosition || index <= 0;
+  next.disabled = !hasPosition || index >= buttons.length - 1;
+}
+function movePreview(direction) {
+  const buttons = visiblePreviewButtons();
+  const name = document.getElementById('preview-title')?.textContent?.trim();
+  const index = buttons.findIndex((button) => button.dataset.name === name);
+  const target = buttons[index + direction];
+  if (target) target.click();
+}
+function ensureFavoriteButtons() {
+  const path = currentPath();
+  document.querySelectorAll('.file-card .card-menu, .list-row .row-menu').forEach((menu) => {
+    const owner = menu.closest('.file-card, .list-row');
+    const source = owner?.matches('.file-card') ? owner : owner?.querySelector('[data-name]');
+    const name = owner?.dataset.name || source?.dataset.name;
+    if (!name || owner?.dataset.action === 'open' || owner?.dataset.type === 'folder' || owner?.querySelector('[data-type="folder"]')) return;
+    let button = menu.querySelector('.favorite-button');
+    if (!button) {
+      button = document.createElement('button');
+      button.className = 'mini favorite-button';
+      button.type = 'button';
+      button.dataset.cloudAction = 'favorite';
+      button.dataset.type = 'file';
+      menu.insertBefore(button, menu.firstChild);
+    }
+    if (button.dataset.path !== path) button.dataset.path = path;
+    if (button.dataset.name !== name) button.dataset.name = name;
+    const favorite = custom.favorites.has(favoriteKey(path, name));
+    if (button.classList.contains('is-favorite') !== favorite) button.classList.toggle('is-favorite', favorite);
+    const title = favorite ? 'Quitar de favoritos' : 'Añadir a favoritos';
+    if (button.title !== title) button.title = title;
+    const icon = favoriteIcon(favorite);
+    if (button.innerHTML !== icon) button.innerHTML = icon;
+  });
+}
+function decorateAccessibleControls() {
+  const labels = {
+    open: 'Abrir carpeta',
+    preview: 'Vista previa',
+    share: 'Compartir archivo',
+    rename: 'Renombrar',
+    delete: 'Mover a la papelera',
+    favorite: 'Añadir a favoritos',
+    download: 'Descargar',
+    restore: 'Restaurar',
+    purge: 'Eliminar para siempre',
+  };
+  document.querySelectorAll('.mini, .view, #sort-direction').forEach((button) => {
+    if (button.classList.contains('view')) {
+      const pressed = String(button.classList.contains('active'));
+      if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+      return;
+    }
+    if (button.id === 'sort-direction') return;
+    const action = button.dataset.action || button.dataset.cloudAction;
+    const label = labels[action];
+    const accessibleLabel = button.title || label;
+    if (accessibleLabel && button.getAttribute('aria-label') !== accessibleLabel) button.setAttribute('aria-label', accessibleLabel);
+    if (label && !button.title) button.title = label;
+  });
+}
+function syncExplorerControls() {
+  decorateAccessibleControls();
+  const direction = document.getElementById('sort-direction');
+  if (direction) {
+    const descending = direction.querySelector('.ph-sort-descending');
+    direction.setAttribute('aria-label', descending ? 'Orden ascendente' : 'Orden descendente');
+    direction.title = direction.getAttribute('aria-label');
+  }
+}
 function updateSelectionControls() {
   ensureSelectionControls();
   const button = document.getElementById('selection-mode-button');
@@ -114,7 +232,7 @@ function updateSelectionControls() {
   const label = button.querySelector('.selection-label');
   button.classList.toggle('active', custom.selectionMode);
   button.setAttribute('aria-pressed', String(custom.selectionMode));
-  button.title = custom.selectionMode ? 'Cancelar selección múltiple' : 'Seleccionar varios';
+  button.title = custom.selectionMode ? 'Cancelar seleccion multiple' : 'Seleccionar varios';
   if (label) label.textContent = custom.selectionMode ? 'Cancelar selección' : 'Seleccionar varios';
   if (count) {
     count.hidden = !custom.selected.size;
@@ -266,16 +384,19 @@ function dateText(value) {
   const date = new Date(value || 0);
   return value && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' }).format(date) : '---';
 }
+function favoriteIcon(favorite) {
+  return '<i class="ph ph-heart" aria-hidden="true"></i>';
+}
 function setStatus(text, error) {
   const status = document.getElementById('status-message');
-  status.textContent = text || '';
+  status.textContent = error ? window.HRCloudErrors.message(text) : (text || '');
   status.classList.toggle('error', Boolean(error));
 }
 function customCard(row, mode) {
   const trash = mode === 'trash';
   const actions = trash
     ? '<button class="mini" data-cloud-action="restore" data-id="' + esc(row.id) + '" type="button" title="Restaurar"><i class="ph ph-arrow-u-up-left"></i></button><button class="mini danger" data-cloud-action="purge" data-id="' + esc(row.id) + '" data-name="' + esc(row.name) + '" type="button" title="Eliminar para siempre"><i class="ph ph-trash"></i></button>'
-    : '<button class="mini favorite-button is-favorite" data-cloud-action="favorite" data-path="' + esc(row.path) + '" data-name="' + esc(row.name) + '" type="button" title="Quitar de favoritos"><i class="ph ph-heart-fill"></i></button><button class="mini" data-cloud-action="download" data-path="' + esc(row.path) + '" data-name="' + esc(row.name) + '" type="button" title="Descargar"><i class="ph ph-download-simple"></i></button>';
+    : '<button class="mini favorite-button is-favorite" data-cloud-action="favorite" data-path="' + esc(row.path) + '" data-name="' + esc(row.name) + '" type="button" title="Quitar de favoritos">' + favoriteIcon(true) + '</button><button class="mini" data-cloud-action="download" data-path="' + esc(row.path) + '" data-name="' + esc(row.name) + '" type="button" title="Descargar"><i class="ph ph-download-simple"></i></button>';
   return '<article class="file-card custom-file-card" data-action="noop" data-name="' + esc(row.name) + '" data-path="' + esc(row.path || '/') + '" data-type="' + esc(row.type || 'file') + '"><div class="file-card-top"><span class="file-icon">' + iconFor(row.name) + '</span><div class="card-menu">' + actions + '</div></div><p class="file-name">' + esc(row.name) + '</p><div class="file-card-foot"><span>' + sizeText(row.size) + '</span><span>' + dateText(trash ? row.deletedAt : row.modified) + '</span></div></article>';
 }
 function renderCustom(data, mode) {
@@ -299,6 +420,7 @@ function renderCustom(data, mode) {
   document.querySelector('.upload-control').hidden = true;
   document.getElementById('drop-hint').hidden = true;
   document.querySelectorAll('#cloud-menu [data-view]').forEach((button) => button.classList.toggle('active', button.dataset.view === mode));
+  syncCloudNavigation();
   decorateSelection();
 }
 async function openCustom(mode) {
@@ -316,23 +438,27 @@ async function toggleFavorite(button) {
   const path = button.dataset.path || currentPath();
   const name = button.dataset.name;
   const isFavorite = button.classList.contains('is-favorite') || custom.favorites.has(favoriteKey(path, name));
+  const nextFavorite = !isFavorite;
   await json('/api/favorites', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path, name, type: 'file', favorite: !isFavorite }),
+    body: JSON.stringify({ path, name, type: 'file', favorite: nextFavorite }),
   });
   if (custom.mode === 'favorites') await openCustom('favorites');
   else {
     if (isFavorite) custom.favorites.delete(favoriteKey(path, name));
     else custom.favorites.add(favoriteKey(path, name));
+    button.classList.toggle('is-favorite', nextFavorite);
+    button.title = nextFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos';
+    button.innerHTML = favoriteIcon(nextFavorite);
     decorateFiles();
   }
-  setStatus(isFavorite ? 'Quitado de favoritos.' : 'Añadido a favoritos.');
+  setStatus(isFavorite ? 'Quitado de favoritos.' : 'Anadido a favoritos.');
 }
 async function download(name, path) {
   const data = await json('/api/download-link?path=' + encodeURIComponent(path) + '&name=' + encodeURIComponent(name) + '&mode=download');
   const response = await fetch(new URL(data.url, location.origin), { headers: { Authorization: 'Bearer ' + await token() } });
-  if (!response.ok) throw Error('No se pudo descargar el archivo.');
+  if (!response.ok) throw await window.HRCloudErrors.fromResponse(response, 'descargar el archivo');
   const url = URL.createObjectURL(await response.blob());
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -354,18 +480,7 @@ async function purge(id, name) {
 }
 function decorateFiles() {
   if (custom.mode !== 'files') return;
-  const path = currentPath();
-  document.querySelectorAll('.mini[data-action="preview"]').forEach((button) => {
-    const name = button.dataset.name;
-    const favorite = custom.favorites.has(favoriteKey(path, name));
-    button.dataset.action = 'favorite';
-    button.dataset.path = path;
-    button.dataset.type = 'file';
-    button.classList.add('favorite-button');
-    button.classList.toggle('is-favorite', favorite);
-    button.title = favorite ? 'Quitar de favoritos' : 'Añadir a favoritos';
-    button.innerHTML = '<i class="ph ' + (favorite ? 'ph-heart-fill' : 'ph-heart') + '"></i>';
-  });
+  ensureFavoriteButtons();
   decorateSelection();
 }
 function showFiles() {
@@ -488,18 +603,49 @@ document.getElementById('search-input').addEventListener('input', (event) => {
     renderCustom(custom.data, custom.mode);
   }
 }, true);
-loadFavoriteRows().then(() => decorateFiles()).catch(() => {});
+document.addEventListener('click', (event) => {
+  const view = event.target.closest('[data-cloud-view]');
+  if (view) {
+    event.preventDefault();
+    document.getElementById('menu-' + view.dataset.cloudView)?.click();
+    return;
+  }
+  const navigation = event.target.closest('[data-preview-nav]');
+  if (navigation) {
+    event.preventDefault();
+    movePreview(navigation.dataset.previewNav === 'previous' ? -1 : 1);
+  }
+}, true);
+loadFavoriteRows().then(() => decorateFiles()).catch((error) => setStatus(error.message, true));
 supabase.auth.onAuthStateChange((event) => {
-  if (event === 'SIGNED_IN') loadFavoriteRows().then(() => decorateFiles()).catch(() => {});
+  if (event === 'SIGNED_IN') loadFavoriteRows().then(() => decorateFiles()).catch((error) => setStatus(error.message, true));
   if (event === 'SIGNED_OUT') window.HRCloudLocalSession?.revoke?.();
 });
-const observer = new MutationObserver(() => decorateFiles());
+const observer = new MutationObserver(() => {
+  decorateFiles();
+  syncExplorerControls();
+});
 observer.observe(document.getElementById('grid'), { childList: true, subtree: true });
 ensureSelectionControls();
 ensureActionControls();
+ensureCloudNavigation();
+ensurePreviewNavigation();
 updateSelectionControls();
 decorateSelection();
+syncExplorerControls();
+document.addEventListener('click', () => requestAnimationFrame(syncExplorerControls), true);
+const previewObserver = new MutationObserver(() => requestAnimationFrame(syncPreviewNavigation));
+previewObserver.observe(document.getElementById('preview-dialog'), { childList: true, subtree: true, characterData: true, attributes: true });
+document.addEventListener('click', () => requestAnimationFrame(() => {
+  syncCloudNavigation();
+  syncPreviewNavigation();
+}), true);
 addEventListener('keydown', (event) => {
+  const dialog = document.getElementById('preview-dialog');
+  if (dialog?.open && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    event.preventDefault();
+    movePreview(event.key === 'ArrowLeft' ? -1 : 1);
+  }
   if (event.key === 'Escape') {
     setMenu(false);
     closeActionMenu();

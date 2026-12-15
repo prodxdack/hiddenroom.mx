@@ -1,2 +1,3 @@
-// Cloud operations use the authenticated Debian API through the Cloud HTTPS origin.
-window.HR_CLOUD_LOCAL_API_URL = window.HR_CLOUD_LOCAL_API_URL || "https://cloud.hiddenroom.mx/local-api";
+// Cloud operations use the authenticated Cloud HTTPS API directly.
+// Keep this empty unless a separately deployed local-session bridge exists.
+window.HR_CLOUD_LOCAL_API_URL = window.HR_CLOUD_LOCAL_API_URL || "";
