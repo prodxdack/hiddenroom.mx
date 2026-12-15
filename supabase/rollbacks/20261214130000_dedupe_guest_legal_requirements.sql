@@ -1,0 +1,2 @@
+-- Rollback requires restoring the previous legal_get_guest_requirements definition.
+-- Keep this marker with the release; do not execute an incomplete rollback remotely.

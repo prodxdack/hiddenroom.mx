@@ -1,4 +1,4 @@
-import { claimStoredGuestAcceptances } from "../assets/js/legal-guest.js?v=20261214-guest-legal-v1";
+import { claimStoredGuestAcceptances } from "../assets/js/legal-guest.js?v=20261214-guest-legal-v3";
 
 const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";

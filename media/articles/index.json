@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "articles": [
+    {
+      "slug": "en-conversacion-vlone",
+      "title": "En conversación con vlone!",
+      "excerpt": "Desde Tlaxcala, vlone! habla de lo que significa el 77, cómo grabó sus primeras rolas y por qué prefiere tener amigos antes que fans.",
+      "category": "Entrevistas",
+      "author": "Hidden Room Media",
+      "publishedAt": "2026-12-14",
+      "coverImage": "/media/articles/en-conversacion-vlone/assets/photo-2.webp",
+      "status": "published",
+      "contentType": "En conversación",
+      "url": "/media/articles/en-conversacion-vlone/"
+    }
+  ]
+}
