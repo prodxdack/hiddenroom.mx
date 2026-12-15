@@ -3305,7 +3305,7 @@ function injectUiuxNightStyles() {
   if (document.querySelector("link[data-hr-uiux-night]")) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "/styles-uiux-night.css?v=20261215-responsive-nav-cta-v3";
+  link.href = "/styles-uiux-night.css?v=20261215-responsive-nav-cta-v4";
   link.dataset.hrUiuxNight = "true";
   document.head.append(link);
 }
