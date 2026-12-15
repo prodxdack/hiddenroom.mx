@@ -336,6 +336,7 @@ export type Database = {
           promo_artist: string | null
           promo_code: string | null
           promo_codes: string[]
+          purchase_promo_code: string | null
           promo_enabled: boolean
           promo_price: number | null
           promo_units: number
@@ -363,6 +364,7 @@ export type Database = {
           promo_artist?: string | null
           promo_code?: string | null
           promo_codes?: string[]
+          purchase_promo_code?: string | null
           promo_enabled?: boolean
           promo_price?: number | null
           promo_units?: number
@@ -390,6 +392,7 @@ export type Database = {
           promo_artist?: string | null
           promo_code?: string | null
           promo_codes?: string[]
+          purchase_promo_code?: string | null
           promo_enabled?: boolean
           promo_price?: number | null
           promo_units?: number

@@ -222,6 +222,7 @@ function ticketCardHTML(ticket) {
           <div>Precio<strong>${formatMoney(ticket.price)}</strong></div>
           ${ticket.customer_name ? `<div>Cliente<strong>${escapeHTML(ticket.customer_name)}</strong></div>` : ""}
           ${ticket.customer_email ? `<div>Email<strong>${escapeHTML(ticket.customer_email)}</strong></div>` : ""}
+          ${ticket.purchase_promo_code ? `<div class="ticket-card__promo-meta">Promo aplicada<strong>${escapeHTML(ticket.purchase_promo_code)}</strong></div>` : ""}
           ${ticket.sold_at ? `<div>Generado<strong>${escapeHTML(formatDate(ticket.sold_at))}</strong></div>` : ""}
           ${ticket.used_at ? `<div>Usado<strong>${escapeHTML(formatDate(ticket.used_at))}</strong></div>` : ""}
         </div>

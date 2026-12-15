@@ -8,7 +8,7 @@ const supabase = await (window.HiddenRoomSupabase?.getClient
   : Promise.resolve(createClient(SUPABASE_URL, SUPABASE_ANON_KEY)));
 const eventKey = new URLSearchParams(window.location.search).get("event")?.trim().toUpperCase() || "";
 const SERVICE_FEE_RATE = 0.10;
-const els = { meta: document.getElementById("ticket-event-meta"), form: document.getElementById("ticket-buy-form"), panel: document.getElementById("ticket-buy-panel"), promoCode: document.getElementById("ticket-promo-code"), promoStatus: document.getElementById("ticket-promo-status"), type: document.getElementById("ticket-type"), quantity: document.getElementById("ticket-quantity"), summary: document.getElementById("ticket-summary"), continue: document.getElementById("continue-payment"), payment: document.getElementById("payment-panel"), paymentTitle: document.getElementById("payment-title"), back: document.getElementById("payment-back"), status: document.getElementById("ticket-status"), paymentStatus: document.getElementById("payment-status"), result: document.getElementById("ticket-result"), toastRegion: document.getElementById("ticket-toast-region") };
+const els = { meta: document.getElementById("ticket-event-meta"), form: document.getElementById("ticket-buy-form"), panel: document.getElementById("ticket-buy-panel"), promoCode: document.getElementById("ticket-promo-code"), promoStatus: document.getElementById("ticket-promo-status"), type: document.getElementById("ticket-type"), typePicker: document.querySelector("[data-ticket-type-picker]"), typePickerDetails: document.querySelector(".ticket-type-picker__details"), typePickerSelected: document.querySelector("[data-ticket-type-selected]"), typePickerOptions: document.querySelector("[data-ticket-type-options]"), quantity: document.getElementById("ticket-quantity"), summary: document.getElementById("ticket-summary"), continue: document.getElementById("continue-payment"), payment: document.getElementById("payment-panel"), paymentTitle: document.getElementById("payment-title"), back: document.getElementById("payment-back"), status: document.getElementById("ticket-status"), paymentStatus: document.getElementById("payment-status"), result: document.getElementById("ticket-result"), toastRegion: document.getElementById("ticket-toast-region") };
 let inventory = [];
 let eventData = null;
 let currentSession = null;
@@ -102,6 +102,33 @@ function updateSummary() {
     ? `${Number(selected.promo_units || 1)} boleto${Number(selected.promo_units || 1) === 1 ? "" : "s"} por ${money(selected.price)}`
     : `Precio unitario ${money(selected.price)}`;
   els.summary.innerHTML = `<dl><div><dt>${selected.promo_enabled ? "Paquetes" : "Boletos"}</dt><dd>${esc(selected.ticket_type)} × ${packageQuantity}</dd></div><div><dt>Boletos físicos</dt><dd>${physicalQuantity}</dd></div><div><dt>Subtotal</dt><dd>${money(totals.subtotal)}</dd></div><div><dt>Comisión de servicio (10%)</dt><dd>${money(totals.serviceFee)}</dd></div><div class="is-total"><dt>Total a pagar</dt><dd>${money(totals.total)}</dd></div></dl><p>${Number(selected.available)} ${selected.promo_enabled ? "paquetes" : "boletos"} disponibles · ${packageLabel}</p>`;
+  syncTicketTypePickerSelection();
+}
+
+function ticketOptionLabel(item) {
+  const units = Math.max(1, Number(item.promo_units || 1));
+  if (item.promo_enabled) return `${item.ticket_type} · ${units} boleto${units === 1 ? "" : "s"} por ${money(item.price)}`;
+  return `${item.ticket_type} · ${money(item.price)}`;
+}
+
+function renderTicketTypePicker() {
+  if (!els.typePickerOptions || !els.typePickerSelected) return;
+  const selected = selectedInventory();
+  els.typePickerSelected.textContent = selected ? ticketOptionLabel(selected) : "Selecciona un ticket";
+  els.typePickerOptions.innerHTML = inventory.map((item) => {
+    const selectedOption = selected && inventoryKey(selected) === inventoryKey(item);
+    const promo = item.promo_enabled === true;
+    const artist = item.promo_artist ? `<small>${esc(item.promo_artist)}</small>` : "";
+    return `<button type="button" class="ticket-type-picker__option${promo ? " is-promo" : ""}" role="option" aria-selected="${selectedOption ? "true" : "false"}" data-ticket-option="${esc(inventoryKey(item))}"><span class="ticket-type-picker__option-copy">${promo ? '<span class="ticket-type-picker__badge">PROMO</span>' : ""}<strong>${esc(ticketOptionLabel(item))}</strong>${artist}</span><span class="ticket-type-picker__availability">${Number(item.available)} disponibles</span></button>`;
+  }).join("");
+}
+
+function syncTicketTypePickerSelection() {
+  const selected = selectedInventory();
+  if (els.typePickerSelected) els.typePickerSelected.textContent = selected ? ticketOptionLabel(selected) : "Selecciona un ticket";
+  els.typePickerOptions?.querySelectorAll("[data-ticket-option]").forEach((option) => {
+    option.setAttribute("aria-selected", option.dataset.ticketOption === els.type.value ? "true" : "false");
+  });
 }
 
 function renderResult(tickets, totals = null) {
@@ -134,9 +161,11 @@ async function loadInventory() {
   applyPaymentProviders(payload.providers);
   eventData = { ...(payload.event || {}), service_fee_rate: Number(payload.service_fee_rate) || SERVICE_FEE_RATE };
   inventory = [...(payload.inventory || [])].sort((left, right) => {
+    const promoOrder = Number(right.promo_enabled === true) - Number(left.promo_enabled === true);
+    if (promoOrder) return promoOrder;
     const leftIsTest = String(left.ticket_type || '').toUpperCase() === 'TEST';
     const rightIsTest = String(right.ticket_type || '').toUpperCase() === 'TEST';
-    return Number(leftIsTest) - Number(rightIsTest);
+    return Number(leftIsTest) - Number(rightIsTest) || Number(left.price) - Number(right.price) || String(left.ticket_type || '').localeCompare(String(right.ticket_type || ''));
   });
   if (els.promoStatus) {
     const hasPromoInventory = payload.promo_unlocked === true;
@@ -149,6 +178,7 @@ async function loadInventory() {
   els.meta.textContent = `${publicName} · ${eventDate(eventData.event_date)} · ${eventTime(eventData.event_time)} · ${eventData.venue || "Sede por confirmar"}${eventData.city ? ` · ${eventData.city}` : ""}`;
   if (!inventory.length) {
     els.type.innerHTML = '<option value="">Sin tickets desbloqueados</option>';
+    renderTicketTypePicker();
     els.type.disabled = true;
     els.quantity.disabled = true;
     els.continue.disabled = true;
@@ -165,6 +195,7 @@ async function loadInventory() {
     const promoLabel = item.promo_enabled ? ` · ${Number(item.promo_units || 1)} boleto${Number(item.promo_units || 1) === 1 ? "" : "s"} por ${money(item.price)}` : ` · ${money(item.price)}`;
     return `<option value="${esc(inventoryKey(item))}">${esc(item.ticket_type)}${esc(artistLabel)}${promoLabel} (${item.available} disponibles)</option>`;
   }).join("");
+  renderTicketTypePicker();
   updateSummary();
 }
 
@@ -202,6 +233,13 @@ async function startStripeCheckout() {
 els.form.addEventListener("submit", async (event) => { event.preventDefault(); try { els.continue.disabled = true; setStatus(""); await startStripeCheckout(); } catch (error) { const message = safeErrorText(error); els.payment.hidden = true; els.form.hidden = false; setStatus(message, true); showErrorToast(message, "checkout"); } finally { els.continue.disabled = false; } });
 els.back.addEventListener("click", () => returnToDetailsStep({ form: els.form, paymentPanel: els.payment, button: els.continue, buttonLabel: "Continuar al pago" }));
 els.type.addEventListener("change", updateSummary); els.quantity.addEventListener("input", updateSummary);
+els.typePickerOptions?.addEventListener("click", (event) => {
+  const option = event.target.closest("[data-ticket-option]");
+  if (!option) return;
+  els.type.value = option.dataset.ticketOption || "";
+  els.type.dispatchEvent(new Event("change", { bubbles: true }));
+  if (els.typePickerDetails) els.typePickerDetails.open = false;
+});
 let promoReloadTimer = null;
 els.promoCode?.addEventListener("input", () => {
   window.clearTimeout(promoReloadTimer);

@@ -465,6 +465,7 @@ function ticketCardHTML(ticket) {
           <div>Precio<strong>${formatMoney(ticket.price)}</strong></div>
           ${ticket.customer_name ? `<div>Cliente<strong>${escapeHTML(ticket.customer_name)}</strong></div>` : ""}
           ${ticket.customer_email ? `<div>Email<strong>${escapeHTML(ticket.customer_email)}</strong></div>` : ""}
+          ${ticket.purchase_promo_code ? `<div class="ticket-card__promo-meta">Promo aplicada<strong>${escapeHTML(ticket.purchase_promo_code)}</strong></div>` : ""}
           ${ticket.notes ? `<div>Notas<strong>${escapeHTML(ticket.notes)}</strong></div>` : ""}
         </div>
         <div class="ticket-card__actions">
