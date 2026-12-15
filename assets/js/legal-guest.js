@@ -275,6 +275,84 @@ export async function mountAuthenticatedLegalModal(supabase = null) {
   }
 }
 
+function guestRequirementsAlreadyCovered(requirements) {
+  const tokens = readTokens();
+  return requirements.every((item) => tokens.some((token) => {
+    const isLive = !token.expiresAt || new Date(token.expiresAt).getTime() > Date.now();
+    return isLive && token.documentId === item.document_id && token.versionId === item.version_id;
+  }));
+}
+
+function renderGuestGlobalLegalModal(requirements) {
+  closeGlobalLegalModal();
+  if (!requirements.length || guestRequirementsAlreadyCovered(requirements)) return false;
+  ensureGlobalLegalModalStyles();
+  document.querySelectorAll("[data-legal-guest]").forEach((root) => { root.hidden = true; });
+
+  const root = document.createElement("div");
+  root.id = "hr-global-legal-modal";
+  root.className = "hr-legal-modal";
+  root.setAttribute("role", "presentation");
+  root.innerHTML = `
+    <section class="hr-legal-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="hr-legal-guest-modal-title">
+      <p class="hr-legal-modal__eyebrow">Aceptación requerida</p>
+      <h1 class="hr-legal-modal__title" id="hr-legal-guest-modal-title">Revisa y acepta los documentos para continuar</h1>
+      <p class="hr-legal-modal__copy">Todas las personas deben aceptar los términos y la política de privacidad de Hidden Room. Guardaremos un comprobante temporal y, cuando inicies sesión, lo vincularemos automáticamente a tu cuenta.</p>
+      <div class="hr-legal-modal__list">
+        ${requirements.map((item, index) => {
+          const href = safeDocumentHref(item.storage_path);
+          const label = href
+            ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.name)}</a>`
+            : `<strong>${escapeHtml(item.name)}</strong>`;
+          return `<label class="hr-legal-modal__item">
+            <input type="checkbox" data-hr-legal-guest-input="${index}">
+            <span>Acepto ${label}<small>${escapeHtml(item.document_type || "Documento")} · versión ${escapeHtml(item.version_label || "vigente")}</small></span>
+          </label>`;
+        }).join("")}
+      </div>
+      <p class="hr-legal-modal__status" role="status" aria-live="polite"></p>
+      <div class="hr-legal-modal__actions">
+        <button class="hr-legal-modal__submit" type="button" disabled>Aceptar y continuar</button>
+      </div>
+    </section>
+  `;
+  document.body.appendChild(root);
+  document.body.dataset.hrLegalPreviousOverflow = document.body.style.overflow || "";
+  document.body.style.overflow = "hidden";
+
+  const inputs = [...root.querySelectorAll("[data-hr-legal-guest-input]")];
+  const submit = root.querySelector(".hr-legal-modal__submit");
+  const status = root.querySelector(".hr-legal-modal__status");
+  const sync = () => { submit.disabled = inputs.some((input) => !input.checked); };
+  inputs.forEach((input) => input.addEventListener("change", sync));
+  submit.addEventListener("click", async () => {
+    submit.disabled = true;
+    inputs.forEach((input) => { input.disabled = true; });
+    status.textContent = "Registrando aceptación...";
+    try {
+      await recordGuestAcceptances(requirements, { module: "global", action: "site_access" });
+      closeGlobalLegalModal();
+    } catch (error) {
+      status.textContent = error?.message || "No se pudo registrar la aceptación.";
+      inputs.forEach((input) => { input.disabled = false; });
+      sync();
+    }
+  });
+  inputs[0]?.focus({ preventScroll: true });
+  return true;
+}
+
+export async function mountGuestGlobalLegalModal() {
+  try {
+    const requirements = (await getGuestRequirements({ module: "global", action: "site_access" }))
+      .filter((item) => item.is_required);
+    return renderGuestGlobalLegalModal(requirements);
+  } catch (error) {
+    console.info("[HR] No se pudo comprobar la aceptación legal pública:", error?.message || error);
+    return false;
+  }
+}
+
 function safeDocumentHref(value) {
   const raw = String(value || "").trim();
   if (!raw) return "";
@@ -348,6 +426,7 @@ window.HiddenRoomLegalGuest = {
   recordAuthenticatedAcceptance,
   mountAuthenticatedLegalModal,
   clearAuthenticatedLegalModal,
+  mountGuestGlobalLegalModal,
   mountGuestAcceptance,
 };
 
