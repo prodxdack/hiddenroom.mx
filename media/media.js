@@ -135,6 +135,7 @@ async function loadStaticFallback() {
 }
 
 async function loadFeatured() {
+  await loadStaticFallback();
   const { data, error } = await supabase
     .from("media_posts")
     .select("id,slug,title,excerpt,cover_image,category,author_name,published_at,created_at,featured")
@@ -146,17 +147,19 @@ async function loadFeatured() {
 
   if (error) {
     console.error("[Media] editorial selection:", error);
+  }
+  const remotePosts = data || [];
+  const staticPosts = state.staticFallback || [];
+  const posts = [...remotePosts, ...staticPosts.filter((post) => !remotePosts.some((remote) => remote.slug === post.slug))];
+  if (!posts.length) {
     editorialStatus.hidden = false;
-    editorialStatus.textContent = "La selección editorial no está disponible en este momento.";
+    editorialStatus.textContent = error
+      ? "La selección editorial no está disponible en este momento."
+      : "No hay publicaciones destacadas.";
     return;
   }
-  if (!data?.length) {
-    editorialStatus.hidden = false;
-    editorialStatus.textContent = "No hay publicaciones destacadas.";
-    return;
-  }
-  state.editorialIds = data.map((post) => post.id).filter(Boolean);
-  featuredGrid.innerHTML = data.map((post, index) => card(post, index === 0 ? "lead" : "secondary")).join("");
+  state.editorialIds = remotePosts.map((post) => post.id).filter(Boolean);
+  featuredGrid.innerHTML = posts.slice(0, 3).map((post, index) => card(post, index === 0 ? "lead" : "secondary")).join("");
   featuredSection.hidden = false;
 }
 
