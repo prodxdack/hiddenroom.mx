@@ -122,6 +122,159 @@ export async function claimStoredGuestAcceptances(supabase = null) {
   return claimed;
 }
 
+export async function getPendingAuthenticatedRequirements(supabase = null) {
+  const client = supabase || await getClient();
+  const { data, error } = await client.rpc("legal_get_pending_requirements");
+  if (error) throw error;
+  return Array.isArray(data) ? data.filter((item) => item.is_required !== false) : [];
+}
+
+export async function recordAuthenticatedAcceptance({
+  documentId,
+  versionId,
+  module = "global",
+  action = "site_access",
+  method = "checkbox",
+} = {}, supabase = null) {
+  const client = supabase || await getClient();
+  const { data, error } = await client.rpc("legal_record_authenticated_acceptance", {
+    p_document_id: documentId,
+    p_version_id: versionId,
+    p_module_key: module,
+    p_action_key: action,
+    p_method: method,
+    p_user_agent: navigator.userAgent,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] : data;
+}
+
+function ensureGlobalLegalModalStyles() {
+  if (document.getElementById("hr-legal-modal-styles")) return;
+  const style = document.createElement("style");
+  style.id = "hr-legal-modal-styles";
+  style.textContent = `
+    .hr-legal-modal { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 20px; background: rgba(4, 5, 8, .86); backdrop-filter: blur(10px); }
+    .hr-legal-modal__dialog { width: min(720px, 100%); max-height: min(88dvh, 760px); overflow: auto; padding: clamp(22px, 4vw, 40px); border: 1px solid rgba(255, 255, 255, .18); border-radius: 24px; background: #111217; color: #f6f7f9; box-shadow: 0 30px 100px rgba(0, 0, 0, .55); }
+    .hr-legal-modal__eyebrow { margin: 0 0 10px; color: #ff8a3d; font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+    .hr-legal-modal__title { margin: 0; font-size: clamp(1.45rem, 3vw, 2.2rem); line-height: 1.08; }
+    .hr-legal-modal__copy { color: rgba(246, 247, 249, .72); line-height: 1.55; }
+    .hr-legal-modal__list { display: grid; gap: 10px; margin: 24px 0; }
+    .hr-legal-modal__item { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; background: rgba(255, 255, 255, .045); cursor: pointer; }
+    .hr-legal-modal__item input { flex: 0 0 auto; margin-top: 4px; accent-color: #ff8a3d; }
+    .hr-legal-modal__item a { color: #ffad74; }
+    .hr-legal-modal__item small { display: block; margin-top: 4px; color: rgba(246, 247, 249, .52); }
+    .hr-legal-modal__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .hr-legal-modal__submit, .hr-legal-modal__logout { min-height: 44px; padding: 10px 16px; border-radius: 999px; cursor: pointer; }
+    .hr-legal-modal__submit { border: 0; background: #ff8a3d; color: #130b05; font-weight: 700; }
+    .hr-legal-modal__submit:disabled { cursor: not-allowed; opacity: .45; }
+    .hr-legal-modal__logout { border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: #f6f7f9; }
+    .hr-legal-modal__status { min-height: 1.5em; color: #ffb98d; }
+    @media (max-width: 560px) { .hr-legal-modal { align-items: end; padding: 0; } .hr-legal-modal__dialog { max-height: 94dvh; border-radius: 22px 22px 0 0; } }
+  `;
+  document.head.appendChild(style);
+}
+
+function closeGlobalLegalModal() {
+  const root = document.getElementById("hr-global-legal-modal");
+  if (root) root.remove();
+  if (document.body?.dataset.hrLegalPreviousOverflow !== undefined) {
+    document.body.style.overflow = document.body.dataset.hrLegalPreviousOverflow;
+    delete document.body.dataset.hrLegalPreviousOverflow;
+  }
+}
+
+export function clearAuthenticatedLegalModal() {
+  closeGlobalLegalModal();
+}
+
+function renderGlobalLegalModal(client, requirements) {
+  closeGlobalLegalModal();
+  if (!requirements.length) return false;
+  ensureGlobalLegalModalStyles();
+
+  const root = document.createElement("div");
+  root.id = "hr-global-legal-modal";
+  root.className = "hr-legal-modal";
+  root.setAttribute("role", "presentation");
+  root.innerHTML = `
+    <section class="hr-legal-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="hr-legal-modal-title">
+      <p class="hr-legal-modal__eyebrow">Acceso condicionado</p>
+      <h1 class="hr-legal-modal__title" id="hr-legal-modal-title">Revisa y acepta los documentos pendientes</h1>
+      <p class="hr-legal-modal__copy">Para continuar usando Hidden Room necesitamos registrar tu aceptación de los documentos que aplican a tu cuenta. La selección se valida en el servidor.</p>
+      <div class="hr-legal-modal__list">
+        ${requirements.map((item, index) => {
+          const href = safeDocumentHref(item.storage_path);
+          const label = href
+            ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.name)}</a>`
+            : `<strong>${escapeHtml(item.name)}</strong>`;
+          return `<label class="hr-legal-modal__item">
+            <input type="checkbox" data-hr-legal-input="${index}">
+            <span>Acepto ${label}<small>${escapeHtml(item.document_type || "Documento")} · versión ${escapeHtml(item.version_label || "vigente")}</small></span>
+          </label>`;
+        }).join("")}
+      </div>
+      <p class="hr-legal-modal__status" role="status" aria-live="polite"></p>
+      <div class="hr-legal-modal__actions">
+        <button class="hr-legal-modal__submit" type="button" disabled>Aceptar y continuar</button>
+        <button class="hr-legal-modal__logout" type="button">Cerrar sesión</button>
+      </div>
+    </section>
+  `;
+  document.body.appendChild(root);
+  document.body.dataset.hrLegalPreviousOverflow = document.body.style.overflow || "";
+  document.body.style.overflow = "hidden";
+
+  const inputs = [...root.querySelectorAll("[data-hr-legal-input]")];
+  const submit = root.querySelector(".hr-legal-modal__submit");
+  const logout = root.querySelector(".hr-legal-modal__logout");
+  const status = root.querySelector(".hr-legal-modal__status");
+  const sync = () => { submit.disabled = inputs.some((input) => !input.checked); };
+  inputs.forEach((input) => input.addEventListener("change", sync));
+  submit.addEventListener("click", async () => {
+    submit.disabled = true;
+    inputs.forEach((input) => { input.disabled = true; });
+    status.textContent = "Registrando aceptación...";
+    try {
+      for (const item of requirements) {
+        await recordAuthenticatedAcceptance({
+          documentId: item.document_id,
+          versionId: item.version_id,
+          module: item.module_key,
+          action: item.action_key,
+        }, client);
+      }
+      const pending = await getPendingAuthenticatedRequirements(client);
+      if (pending.length) {
+        renderGlobalLegalModal(client, pending);
+      } else {
+        closeGlobalLegalModal();
+      }
+    } catch (error) {
+      status.textContent = error?.message || "No se pudo registrar la aceptación.";
+      inputs.forEach((input) => { input.disabled = false; });
+      sync();
+    }
+  });
+  logout.addEventListener("click", async () => {
+    closeGlobalLegalModal();
+    await client.auth.signOut();
+  });
+  inputs[0]?.focus({ preventScroll: true });
+  return true;
+}
+
+export async function mountAuthenticatedLegalModal(supabase = null) {
+  const client = supabase || await getClient();
+  try {
+    const pending = await getPendingAuthenticatedRequirements(client);
+    return renderGlobalLegalModal(client, pending);
+  } catch (error) {
+    console.info("[HR] No se pudo comprobar la aceptación legal pendiente:", error?.message || error);
+    return false;
+  }
+}
+
 function safeDocumentHref(value) {
   const raw = String(value || "").trim();
   if (!raw) return "";
@@ -191,6 +344,10 @@ window.HiddenRoomLegalGuest = {
   recordGuestAcceptance,
   recordGuestAcceptances,
   claimStoredGuestAcceptances,
+  getPendingAuthenticatedRequirements,
+  recordAuthenticatedAcceptance,
+  mountAuthenticatedLegalModal,
+  clearAuthenticatedLegalModal,
   mountGuestAcceptance,
 };
 
