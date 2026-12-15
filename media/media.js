@@ -108,6 +108,32 @@ function filteredQuery() {
   return query;
 }
 
+
+async function loadStaticFallback() {
+  try {
+    const response = await fetch("./articles/index.json", { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+    if (payload.schemaVersion !== 1 || !Array.isArray(payload.articles)) return;
+    const posts = payload.articles
+      .filter((article) => article.status === "published")
+      .map((article) => ({
+        slug: article.slug,
+        title: article.title,
+        excerpt: article.excerpt,
+        category: article.category,
+        author_name: article.author,
+        published_at: article.publishedAt,
+        cover_image: article.coverImage,
+        url: article.url,
+        content_type: article.contentType,
+      }));
+    state.staticFallback = posts;
+  } catch (error) {
+    console.error("[Media] static editorial fallback:", error);
+  }
+}
+
 async function loadFeatured() {
   const { data, error } = await supabase
     .from("media_posts")
@@ -163,16 +189,23 @@ async function loadPosts(reset = false) {
   }
 
   postsGrid.querySelector(".media-loading")?.remove();
-  const posts = data || [];
+  const remotePosts = data || [];
+  const fallbackTerm = search.value.trim().toLowerCase();
+  const staticPosts = (state.staticFallback || []).filter((post) => {
+    const matchesCategory = !category.value || post.category === category.value;
+    const haystack = `${post.title} ${post.excerpt}`.toLowerCase();
+    return matchesCategory && (!fallbackTerm || haystack.includes(fallbackTerm));
+  });
+  const posts = [...remotePosts, ...staticPosts.filter((post) => !remotePosts.some((remote) => remote.slug === post.slug))];
   postsGrid.insertAdjacentHTML("beforeend", posts.map((post) => card(post)).join(""));
   state.page += 1;
-  state.done = from + posts.length >= (count || 0) || posts.length < PAGE_SIZE;
+  state.done = Boolean(state.staticFallback) || from + remotePosts.length >= (count || 0) || remotePosts.length < PAGE_SIZE;
 
   if (!postsGrid.children.length) {
     status.textContent = "No encontramos publicaciones con esos filtros.";
     postsGrid.innerHTML = '<div class="media-empty"><h2>Sin publicaciones</h2><p>Prueba otra búsqueda o categoría.</p></div>';
   } else {
-    status.textContent = `${count || postsGrid.children.length} publicaciones en el archivo.`;
+    status.textContent = `${(count || remotePosts.length) + staticPosts.length} publicaciones en el archivo.`;
   }
   loadMore.hidden = state.done;
 }
