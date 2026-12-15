@@ -81,6 +81,10 @@
   color: var(--red);
 }
 
+.ticket-promo-status[data-state="loading"] {
+  color: var(--hr-warning, #ffad32);
+}
+
 .ticket-type-picker {
   position: relative;
 }
@@ -187,15 +191,15 @@
 }
 
 .ticket-type-picker__option.is-secret-promo {
-  border-color: rgba(244, 63, 94, .68);
-  background: linear-gradient(105deg, rgba(244, 63, 94, .18), rgba(38, 214, 199, .12));
+  border-color: rgba(255, 173, 50, .72);
+  background: linear-gradient(105deg, rgba(255, 173, 50, .2), rgba(38, 214, 199, .08));
 }
 
 .ticket-type-picker__option.is-secret-promo:hover,
 .ticket-type-picker__option.is-secret-promo:focus-visible,
 .ticket-type-picker__option.is-secret-promo[aria-selected="true"] {
-  border-color: var(--hr-red);
-  background: linear-gradient(105deg, rgba(244, 63, 94, .28), rgba(38, 214, 199, .18));
+  border-color: var(--hr-warning, #ffad32);
+  background: linear-gradient(105deg, rgba(255, 173, 50, .3), rgba(38, 214, 199, .14));
 }
 
 .ticket-type-picker__option-copy {
@@ -232,9 +236,9 @@
 }
 
 .ticket-type-picker__badge--secret {
-  color: #ff6675;
+  color: var(--hr-warning, #ffad32);
   letter-spacing: .1em;
-  text-shadow: 0 0 12px rgba(255, 102, 117, .28);
+  text-shadow: 0 0 12px rgba(255, 173, 50, .32);
 }
 
 .ticket-type-picker__option.is-secret-promo .ticket-type-picker__availability,
