@@ -694,6 +694,139 @@
   transform: translateX(7px);
 }
 
+.ticket-admin-settings {
+  display: grid;
+  gap: 28px;
+  margin-top: 22px;
+  padding: clamp(22px, 4vw, 36px);
+  border-color: rgba(0, 219, 186, .28);
+  background: linear-gradient(135deg, rgba(0, 219, 186, .055), rgba(17, 17, 17, .96) 42%);
+}
+
+.ticket-admin-settings__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.ticket-admin-settings__header h2 {
+  margin: 8px 0 12px;
+  color: var(--hr-text);
+  font: 700 clamp(22px, 3vw, 32px)/1.05 var(--font-display);
+  letter-spacing: -.04em;
+  text-transform: uppercase;
+}
+
+.ticket-admin-settings__header p:not(.tickets-kicker) {
+  max-width: 650px;
+  margin: 0;
+  color: var(--hr-muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.ticket-admin-settings__status {
+  flex: 0 0 auto;
+  margin: 4px 0 0;
+  padding: 9px 11px;
+  border: 1px solid var(--hr-border-strong);
+  color: var(--hr-muted);
+  font: 600 10px/1.2 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.ticket-admin-settings__status[data-state="ready"] {
+  border-color: rgba(0, 219, 62, .42);
+  color: var(--green);
+}
+
+.ticket-admin-settings__status[data-state="error"] {
+  border-color: rgba(219, 1, 0, .55);
+  color: #ff7777;
+}
+
+.ticket-admin-settings__form {
+  display: grid;
+  gap: 18px;
+  max-width: 980px;
+}
+
+.ticket-admin-settings__field {
+  display: grid;
+  gap: 8px;
+}
+
+.ticket-admin-settings__field > span {
+  color: var(--hr-text);
+  font: 700 11px/1.2 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.ticket-admin-settings__field input {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--hr-border-strong);
+  border-radius: 0;
+  background: #0b0b0c;
+  color: var(--hr-text);
+  font: 500 14px/1.2 var(--font-mono);
+}
+
+.ticket-admin-settings__field input:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+  border-color: var(--teal);
+}
+
+.ticket-admin-settings__field small,
+.ticket-admin-settings__hint {
+  color: var(--hr-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.ticket-admin-settings__field code {
+  color: var(--teal);
+  font-family: var(--font-mono);
+}
+
+.ticket-admin-settings__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.ticket-admin-settings__actions .ticket-btn {
+  min-height: 48px;
+}
+
+.ticket-admin-settings__form .ticket-alert {
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .ticket-admin-settings__header {
+    display: grid;
+    gap: 16px;
+  }
+
+  .ticket-admin-settings__status {
+    width: max-content;
+  }
+
+  .ticket-admin-settings__actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
 .ticket-view-toolbar {
   padding: 20px;
   display: grid;

@@ -67,6 +67,40 @@
         <span class="ticket-home-card__arrow" aria-hidden="true"><i class="ph ph-paper-plane-tilt"></i></span>
       </a>
     </section>
+
+    <section id="ticket-email-settings" class="ticket-admin-settings hr-card" hidden aria-labelledby="ticket-email-settings-title">
+      <div class="ticket-admin-settings__header">
+        <div>
+          <p class="tickets-kicker hr-kicker">Notificaciones</p>
+          <h2 id="ticket-email-settings-title">Correo de tickets</h2>
+          <p>Conecta Resend para enviar confirmaciones de compra y avisos cuando se asignen tickets. La clave se guarda en Supabase Vault y no vuelve a mostrarse.</p>
+        </div>
+        <p id="ticket-email-config-status" class="ticket-admin-settings__status" role="status" aria-live="polite">Verificando configuración…</p>
+      </div>
+
+      <form id="ticket-email-config-form" class="ticket-admin-settings__form" novalidate>
+        <label class="ticket-admin-settings__field">
+          <span>API key de Resend</span>
+          <input id="ticket-resend-api-key" name="api_key" type="password" autocomplete="new-password" spellcheck="false" placeholder="re_… · dejar vacío para conservar">
+          <small>Empieza con <code>re_</code>. Nunca se muestra después de guardarla.</small>
+        </label>
+        <label class="ticket-admin-settings__field">
+          <span>Remitente verificado</span>
+          <input id="ticket-resend-from" name="from" type="text" autocomplete="off" placeholder="Hidden Room Tickets &lt;tickets@hiddenroom.mx&gt;">
+          <small>Usa un correo o dominio verificado en Resend.</small>
+        </label>
+        <label class="ticket-admin-settings__field">
+          <span>URL del sitio</span>
+          <input id="ticket-resend-site-url" name="site_url" type="url" autocomplete="url" placeholder="https://hiddenroom.mx">
+          <small>Se usa para los botones que llevan al Portal.</small>
+        </label>
+        <p id="ticket-email-config-error" class="ticket-alert ticket-alert--error" role="alert" hidden></p>
+        <div class="ticket-admin-settings__actions">
+          <button class="ticket-btn ticket-btn--primary" type="submit">Guardar configuración</button>
+          <span class="ticket-admin-settings__hint">Puedes actualizar un campo sin volver a pegar los demás.</span>
+        </div>
+      </form>
+    </section>
   </main>
   <script src="../site.js?v=20261215-responsive-nav-cta-v4"></script>
   <script type="module" src="./admin.js?v=20261209-tickets-admin-layout-v1"></script>

@@ -86,6 +86,7 @@ async function sendTransferEmails(
   let sent = false;
   let skipped = true;
   let failed = false;
+  const { data: resendRuntime } = await admin.rpc("resend_runtime_config");
   for (const [eventKey, eventTickets] of groups) {
     const { data: event } = await admin
       .from("events")
@@ -98,8 +99,9 @@ async function sendTransferEmails(
       event: event || { public_name: eventKey },
       tickets: eventTickets,
       isNewAccount,
+      runtimeConfig: resendRuntime,
     });
-    const result = await sendTicketEmail(email, recipientEmail);
+    const result = await sendTicketEmail(email, recipientEmail, resendRuntime);
     sent = sent || result.sent;
     skipped = skipped && Boolean(result.skipped);
     if (!result.sent && !result.skipped) {

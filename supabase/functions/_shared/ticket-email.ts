@@ -27,8 +27,15 @@ type TicketEmailResult = {
   error?: string;
 };
 
+type TicketEmailRuntimeConfig = {
+  api_key?: string | null;
+  from?: string | null;
+  site_url?: string | null;
+};
+
 const DEFAULT_FROM = "Hidden Room Tickets <tickets@hiddenroom.mx>";
-const SITE_URL = () => (Deno.env.get("PUBLIC_SITE_URL") || "https://hiddenroom.mx").replace(/\/+$/, "");
+const SITE_URL = (runtimeConfig?: TicketEmailRuntimeConfig | null) =>
+  (clean(runtimeConfig?.site_url, Deno.env.get("PUBLIC_SITE_URL") || "https://hiddenroom.mx")).replace(/\/+$/, "");
 
 function escapeHtml(value: unknown) {
   return String(value ?? "")
@@ -171,15 +178,17 @@ export function buildPurchaseTicketEmail({
   tickets,
   total,
   isGuest,
+  runtimeConfig,
 }: {
   recipientName?: string | null;
   event: TicketEmailEvent;
   tickets: TicketEmailTicket[];
   total: number | string;
   isGuest: boolean;
+  runtimeConfig?: TicketEmailRuntimeConfig | null;
 }): TicketEmailContent {
   const title = eventTitle(event);
-  const portalUrl = `${SITE_URL()}/portal/`;
+  const portalUrl = `${SITE_URL(runtimeConfig)}/portal/`;
   const greeting = clean(recipientName, "Hola");
   const registrationNote = isGuest
     ? "Todavía no tienes una cuenta vinculada. Regístrate usando este mismo correo para que tus tickets aparezcan en tu Portal."
@@ -209,7 +218,7 @@ export function buildPurchaseTicketEmail({
       intro: `${greeting}, ya tienes tus accesos listos.`,
       content: htmlContent,
       ctaLabel: isGuest ? "Registrarme y ver mis tickets" : "Ver mis tickets",
-      ctaUrl: isGuest ? `${portalUrl}?mode=register` : `${SITE_URL()}/portal/dashboard.html#client-tickets`,
+      ctaUrl: isGuest ? `${portalUrl}?mode=register` : `${SITE_URL(runtimeConfig)}/portal/dashboard.html#client-tickets`,
       footer: "Conserva este correo y no compartas tus folios. Si necesitas ayuda, responde a este mensaje o contacta a Hidden Room.",
     }),
     text,
@@ -222,15 +231,17 @@ export function buildTransferTicketEmail({
   event,
   tickets,
   isNewAccount,
+  runtimeConfig,
 }: {
   recipientName?: string | null;
   senderName?: string | null;
   event: TicketEmailEvent;
   tickets: TicketEmailTicket[];
   isNewAccount: boolean;
+  runtimeConfig?: TicketEmailRuntimeConfig | null;
 }): TicketEmailContent {
   const title = eventTitle(event);
-  const portalUrl = `${SITE_URL()}/portal/`;
+  const portalUrl = `${SITE_URL(runtimeConfig)}/portal/`;
   const greeting = clean(recipientName, "Hola");
   const sender = clean(senderName, "Alguien de Hidden Room");
   const accountNote = isNewAccount
@@ -258,18 +269,18 @@ export function buildTransferTicketEmail({
       intro: `${greeting}, ${sender} te compartió accesos para este evento.`,
       content: `${eventCard(event)}${ticketTable(tickets)}<p style="margin:22px 0 0;color:#b8b6b1;font-size:14px;line-height:1.6;">${escapeHtml(accountNote)}</p>`,
       ctaLabel: isNewAccount ? "Activar mi acceso" : "Ver mis tickets",
-      ctaUrl: isNewAccount ? `${portalUrl}?mode=register` : `${SITE_URL()}/portal/dashboard.html#client-tickets`,
+      ctaUrl: isNewAccount ? `${portalUrl}?mode=register` : `${SITE_URL(runtimeConfig)}/portal/dashboard.html#client-tickets`,
       footer: "Los folios se mantienen bajo tu cuenta. Si no esperabas este envío, contacta a Hidden Room.",
     }),
     text,
   };
 }
 
-export async function sendTicketEmail(content: TicketEmailContent, recipient: string): Promise<TicketEmailResult> {
-  const apiKey = clean(Deno.env.get("RESEND_API_KEY"));
+export async function sendTicketEmail(content: TicketEmailContent, recipient: string, runtimeConfig?: TicketEmailRuntimeConfig | null): Promise<TicketEmailResult> {
+  const apiKey = clean(runtimeConfig?.api_key, Deno.env.get("RESEND_API_KEY"));
   if (!apiKey) return { sent: false, skipped: true, error: "RESEND_API_KEY no está configurada." };
 
-  const from = clean(Deno.env.get("TICKETS_EMAIL_FROM"), DEFAULT_FROM);
+  const from = clean(runtimeConfig?.from, clean(Deno.env.get("TICKETS_EMAIL_FROM"), DEFAULT_FROM));
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",

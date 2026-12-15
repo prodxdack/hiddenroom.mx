@@ -157,14 +157,16 @@ Deno.serve(async (req) => {
       if (ticketsError) {
         console.error("Could not load ticket email details", ticketsError.message);
       } else {
+        const { data: resendRuntime } = await admin.rpc("resend_runtime_config");
         const email = buildPurchaseTicketEmail({
           recipientName: ticketOrder.customer_name,
           event: ticketEvent || { public_name: ticketOrder.ticket_event_key },
           tickets: tickets || [],
           total: ticketOrder.total,
           isGuest: !ticketOrder.user_id,
+          runtimeConfig: resendRuntime,
         });
-        const emailResult = await sendTicketEmail(email, String(ticketOrder.customer_email));
+        const emailResult = await sendTicketEmail(email, String(ticketOrder.customer_email), resendRuntime);
         emailSent = emailResult.sent;
         emailSkipped = Boolean(emailResult.skipped);
         if (!emailResult.sent && !emailResult.skipped) {
