@@ -2880,3 +2880,31 @@ body {
     margin-right: 2px;
   }
 }
+
+/* cloud-responsive-fix-v1: collapse the desktop workspace before the mobile chrome. */
+@media (max-width: 720px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .main-panel {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .heading-actions,
+  .toolbar,
+  .search {
+    min-width: 0;
+  }
+
+  .heading-actions > *,
+  .toolbar > * {
+    min-width: 0;
+  }
+
+  .list {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
