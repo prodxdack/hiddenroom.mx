@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildPurchaseTicketEmail, sendTicketEmail } from "../_shared/ticket-email.ts";
 
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -96,7 +97,7 @@ Deno.serve(async (req) => {
     : session.payment_intent?.id ?? null;
   const { data: ticketOrder, error: ticketOrderError } = await admin
     .from("store_orders")
-    .select("id,total,currency,ticket_event_key")
+    .select("id,total,currency,status,user_id,customer_name,customer_email,ticket_event_key")
     .eq("id", orderId)
     .maybeSingle();
   if (ticketOrderError) {
@@ -137,7 +138,41 @@ Deno.serve(async (req) => {
       console.error("Stripe ticket fulfillment failed", error.message);
       return json({ error: "No se pudo confirmar la orden de tickets." }, 500);
     }
-    return json({ received: true, fulfilled: data });
+
+    let emailSent = false;
+    let emailSkipped = false;
+    if (data?.fulfilled === true && ticketOrder.customer_email) {
+      const [{ data: ticketEvent }, { data: tickets, error: ticketsError }] = await Promise.all([
+        admin
+          .from("events")
+          .select("public_name,name,event_date,event_time,venue,city")
+          .eq("event_key", ticketOrder.ticket_event_key)
+          .maybeSingle(),
+        admin
+          .from("event_tickets")
+          .select("folio,ticket_name,price")
+          .eq("store_order_id", orderId)
+          .order("folio"),
+      ]);
+      if (ticketsError) {
+        console.error("Could not load ticket email details", ticketsError.message);
+      } else {
+        const email = buildPurchaseTicketEmail({
+          recipientName: ticketOrder.customer_name,
+          event: ticketEvent || { public_name: ticketOrder.ticket_event_key },
+          tickets: tickets || [],
+          total: ticketOrder.total,
+          isGuest: !ticketOrder.user_id,
+        });
+        const emailResult = await sendTicketEmail(email, String(ticketOrder.customer_email));
+        emailSent = emailResult.sent;
+        emailSkipped = Boolean(emailResult.skipped);
+        if (!emailResult.sent && !emailResult.skipped) {
+          console.error("Ticket purchase email failed", emailResult.error || "unknown error");
+        }
+      }
+    }
+    return json({ received: true, fulfilled: data, email_sent: emailSent, email_skipped: emailSkipped });
   }
 
   const { data, error } = await admin.rpc("fulfill_store_order", {

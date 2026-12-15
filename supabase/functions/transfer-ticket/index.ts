@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildTransferTicketEmail, sendTicketEmail } from "../_shared/ticket-email.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,6 +66,48 @@ async function waitForRecipientProfile(admin: ReturnType<typeof createClient>, u
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   return findRecipientProfile(admin, email);
+}
+
+async function sendTransferEmails(
+  admin: ReturnType<typeof createClient>,
+  tickets: Array<Record<string, any>>,
+  recipientEmail: string,
+  recipientName: string,
+  senderName: string,
+  isNewAccount: boolean,
+) {
+  const groups = new Map<string, Array<Record<string, any>>>();
+  for (const ticket of tickets) {
+    const eventKey = cleanText(ticket.event_key, 80) || "EVENTO";
+    if (!groups.has(eventKey)) groups.set(eventKey, []);
+    groups.get(eventKey)?.push(ticket);
+  }
+
+  let sent = false;
+  let skipped = true;
+  let failed = false;
+  for (const [eventKey, eventTickets] of groups) {
+    const { data: event } = await admin
+      .from("events")
+      .select("public_name,name,event_date,event_time,venue,city")
+      .eq("event_key", eventKey)
+      .maybeSingle();
+    const email = buildTransferTicketEmail({
+      recipientName,
+      senderName,
+      event: event || { public_name: eventKey },
+      tickets: eventTickets,
+      isNewAccount,
+    });
+    const result = await sendTicketEmail(email, recipientEmail);
+    sent = sent || result.sent;
+    skipped = skipped && Boolean(result.skipped);
+    if (!result.sent && !result.skipped) {
+      failed = true;
+      console.error("Ticket transfer email failed", result.error || "unknown error");
+    }
+  }
+  return { sent, skipped: !sent && skipped, failed };
 }
 
 Deno.serve(async (req) => {
@@ -173,6 +216,14 @@ Deno.serve(async (req) => {
       return json({ error: "La cuenta receptora se creó, pero su perfil aún no está listo." }, 503);
     }
 
+    const { data: selectedTickets, error: selectedTicketsError } = await admin
+      .from("event_tickets")
+      .select("id,event_key,folio,ticket_name,price")
+      .in("id", ticketIds);
+    if (selectedTicketsError || !selectedTickets?.length) {
+      return json({ error: "No se pudieron preparar los datos de los tickets." }, 500);
+    }
+
     const { data: assignment, error: assignmentError } = await admin.rpc("admin_assign_event_tickets", {
       p_ticket_ids: ticketIds,
       p_actor_user_id: actor.user_id,
@@ -187,7 +238,22 @@ Deno.serve(async (req) => {
       console.error("Admin ticket assignment error", assignmentError.message);
       return json({ error: assignmentError.message || "No se pudieron asignar los tickets." }, 409);
     }
-    return json({ ...assignment, ticket_count: ticketIds.length, recipient_email: recipientEmail, recipient_created: recipientCreated });
+    const emailResult = await sendTransferEmails(
+      admin,
+      selectedTickets,
+      recipientEmail,
+      recipient.display_name || recipient.username || recipient.email || recipientEmail,
+      actor.email || authUser.email || "Hidden Room",
+      recipientCreated,
+    );
+    return json({
+      ...assignment,
+      ticket_count: ticketIds.length,
+      recipient_email: recipientEmail,
+      recipient_created: recipientCreated,
+      email_sent: emailResult.sent,
+      email_skipped: emailResult.skipped,
+    });
   }
 
   const ticketIds = Array.isArray(body.ticket_ids)
@@ -217,7 +283,7 @@ Deno.serve(async (req) => {
 
   const { data: tickets, error: ticketError } = await admin
     .from("event_tickets")
-    .select("id,ticket_type,status,used_at,sold_at,user_id")
+    .select("id,event_key,folio,ticket_name,price,ticket_type,status,used_at,sold_at,user_id")
     .in("id", ticketIds);
   if (ticketError) return json({ error: "No se pudo validar el ticket." }, 500);
   if (!tickets || tickets.length !== ticketIds.length || tickets.some((ticket) => ticket.user_id !== sender.user_id)) {
@@ -266,6 +332,21 @@ Deno.serve(async (req) => {
     return json({ error: transferError.message || "No se pudo transferir el ticket." }, 409);
   }
 
-  return json({ ...transfer, ticket_count: ticketIds.length, recipient_email: recipientEmail, recipient_created: recipientCreated });
+  const emailResult = await sendTransferEmails(
+    admin,
+    tickets,
+    recipientEmail,
+    recipient.display_name || recipient.username || recipient.email || recipientEmail,
+    sender.email || authUser.email || "Hidden Room",
+    recipientCreated,
+  );
+  return json({
+    ...transfer,
+    ticket_count: ticketIds.length,
+    recipient_email: recipientEmail,
+    recipient_created: recipientCreated,
+    email_sent: emailResult.sent,
+    email_skipped: emailResult.skipped,
+  });
 });
 
