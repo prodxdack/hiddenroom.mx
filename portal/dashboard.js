@@ -4073,10 +4073,10 @@ async function renderClientTickets() {
         <p class="section-label">Cliente</p>
         <h1 class="db-section__title hr-portal-section__title" id="title-tickets">Tickets de Evento</h1>
       </header>
-      ${transferPanel}
       <ul class="db-card-list hr-resource-list" id="js-tickets-list" role="list">
         ${listHTML}
       </ul>
+      ${transferPanel}
     </section>
   `;
 }
