@@ -21,7 +21,7 @@ const HR_VIEW_AS_STORAGE_KEY = "hr_view_as_user";
 const HR_VIEW_AS_RETURN_KEY = "hr_view_as_return";
 const HR_VIEW_AS_BANNER_VISIBLE_KEY = "hr_view_as_banner_visible";
 const HR_VIEW_AS_BANNER_POSITION_KEY = "hr_view_as_banner_position";
-const HR_COPY_EDITOR_VISIBLE_KEY = "hr_copy_editor_visible";
+const HR_COPY_EDITOR_VISIBLE_KEY = "hr_copy_editor_visible_v2";
 
 let hrViewAsContext = null;
 let resolveHrViewAsReady;
@@ -29,11 +29,12 @@ const hrViewAsReady = new Promise((resolve) => {
   resolveHrViewAsReady = resolve;
 });
 
-function readUiVisibility(key) {
+function readUiVisibility(key, fallbackVisible = true) {
   try {
-    return sessionStorage.getItem(key) !== "hidden";
+    const stored = sessionStorage.getItem(key);
+    return stored ? stored !== "hidden" : fallbackVisible;
   } catch (error) {
-    return true;
+    return fallbackVisible;
   }
 }
 
@@ -693,7 +694,7 @@ function initGlobalCopyEditor() {
   hrCopyEditorState.toggle = root.querySelector(".hr-copy-editor__toggle");
   hrCopyEditorState.quickSave = root.querySelector(".hr-copy-editor__quick-save");
   hrCopyEditorState.visibilityToggle = root.querySelector("[data-copy-editor-visibility-toggle]");
-  setCopyEditorVisibility(readUiVisibility(HR_COPY_EDITOR_VISIBLE_KEY), false);
+  setCopyEditorVisibility(readUiVisibility(HR_COPY_EDITOR_VISIBLE_KEY, false), false);
   hrCopyEditorState.toggle.addEventListener("click", () => {
     hrCopyEditorState.active = !hrCopyEditorState.active;
     if (hrCopyEditorState.active) {
