@@ -10,6 +10,8 @@ import {
 
 const PAGE_SIZE = 9;
 const state = { page: 0, loading: false, done: false, editorialIds: [] };
+const previewDrafts = new URLSearchParams(window.location.search).get("preview") === "drafts"
+  || ["localhost", "127.0.0.1"].includes(window.location.hostname);
 const postsGrid = document.getElementById("posts-grid");
 const featuredGrid = document.getElementById("featured-grid");
 const featuredSection = document.getElementById("featured-section");
@@ -64,8 +66,15 @@ function card(post, variant = "standard") {
   const categoryName = stripEmoji(post.category || "Media");
   const author = stripEmoji(post.author_name || "Hidden Room");
   const href = postHref(post);
+  const coverFile = post.cover_image ? post.cover_image.split("/").pop().split("?")[0] : "";
+  const localCover = post.slug && coverFile
+    ? `/media/articles/${post.slug}/assets/${coverFile}`
+    : "";
+  const coverFallback = localCover
+    ? ` onerror="this.onerror=null;this.src='${escapeHTML(localCover)}'"`
+    : "";
   const cover = post.cover_image
-    ? `<a class="media-card__image" href="${escapeHTML(href)}" aria-label="Abrir ${escapeHTML(title)}"><img src="${escapeHTML(post.cover_image)}" alt="" loading="lazy"></a>`
+    ? `<a class="media-card__image" href="${escapeHTML(href)}" aria-label="Abrir ${escapeHTML(title)}"><img src="${escapeHTML(post.cover_image)}" alt="" loading="lazy"${coverFallback}></a>`
     : "";
   const published = post.published_at || post.created_at;
   const meta = `
@@ -116,7 +125,7 @@ async function loadStaticFallback() {
     const payload = await response.json();
     if (payload.schemaVersion !== 1 || !Array.isArray(payload.articles)) return;
     const posts = payload.articles
-      .filter((article) => article.status === "published")
+      .filter((article) => article.status === "published" || (previewDrafts && article.status === "draft"))
       .map((article) => ({
         slug: article.slug,
         title: article.title,
@@ -244,3 +253,4 @@ loadMore.addEventListener("click", () => loadPosts());
 
 loadFeatured().finally(() => loadPosts(true));
 revealMediaAdminLink();
+

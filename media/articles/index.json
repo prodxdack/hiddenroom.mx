@@ -24,6 +24,67 @@
       "status": "published",
       "contentType": "En conversación",
       "url": "/media/articles/en-conversacion-vlone/"
+    },
+    {
+      "slug": "en-conversacion-kitkat",
+      "title": "KitKat: Su lechita desde Iztapalapa.",
+      "excerpt": "Desde Puente Titla, Iztapalapa, KitKat habla de su regreso con CALLAU, sus dos facetas y su lado como DJ.",
+      "category": "Entrevistas",
+      "author": "Hidden Room Media",
+      "publishedAt": "2026-12-16",
+      "coverImage": "https://cloud.hiddenroom.mx/files/media/articles/en-conversacion-kitkat/assets/photo-2.webp",
+      "status": "published",
+      "contentType": "En conversación",
+      "url": "/media/articles/en-conversacion-kitkat/"
+    },
+    {
+      "slug": "en-conversacion-ramsex",
+      "title": "En conversación con Ramsex",
+      "excerpt": "Desde San Juan de Aragón, Ramsex habla de Subhaus, sus dos alter egos y el sueño de llegar a la cabina de EDC.",
+      "category": "Entrevistas",
+      "author": "Hidden Room Media",
+      "publishedAt": "2026-12-16",
+      "coverImage": "https://cloud.hiddenroom.mx/files/media/articles/en-conversacion-ramsex/assets/photo-2.webp",
+      "status": "published",
+      "contentType": "En conversación",
+      "url": "/media/articles/en-conversacion-ramsex/"
+    },
+    {
+      "slug": "en-conversacion-g3ra",
+      "title": "En conversación con G3RA",
+      "excerpt": "G3RA, DJ residente en Phoenix y Studio73, habla de su vida musical, la multiculturalidad de la CDMX y lo que viene.",
+      "category": "Entrevistas",
+      "author": "Hidden Room Media",
+      "publishedAt": "2026-12-16",
+      "coverImage": "https://cloud.hiddenroom.mx/files/media/articles/en-conversacion-g3ra/assets/photo-2.webp",
+      "status": "published",
+      "contentType": "En conversación",
+      "url": "/media/articles/en-conversacion-g3ra/"
+    },
+    {
+      "slug": "en-conversacion-brokeboi-kbak",
+      "title": "En conversación con Brokeboi Kbak",
+      "excerpt": "Desde Naucalpan, Brokeboi Kbak habla de su primer EP de reguetón, de las historias que lleva a sus canciones y de su vida fuera de la música.",
+      "category": "Entrevistas",
+      "author": "Hidden Room Media",
+      "publishedAt": "2026-12-16",
+      "coverImage": "https://cloud.hiddenroom.mx/files/media/articles/en-conversacion-brokeboi-kbak/assets/photo-2.webp",
+      "status": "published",
+      "contentType": "En conversación",
+      "url": "/media/articles/en-conversacion-brokeboi-kbak/"
+    },
+    {
+      "slug": "en-conversacion-fresh-delayz",
+      "title": "En conversación con Fresh Delayz",
+      "excerpt": "Desde Ecatepec, Fresh Delayz cuenta cómo su comunidad lo llevó al line up y qué hay detrás de sus temas con Vpolo.",
+      "category": "Entrevistas",
+      "author": "Hidden Room Media",
+      "publishedAt": "2026-12-16",
+      "coverImage": "https://cloud.hiddenroom.mx/files/media/articles/en-conversacion-fresh-delayz/assets/photo-1.webp",
+      "status": "published",
+      "contentType": "En conversación",
+      "url": "/media/articles/en-conversacion-fresh-delayz/"
     }
   ]
 }
+
