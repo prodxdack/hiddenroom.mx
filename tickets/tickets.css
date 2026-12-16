@@ -2736,3 +2736,16 @@
     padding-bottom: 26px;
   }
 }
+
+/* The home hero is intentionally empty on the public ticket catalog. Keep the
+   first event heading close to the ticket navigation on small screens. */
+@media (max-width: 720px) {
+  body.tickets-page--home .tickets-home {
+    gap: 16px;
+    padding-top: 16px !important;
+  }
+
+  body.tickets-page--home .tickets-home .tickets-hero--home {
+    display: none !important;
+  }
+}
