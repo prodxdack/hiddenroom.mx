@@ -15087,7 +15087,8 @@ body.hr-beat-player-fullscreen-open .hr-global-drawer {
 /* Admin-only hardcoded copy editor */
 .hr-copy-editor {
   position: fixed;
-  top: 78px;
+  top: auto;
+  bottom: 25vh;
   right: 18px;
   z-index: 10080;
   display: grid;
@@ -15256,7 +15257,11 @@ body span[data-hr-copy-segment] {
   background-color: rgba(131, 230, 180, .08);
 }
 @media (max-width: 620px) {
-  .hr-copy-editor { top: 66px; right: 8px; }
+  .hr-copy-editor {
+    top: auto;
+    right: 8px;
+    bottom: calc(25vh + env(safe-area-inset-bottom, 0px));
+  }
   /* En móvil se edita directamente sobre el texto; el listado queda solo para web. */
   .hr-copy-editor__panel { display: none !important; }
   .hr-copy-editor__mode { gap: 5px; }
@@ -15267,9 +15272,13 @@ body span[data-hr-copy-segment] {
 }
 
 @media (max-width: 900px) {
-  body.db-body .hr-view-as-banner,
-  body.db-body .hr-copy-editor {
+  body.db-body .hr-view-as-banner {
     top: calc(var(--hr-nav-height-mobile, 64px) + 12px) !important;
+  }
+
+  body.db-body .hr-copy-editor {
+    top: auto !important;
+    bottom: calc(25vh + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
