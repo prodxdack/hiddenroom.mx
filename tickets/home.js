@@ -41,6 +41,32 @@ export async function mount({ root = document } = {}) {
     return match ? `${match[1]}:${match[2]}` : "Hora por confirmar";
   };
   const money = (value) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(value) || 0);
+  const renderEventSkeletons = (count = 2) => {
+    if (!publicEventsGrid) return;
+    publicEventsGrid.classList.remove("ticket-home-grid--single");
+    publicEventsGrid.setAttribute("aria-busy", "true");
+    publicEventsGrid.innerHTML = Array.from({ length: count }, () => `
+      <article class="ticket-event-card hr-card ticket-event-card--skeleton" aria-hidden="true">
+        <div class="ticket-event-card__media"><div class="hr-skeleton-block ticket-event-card__skeleton-media"></div></div>
+        <div class="ticket-event-card__body">
+          <div class="hr-skeleton-line hr-skeleton-line--short ticket-event-card__skeleton-date"></div>
+          <div class="hr-skeleton-line ticket-event-card__skeleton-title"></div>
+          <div class="hr-skeleton-line ticket-event-card__skeleton-location"></div>
+          <div class="hr-skeleton-line hr-skeleton-line--medium ticket-event-card__skeleton-context"></div>
+          <div class="ticket-event-card__footer">
+            <div>
+              <div class="hr-skeleton-line hr-skeleton-line--short ticket-event-card__skeleton-price-label"></div>
+              <div class="hr-skeleton-line ticket-event-card__skeleton-price"></div>
+            </div>
+            <div class="ticket-event-card__purchase">
+              <div class="hr-skeleton-line hr-skeleton-line--short ticket-event-card__skeleton-status"></div>
+              <div class="hr-skeleton-line ticket-event-card__skeleton-button"></div>
+            </div>
+          </div>
+        </div>
+      </article>`).join("");
+  };
+  renderEventSkeletons();
   const inventoryEndpoint = (eventKey) => {
     const config = window.HiddenRoomSupabase || {};
     if (!config.url || !config.anonKey) return null;
@@ -117,6 +143,7 @@ export async function mount({ root = document } = {}) {
   }, { signal });
   const loadPublicEvents = async (supabase) => {
     if (!publicEventsGrid || !publicEventsStatus) return;
+    renderEventSkeletons();
     const { data, error } = await supabase
       .from("events")
       .select("event_key,name,public_name,event_date,event_time,organizers,venue,city,status,notes,flyer_url")
@@ -126,6 +153,8 @@ export async function mount({ root = document } = {}) {
     if (error) throw error;
     const events = data || [];
     if (!events.length) {
+      publicEventsGrid.innerHTML = "";
+      publicEventsGrid.setAttribute("aria-busy", "false");
       publicEventsStatus.textContent = "Aún no hay eventos publicados.";
       publicEventsStatus.hidden = false;
       return;
@@ -142,6 +171,7 @@ export async function mount({ root = document } = {}) {
     }));
     publicEventsGrid.classList.toggle("ticket-home-grid--single", events.length === 1);
     publicEventsGrid.innerHTML = cards.join("");
+    publicEventsGrid.setAttribute("aria-busy", "false");
     publicEventsGrid.querySelectorAll("img[data-ticket-flyer]").forEach((image) => {
       const replaceBrokenFlyer = () => {
         if (!image.isConnected) return;
@@ -164,6 +194,8 @@ export async function mount({ root = document } = {}) {
     } catch (error) {
       console.error("[Tickets] No fue posible cargar los eventos públicos:", error);
       if (publicEventsStatus) {
+        publicEventsGrid?.replaceChildren();
+        publicEventsGrid?.setAttribute("aria-busy", "false");
         publicEventsStatus.textContent = "No se pudo cargar la agenda en este momento.";
         publicEventsStatus.hidden = false;
       }
