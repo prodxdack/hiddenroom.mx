@@ -2066,6 +2066,65 @@
   grid-template-columns: 1fr;
 }
 
+.ticket-event-card--skeleton {
+  pointer-events: none;
+}
+
+.ticket-event-card--skeleton .ticket-event-card__media {
+  min-height: 220px;
+}
+
+.ticket-event-card__skeleton-media {
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  margin: 0;
+  aspect-ratio: auto;
+}
+
+.ticket-event-card--skeleton .ticket-event-card__body {
+  gap: 12px;
+}
+
+.ticket-event-card--skeleton .ticket-event-card__footer {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.ticket-event-card__skeleton-date {
+  width: 30%;
+  margin: 0;
+}
+
+.ticket-event-card__skeleton-title {
+  width: 82%;
+  height: 30px;
+  margin: 0;
+}
+
+.ticket-event-card__skeleton-location {
+  width: 68%;
+  margin: 8px 0 0;
+}
+
+.ticket-event-card__skeleton-context,
+.ticket-event-card__skeleton-price-label,
+.ticket-event-card__skeleton-status {
+  margin: 0;
+}
+
+.ticket-event-card__skeleton-price {
+  width: 92px;
+  height: 22px;
+  margin: 7px 0 0;
+}
+
+.ticket-event-card__skeleton-button {
+  width: 168px;
+  height: 46px;
+  margin: 7px 0 0;
+}
+
 .ticket-event-card {
   min-width: 0;
   padding: 0;
