@@ -52,6 +52,14 @@ function revealActiveCategory() {
 
 if (category.value) requestAnimationFrame(revealActiveCategory);
 
+function loadingMarkup() {
+  return '<div class="media-skeleton-grid" role="status" aria-label="Cargando publicaciones">' +
+    '<div class="media-skeleton-card media-skeleton-card--lead" aria-hidden="true"><span class="media-skeleton-card__image"></span><span class="media-skeleton-line media-skeleton-line--short"></span><span class="media-skeleton-line"></span><span class="media-skeleton-line media-skeleton-line--medium"></span></div>' +
+    '<div class="media-skeleton-card" aria-hidden="true"><span class="media-skeleton-card__image"></span><span class="media-skeleton-line media-skeleton-line--short"></span><span class="media-skeleton-line"></span><span class="media-skeleton-line media-skeleton-line--medium"></span></div>' +
+    '<div class="media-skeleton-card" aria-hidden="true"><span class="media-skeleton-card__image"></span><span class="media-skeleton-line media-skeleton-line--short"></span><span class="media-skeleton-line"></span><span class="media-skeleton-line media-skeleton-line--medium"></span></div>' +
+  '</div>';
+}
+
 function contentType(post) {
   return stripEmoji(post.content_type || post.type || "Artículo");
 }
@@ -177,7 +185,7 @@ async function loadPosts(reset = false) {
   if (reset) {
     state.page = 0;
     state.done = false;
-    postsGrid.innerHTML = '<div class="media-loading" aria-hidden="true"><span></span><span></span><span></span></div>';
+    postsGrid.innerHTML = loadingMarkup();
   }
   if (state.done) return;
 
@@ -193,14 +201,14 @@ async function loadPosts(reset = false) {
 
   if (error) {
     console.error("[Media] feed:", error);
-    postsGrid.querySelector(".media-loading")?.remove();
+    postsGrid.querySelector(".media-loading, .media-skeleton-grid")?.remove();
     postsGrid.innerHTML = '<div class="media-empty"><h2>Sin publicaciones</h2><p>El archivo Media no está disponible en este momento.</p></div>';
     status.textContent = "El archivo Media no está disponible en este momento.";
     state.done = true;
     return;
   }
 
-  postsGrid.querySelector(".media-loading")?.remove();
+  postsGrid.querySelector(".media-loading, .media-skeleton-grid")?.remove();
   const remotePosts = data || [];
   const fallbackTerm = search.value.trim().toLowerCase();
   const staticPosts = (state.staticFallback || []).filter((post) => {
