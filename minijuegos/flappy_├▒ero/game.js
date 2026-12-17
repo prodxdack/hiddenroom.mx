@@ -98,7 +98,7 @@ const ASSETS = {
   COIN_ITEM: (() => { const img = new Image(); img.src = '../../assets/sprites/mafia.webp'; return img; })(),
 
   // Background layers (far → near)
-  STREET_BG_FAR:  (() => { const img = new Image(); img.src = '../../assets/img/background.webp'; return img; })(),
+  STREET_BG_FAR:  (() => { const img = new Image(); img.src = 'https://cloud.hiddenroom.mx/api/shared-file?token=da68bd15b08f4d697cb15b75bf0454839a9a34a5191a7dbf&mode=view'; return img; })(),
   STREET_BG_MID:  null,
   STREET_BG_NEAR: null,
   STREET_BG_DECO: null,

@@ -8,7 +8,7 @@
       "category": "Entrevistas",
       "author": "Hidden Room Media",
       "publishedAt": "2026-12-15T12:00:00-06:00",
-      "coverImage": "/media/articles/uriel-nb-nunca-basta/assets/photo-2.webp",
+      "coverImage": "https://cloud.hiddenroom.mx/api/shared-file?token=a1165e4af5d8044d6f19aaed63ee4b3aa4875926b69fa0fb&mode=view",
       "status": "published",
       "contentType": "En conversación",
       "url": "/media/articles/uriel-nb-nunca-basta/"
@@ -20,7 +20,7 @@
       "category": "Entrevistas",
       "author": "Hidden Room Media",
       "publishedAt": "2026-12-14",
-      "coverImage": "/media/articles/en-conversacion-vlone/assets/photo-2.webp",
+      "coverImage": "https://cloud.hiddenroom.mx/api/shared-file?token=2c970781e0e72afdd884934784c9198d8ba8995df50c5d16&mode=view",
       "status": "published",
       "contentType": "En conversación",
       "url": "/media/articles/en-conversacion-vlone/"
@@ -32,7 +32,7 @@
       "category": "Entrevistas",
       "author": "Hidden Room Media",
       "publishedAt": "2026-12-16",
-      "coverImage": "https://hiddenroom.mx/media/articles/en-conversacion-kitkat/assets/photo-2-v2.webp?v=20261217-webp-fix-v1",
+      "coverImage": "https://cloud.hiddenroom.mx/api/shared-file?token=fdbc8905ef483acc83feba668540f7eab6ddc1e727a7c422&mode=view",
       "status": "published",
       "contentType": "En conversación",
       "url": "/media/articles/en-conversacion-kitkat/"
@@ -44,7 +44,7 @@
       "category": "Entrevistas",
       "author": "Hidden Room Media",
       "publishedAt": "2026-12-16",
-      "coverImage": "https://hiddenroom.mx/media/articles/en-conversacion-ramsex/assets/photo-2-v2.webp?v=20261217-webp-fix-v1",
+      "coverImage": "https://cloud.hiddenroom.mx/api/shared-file?token=2862e634e40f4a6012d96b4af6759e68358badbaa7a5cd14&mode=view",
       "status": "published",
       "contentType": "En conversación",
       "url": "/media/articles/en-conversacion-ramsex/"
@@ -56,7 +56,7 @@
       "category": "Entrevistas",
       "author": "Hidden Room Media",
       "publishedAt": "2026-12-16",
-      "coverImage": "https://hiddenroom.mx/media/articles/en-conversacion-g3ra/assets/photo-2-v2.webp?v=20261217-webp-fix-v1",
+      "coverImage": "https://cloud.hiddenroom.mx/api/shared-file?token=9616852c1feaa643cd1edc564d4252398cc1f3a1dd3b4b43&mode=view",
       "status": "published",
       "contentType": "En conversación",
       "url": "/media/articles/en-conversacion-g3ra/"
@@ -68,7 +68,7 @@
       "category": "Entrevistas",
       "author": "Hidden Room Media",
       "publishedAt": "2026-12-16",
-      "coverImage": "https://hiddenroom.mx/media/articles/en-conversacion-brokeboi-kbak/assets/photo-2-v2.webp?v=20261217-webp-fix-v1",
+      "coverImage": "https://cloud.hiddenroom.mx/api/shared-file?token=79f6be041f14e90c8b7510317d8cf20ba84922eff03de6d1&mode=view",
       "status": "published",
       "contentType": "En conversación",
       "url": "/media/articles/en-conversacion-brokeboi-kbak/"
@@ -80,11 +80,10 @@
       "category": "Entrevistas",
       "author": "Hidden Room Media",
       "publishedAt": "2026-12-16",
-      "coverImage": "https://hiddenroom.mx/media/articles/en-conversacion-fresh-delayz/assets/photo-1-v2.webp?v=20261217-webp-fix-v1",
+      "coverImage": "https://cloud.hiddenroom.mx/api/shared-file?token=1f545adfe35080b76f0191551da0984e0654158fb28705e3&mode=view",
       "status": "published",
       "contentType": "En conversación",
       "url": "/media/articles/en-conversacion-fresh-delayz/"
     }
   ]
 }
-
