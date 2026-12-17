@@ -277,11 +277,28 @@ function showCheckoutReturnMessage() {
 }
 
 showCheckoutReturnMessage();
-loadOptionalSession().then(loadInventory).catch((error) => {
-  if (isAbortError(error)) return;
-  if (!els.status.innerHTML) {
-    els.panel.hidden = true;
-    setStatus(error instanceof Error ? error.message : "No se pudo cargar el evento.", true);
-  }
+loadOptionalSession().catch(() => {
+  // Authentication is optional for checkout; it must never block inventory loading.
 });
+
+async function loadInventoryWithRetry() {
+  try {
+    await loadInventory();
+  } catch (error) {
+    if (isAbortError(error)) return;
+    await new Promise((resolve) => window.setTimeout(resolve, 700));
+    try {
+      await loadInventory();
+    } catch (retryError) {
+      if (isAbortError(retryError)) return;
+      if (!els.status.innerHTML) {
+        els.panel.hidden = true;
+        setStatus(retryError instanceof Error ? retryError.message : "No se pudo cargar el evento.", true);
+        showErrorToast(retryError, "inventory");
+      }
+    }
+  }
+}
+
+loadInventoryWithRetry();
 
