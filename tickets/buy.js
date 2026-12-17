@@ -279,4 +279,3 @@ function showCheckoutReturnMessage() {
 showCheckoutReturnMessage();
 loadOptionalSession().then(loadInventory).catch((error) => { if (!els.status.innerHTML) { els.panel.hidden = true; setStatus(error instanceof Error ? error.message : "No se pudo cargar el evento.", true); } });
 
-
