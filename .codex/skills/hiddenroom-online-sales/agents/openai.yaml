@@ -1,0 +1,8 @@
+interface:
+  display_name: "Hidden Room Online Sales"
+  short_description: "Reliable sales, checkout, inventory, and fulfillment QA"
+  default_prompt: "Use $hiddenroom-online-sales to implement or audit a Hidden Room online purchase flow with server-side pricing, reliable inventory, provider-safe checkout, webhook fulfillment, and production QA."
+
+policy:
+  allow_implicit_invocation: true
+
