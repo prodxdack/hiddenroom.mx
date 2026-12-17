@@ -221,6 +221,7 @@ async function startStripeCheckout() {
     body: JSON.stringify({
       event_key: eventKey,
       ticket_type: selected.ticket_type,
+      ticket_name: ticketDisplayName(selected),
       quantity,
       promo_code: normalizePromoCode(els.promoCode?.value),
       promo_enabled: selected.promo_enabled === true,
