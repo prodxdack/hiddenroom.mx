@@ -28,7 +28,7 @@ const eventTime = (value) => {
   const match = String(value || '').match(/^(\d{2}):(\d{2})/);
   return match ? `${match[1]}:${match[2]}` : 'Hora por confirmar';
 };
-const setStatus = (message, error = false) => { els.status.textContent = message; els.status.dataset.state = error ? "error" : ""; };
+const setStatus = (message, error = false) => { els.status.textContent = message; els.status.dataset.state = error ? "error" : ""; };\nconst isAbortError = (error) => error?.name === "AbortError" || String(error?.message || error).trim().toLowerCase() === "fetch is aborted";
 const roundMoney = (value) => Math.round((Number(value) || 0) * 100) / 100;
 const serviceFeeRate = () => Number(eventData?.service_fee_rate) > 0 ? Number(eventData.service_fee_rate) : SERVICE_FEE_RATE;
 const safeErrorText = (error) => String(error?.message || error || "Error desconocido.")
@@ -260,7 +260,7 @@ els.promoCode?.addEventListener("input", () => {
     els.promoStatus.dataset.state = "loading";
   }
   promoReloadTimer = window.setTimeout(() => loadInventory().catch((error) => {
-    if (error?.name !== "AbortError") showErrorToast(error, "promo");
+    if (!isAbortError(error)) showErrorToast(error, "promo");
   }), 450);
 });
 
@@ -277,5 +277,11 @@ function showCheckoutReturnMessage() {
 }
 
 showCheckoutReturnMessage();
-loadOptionalSession().then(loadInventory).catch((error) => { if (!els.status.innerHTML) { els.panel.hidden = true; setStatus(error instanceof Error ? error.message : "No se pudo cargar el evento.", true); } });
+loadOptionalSession().then(loadInventory).catch((error) => {
+  if (isAbortError(error)) return;
+  if (!els.status.innerHTML) {
+    els.panel.hidden = true;
+    setStatus(error instanceof Error ? error.message : "No se pudo cargar el evento.", true);
+  }
+});
 
