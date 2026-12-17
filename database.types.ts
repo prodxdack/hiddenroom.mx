@@ -599,6 +599,7 @@ export type Database = {
           can_add_finance: boolean | null
           can_edit_finance: boolean | null
           can_edit_scrum: boolean | null
+          can_validate_tickets: boolean
           can_view: boolean | null
           can_view_scrum: boolean
           created_at: string | null
@@ -610,6 +611,7 @@ export type Database = {
           can_add_finance?: boolean | null
           can_edit_finance?: boolean | null
           can_edit_scrum?: boolean | null
+          can_validate_tickets?: boolean
           can_view?: boolean | null
           can_view_scrum?: boolean
           created_at?: string | null
@@ -621,6 +623,7 @@ export type Database = {
           can_add_finance?: boolean | null
           can_edit_finance?: boolean | null
           can_edit_scrum?: boolean | null
+          can_validate_tickets?: boolean
           can_view?: boolean | null
           can_view_scrum?: boolean
           created_at?: string | null
@@ -2152,6 +2155,11 @@ export type Database = {
           external_reference: string | null
           id: string
           paid_at: string | null
+          payment_failure_at: string | null
+          payment_failure_code: string | null
+          payment_failure_event: string | null
+          payment_failure_kind: string | null
+          payment_failure_message: string | null
           provider: string
           provider_order_id: string | null
           provider_payment_id: string | null
@@ -2177,6 +2185,11 @@ export type Database = {
           external_reference?: string | null
           id?: string
           paid_at?: string | null
+          payment_failure_at?: string | null
+          payment_failure_code?: string | null
+          payment_failure_event?: string | null
+          payment_failure_kind?: string | null
+          payment_failure_message?: string | null
           provider?: string
           provider_order_id?: string | null
           provider_payment_id?: string | null
@@ -2202,6 +2215,11 @@ export type Database = {
           external_reference?: string | null
           id?: string
           paid_at?: string | null
+          payment_failure_at?: string | null
+          payment_failure_code?: string | null
+          payment_failure_event?: string | null
+          payment_failure_kind?: string | null
+          payment_failure_message?: string | null
           provider?: string
           provider_order_id?: string | null
           provider_payment_id?: string | null
@@ -2806,6 +2824,10 @@ export type Database = {
         Args: { check_user_id?: string }
         Returns: boolean
       }
+      can_validate_ticket_event: {
+        Args: { check_event_key: string; check_user_id?: string }
+        Returns: boolean
+      }
       can_view_tickets: { Args: { check_user_id?: string }; Returns: boolean }
       delete_beat_license_if_unused: {
         Args: { p_license_id: string }
@@ -2853,6 +2875,10 @@ export type Database = {
           shop_name: string | null
           shop_phone: string | null
         }[]
+      }
+      get_ticket_for_validation: {
+        Args: { p_folio: string }
+        Returns: Database["public"]["Tables"]["event_tickets"]["Row"][]
       }
       has_media_posts_permission: {
         Args: { check_user_id?: string }
@@ -3068,4 +3094,5 @@ export const Constants = {
     Enums: {},
   },
 } as const
+
 

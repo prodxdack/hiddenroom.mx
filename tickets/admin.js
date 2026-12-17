@@ -5,6 +5,20 @@ const emailSettings = document.getElementById("ticket-email-settings");
 const emailForm = document.getElementById("ticket-email-config-form");
 const emailStatus = document.getElementById("ticket-email-config-status");
 const emailError = document.getElementById("ticket-email-config-error");
+const validatorSettings = document.getElementById("ticket-validator-permissions");
+const validatorForm = document.getElementById("ticket-validator-permissions-form");
+const validatorUser = document.getElementById("ticket-validator-user");
+const validatorEvent = document.getElementById("ticket-validator-event");
+const validatorStatus = document.getElementById("ticket-validator-permissions-status");
+const validatorError = document.getElementById("ticket-validator-permissions-error");
+const validatorCount = document.getElementById("ticket-validator-permissions-count");
+const validatorList = document.getElementById("ticket-validator-permissions-list");
+
+const validatorState = {
+  users: [],
+  events: [],
+  assignments: [],
+};
 
 function renderEmailConfigStatus(config) {
   if (!emailStatus) return;
@@ -67,6 +81,160 @@ emailForm?.addEventListener("submit", async (event) => {
   }
 });
 
+function escapeHTML(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function userLabel(user) {
+  return [user.display_name, user.username ? `@${user.username}` : "", user.email]
+    .filter(Boolean)
+    .join(" · ") || user.user_id;
+}
+
+function eventLabel(event) {
+  return [event.public_name || event.name || event.event_key, event.event_key, event.event_date]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function setValidatorStatus(text, state = "") {
+  if (!validatorStatus) return;
+  validatorStatus.textContent = text;
+  validatorStatus.dataset.state = state;
+}
+
+function showValidatorError(text = "") {
+  if (!validatorError) return;
+  validatorError.textContent = text;
+  validatorError.hidden = !text;
+}
+
+function renderValidatorOptions() {
+  if (validatorUser) {
+    const users = validatorState.users
+      .filter((user) => user.user_id)
+      .sort((a, b) => userLabel(a).localeCompare(userLabel(b), "es"));
+    validatorUser.innerHTML = [
+      '<option value="">Selecciona un usuario</option>',
+      ...users.map((user) => `<option value="${escapeHTML(user.user_id)}">${escapeHTML(userLabel(user))}</option>`),
+    ].join("");
+  }
+  if (validatorEvent) {
+    validatorEvent.innerHTML = [
+      '<option value="">Selecciona un evento</option>',
+      ...validatorState.events.map((event) => `<option value="${escapeHTML(event.id)}">${escapeHTML(eventLabel(event))}</option>`),
+    ].join("");
+  }
+}
+
+function renderValidatorAssignments() {
+  if (!validatorList) return;
+  const userById = new Map(validatorState.users.map((user) => [String(user.user_id), user]));
+  const eventById = new Map(validatorState.events.map((event) => [String(event.id), event]));
+  const rows = validatorState.assignments
+    .slice()
+    .sort((a, b) => eventLabel(eventById.get(String(a.event_id)) || {}).localeCompare(eventLabel(eventById.get(String(b.event_id)) || {}), "es"))
+    .map((assignment) => {
+      const user = userById.get(String(assignment.user_id));
+      const event = eventById.get(String(assignment.event_id));
+      return `
+        <article class="ticket-validator-row">
+          <div>
+            <strong>${escapeHTML(user ? userLabel(user) : assignment.user_id)}</strong>
+            <span>${escapeHTML(event ? eventLabel(event) : assignment.event_id)}</span>
+          </div>
+          <button class="ticket-btn ticket-btn--ghost" type="button" data-validator-action="revoke" data-validator-id="${escapeHTML(assignment.id)}">Revocar</button>
+        </article>
+      `;
+    }).join("");
+  validatorList.innerHTML = rows || '<p class="ticket-admin-settings__hint">No hay permisos de validador asignados.</p>';
+  if (validatorCount) validatorCount.textContent = `${validatorState.assignments.length} asignaciones`;
+}
+
+async function loadValidatorPermissions() {
+  if (!validatorSettings) return;
+  setValidatorStatus("Cargando…");
+  showValidatorError();
+  const [usersResult, eventsResult, assignmentsResult] = await Promise.all([
+    supabase.from("users").select("id,user_id,display_name,username,email,roles").not("user_id", "is", null),
+    supabase.from("events").select("id,event_key,name,public_name,event_date,status").order("event_date", { ascending: false }),
+    supabase.from("event_user_permissions").select("id,event_id,user_id,can_validate_tickets").eq("can_validate_tickets", true),
+  ]);
+  const error = usersResult.error || eventsResult.error || assignmentsResult.error;
+  if (error) {
+    console.error("[Tickets] No se pudieron cargar los permisos de validador:", error);
+    setValidatorStatus("No disponible", "error");
+    showValidatorError(error.message || "No se pudieron cargar los permisos de validador.");
+    return;
+  }
+  validatorState.users = usersResult.data || [];
+  validatorState.events = (eventsResult.data || []).filter((event) => event.id && event.event_key);
+  validatorState.assignments = assignmentsResult.data || [];
+  renderValidatorOptions();
+  renderValidatorAssignments();
+  setValidatorStatus("Configuración activa", "ready");
+}
+
+validatorForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  showValidatorError();
+  const userId = validatorUser?.value || "";
+  const eventId = validatorEvent?.value || "";
+  if (!userId || !eventId) {
+    showValidatorError("Selecciona un colaborador y un evento.");
+    return;
+  }
+  const submitButton = validatorForm.querySelector("button[type=submit]");
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = "Guardando…";
+  }
+  try {
+    const existing = validatorState.assignments.find((assignment) => (
+      String(assignment.event_id) === String(eventId) && String(assignment.user_id) === String(userId)
+    ));
+    const result = existing
+      ? await supabase.from("event_user_permissions").update({ can_validate_tickets: true }).eq("id", existing.id)
+      : await supabase.from("event_user_permissions").insert({ event_id: eventId, user_id: userId, can_validate_tickets: true });
+    if (result.error) throw result.error;
+    validatorForm.reset();
+    await loadValidatorPermissions();
+    if (window.showNotice) window.showNotice("Permiso de validador habilitado para ese evento.");
+  } catch (error) {
+    console.error("[Tickets] No se pudo habilitar el validador:", error);
+    showValidatorError(error.message || "No se pudo habilitar el permiso.");
+  } finally {
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = "Habilitar validación";
+    }
+  }
+});
+
+validatorList?.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-validator-action='revoke']");
+  if (!button) return;
+  const assignmentId = button.dataset.validatorId;
+  if (!assignmentId || !window.confirm("¿Revocar este permiso de validador?")) return;
+  button.disabled = true;
+  const { error } = await supabase
+    .from("event_user_permissions")
+    .update({ can_validate_tickets: false })
+    .eq("id", assignmentId);
+  if (error) {
+    button.disabled = false;
+    showValidatorError(error.message || "No se pudo revocar el permiso.");
+    return;
+  }
+  await loadValidatorPermissions();
+  if (window.showNotice) window.showNotice("Permiso de validador revocado.");
+});
+
 function hasAdminRole(rawRoles = "") {
   return String(rawRoles)
     .split(",")
@@ -92,11 +260,13 @@ try {
       message.hidden = true;
       actions.hidden = false;
       if (emailSettings) emailSettings.hidden = false;
-      await loadEmailConfig();
+      if (validatorSettings) validatorSettings.hidden = false;
+      await Promise.all([loadEmailConfig(), loadValidatorPermissions()]);
     }
   }
 } catch (error) {
   message.textContent = error?.message || "No se pudieron verificar tus permisos.";
   message.classList.add("ticket-alert--error");
 }
+
 

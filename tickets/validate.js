@@ -31,18 +31,10 @@ async function init() {
   if (!sessionData) return;
 
   Object.assign(state, sessionData);
-  state.canValidate = isAdmin(state.profile?.roles)
-    || state.permissions.includes("tickets.validate");
+  state.canValidate = isAdmin(state.profile?.roles);
 
   els.sessionUser.textContent = state.user.email || state.user.id;
   bindEvents();
-
-  if (!state.canValidate) {
-    showMessage("Tu sesión no tiene permiso para validar tickets.", "error");
-    els.folioInput.disabled = true;
-    els.searchButton.disabled = true;
-    return;
-  }
 
   const folio = normalizeFolio(new URLSearchParams(window.location.search).get("folio"));
   if (folio) {
@@ -58,31 +50,18 @@ async function requireSession() {
     return null;
   }
 
-  const [profileResult, permissionsResult] = await Promise.all([
-    supabase
-      .from("users")
-      .select("id,email,roles,display_name")
-      .eq("id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("user_permissions")
-      .select("permission_key")
-      .eq("user_id", user.id),
-  ]);
+  const profileResult = await supabase
+    .from("users")
+    .select("id,email,roles,display_name")
+    .eq("id", user.id)
+    .maybeSingle();
 
   if (profileResult.error) {
     console.error("[Tickets] No fue posible consultar el perfil:", profileResult.error);
   }
-  if (permissionsResult.error) {
-    console.error("[Tickets] No fue posible consultar permisos:", permissionsResult.error);
-  }
-
   return {
     user,
     profile: profileResult.data,
-    permissions: (permissionsResult.data || [])
-      .map((row) => row.permission_key)
-      .filter(Boolean),
   };
 }
 
@@ -110,22 +89,26 @@ async function findTicket(folio) {
   setBusy(els.searchButton, true, "Buscando…");
 
   const { data, error } = await supabase
-    .from("event_tickets")
-    .select("*")
-    .eq("folio", folio)
-    .maybeSingle();
+    .rpc("get_ticket_for_validation", { p_folio: folio });
 
   setBusy(els.searchButton, false, "Buscar");
 
   if (error) {
     console.error("[Tickets] Error de consulta:", error);
     state.ticket = null;
-    renderInvalid();
-    showMessage(friendlyError(error), "error");
+    state.canValidate = isAdmin(state.profile?.roles);
+    if (error.code === "42501") {
+      renderUnauthorized();
+      showMessage("No tienes permiso de validador para el evento de este folio.", "error");
+    } else {
+      renderInvalid();
+      showMessage(friendlyError(error), "error");
+    }
     return;
   }
 
-  state.ticket = data || null;
+  state.ticket = Array.isArray(data) ? (data[0] || null) : data;
+  state.canValidate = Boolean(state.ticket) || isAdmin(state.profile?.roles);
   renderTicket();
 }
 
@@ -193,6 +176,15 @@ function renderInvalid() {
     <p class="validator-result__eyebrow">Acceso denegado</p>
     <h2>TICKET INVÁLIDO</h2>
     <p>No se encontró un ticket con el folio ${escapeHTML(normalizeFolio(els.folioInput.value) || "indicado")}.</p>
+  `;
+}
+
+function renderUnauthorized() {
+  els.result.className = "validator-result validator-result--invalid hr-card hr-panel";
+  els.result.innerHTML = `
+    <p class="validator-result__eyebrow">Evento no autorizado</p>
+    <h2>ACCESO RESTRINGIDO</h2>
+    <p>Tu permiso de validador no incluye el evento de este folio.</p>
   `;
 }
 
@@ -302,4 +294,5 @@ function escapeHTML(value) {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
 }
+
 
