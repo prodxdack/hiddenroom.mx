@@ -85,6 +85,8 @@ Deno.serve(async (req) => {
   const promoCode = normalizePromoCode(body.promo_code);
   const promoEnabled = body.promo_enabled === true;
   const promoUnits = promoEnabled ? Number(body.promo_units) : 1;
+  const requestedTicketName = cleanText(body.ticket_name, 120);
+  const requestedPromoPrice = promoEnabled ? Number(body.promo_price) : null;
   const effectivePromoCode = promoEnabled ? promoCode : "";
   const quantity = Number(body.quantity);
   const customer = (body.customer ?? {}) as Record<string, unknown>;
@@ -93,6 +95,9 @@ Deno.serve(async (req) => {
   const phone = cleanText(customer.phone, 30);
   if (!eventKey || !ticketType || !Number.isInteger(quantity) || quantity < 1 || quantity > 10 || !Number.isInteger(promoUnits) || promoUnits < 1 || promoUnits > 20) {
     return json({ error: "Evento, tipo y cantidad inválidos." }, 400);
+  }
+  if (promoEnabled && (!Number.isFinite(requestedPromoPrice) || requestedPromoPrice <= 0)) {
+    return json({ error: "La promoción seleccionada no es válida." }, 400);
   }
   if (ticketType === "COVER") return json({ error: "Los boletos de cover no se venden en línea." }, 409);
   if (!name || !email || !phone || !validEmail(email)) {
@@ -147,9 +152,13 @@ Deno.serve(async (req) => {
     const rowPromoUnits = rowPromoEnabled ? Math.max(1, Number.parseInt(String(row.promo_units ?? 1), 10) || 1) : 1;
     const rowPrice = Number(rowPromoEnabled ? (row.promo_price ?? row.price) : row.price);
     const codeMatches = !rowPromoEnabled || rowPromoCodes.length === 0 || (Boolean(effectivePromoCode) && rowPromoCodes.includes(effectivePromoCode));
+    const nameMatches = !requestedTicketName || cleanText(row.ticket_name, 120) === requestedTicketName;
+    const priceMatches = !promoEnabled || rowPrice === requestedPromoPrice;
     return rowPromoEnabled === promoEnabled &&
       rowPromoUnits === promoUnits &&
       codeMatches &&
+      nameMatches &&
+      priceMatches &&
       Number.isFinite(rowPrice) && !row.sold_at &&
       (!row.store_order_id || reservationExpired);
   });
