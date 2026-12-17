@@ -15,7 +15,6 @@ let eventData = null;
 let currentSession = null;
 let paymentProviders = { stripe: false };
 let inventoryRequestId = 0;
-let inventoryAbortController = null;
 
 const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
 const money = (value) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(value) || 0);
@@ -161,12 +160,10 @@ async function loadOptionalSession() {
 async function loadInventory() {
   if (!eventKey) throw new Error("Falta seleccionar el evento.");
   const requestId = ++inventoryRequestId;
-  inventoryAbortController?.abort();
-  inventoryAbortController = new AbortController();
   const promoCode = normalizePromoCode(els.promoCode?.value);
   const inventoryParams = new URLSearchParams({ event_key: eventKey });
   if (promoCode) inventoryParams.set("promo_code", promoCode);
-  const response = await fetch(SUPABASE_URL + "/functions/v1/ticket-inventory?" + inventoryParams.toString(), { headers: { apikey: SUPABASE_ANON_KEY }, signal: inventoryAbortController.signal });
+  const response = await fetch(SUPABASE_URL + "/functions/v1/ticket-inventory?" + inventoryParams.toString(), { headers: { apikey: SUPABASE_ANON_KEY } });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || "No se pudo cargar la disponibilidad.");
   if (requestId !== inventoryRequestId) return;
