@@ -6,6 +6,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";
 const supabase = await (window.HiddenRoomSupabase?.getClient
   ? window.HiddenRoomSupabase.getClient()
   : Promise.resolve(createClient(SUPABASE_URL, SUPABASE_ANON_KEY)));
+const checkoutState = new URLSearchParams(window.location.search).get("checkout")?.trim().toLowerCase() || "";
 const eventKey = new URLSearchParams(window.location.search).get("event")?.trim().toUpperCase() || "";
 const SERVICE_FEE_RATE = 0.10;
 const els = { meta: document.getElementById("ticket-event-meta"), form: document.getElementById("ticket-buy-form"), panel: document.getElementById("ticket-buy-panel"), promoCode: document.getElementById("ticket-promo-code"), promoStatus: document.getElementById("ticket-promo-status"), type: document.getElementById("ticket-type"), typePicker: document.querySelector("[data-ticket-type-picker]"), typePickerDetails: document.querySelector(".ticket-type-picker__details"), typePickerSelected: document.querySelector("[data-ticket-type-selected]"), typePickerOptions: document.querySelector("[data-ticket-type-options]"), quantity: document.getElementById("ticket-quantity"), summary: document.getElementById("ticket-summary"), continue: document.getElementById("continue-payment"), payment: document.getElementById("payment-panel"), paymentTitle: document.getElementById("payment-title"), back: document.getElementById("payment-back"), status: document.getElementById("ticket-status"), paymentStatus: document.getElementById("payment-status"), result: document.getElementById("ticket-result"), toastRegion: document.getElementById("ticket-toast-region") };
@@ -38,6 +39,7 @@ function showErrorToast(error, context = "checkout") {
   if (!els.toastRegion) return;
   const message = safeErrorText(error);
   const code = `HR-${context.toUpperCase()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+  const title = context === "incomplete" ? "Pago no completado" : context === "payment" ? "Pago rechazado" : "No se pudo completar la compra";
   const details = [
     "Hidden Room · reporte de checkout",
     `Código: ${code}`,
@@ -49,7 +51,8 @@ function showErrorToast(error, context = "checkout") {
   const toast = document.createElement("article");
   toast.className = "hr-toast hr-toast--error hr-toast--visible ticket-toast";
   toast.setAttribute("role", "alert");
-  toast.innerHTML = '<span class="hr-toast__dot" aria-hidden="true"></span><div class="ticket-toast__message"><strong>No se pudo completar la compra</strong><span></span><span class="ticket-toast__code"></span><div class="ticket-toast__actions"><button type="button" data-copy-error>Copiar diagnóstico</button><a target="_blank" rel="noopener noreferrer" data-report-error>Enviar por WhatsApp</a></div></div>';
+  toast.innerHTML = '<span class="hr-toast__dot" aria-hidden="true"></span><div class="ticket-toast__message"><strong data-error-title></strong><span></span><span class="ticket-toast__code"></span><div class="ticket-toast__actions"><button type="button" data-copy-error>Copiar diagnóstico</button><a target="_blank" rel="noopener noreferrer" data-report-error>Enviar por WhatsApp</a></div></div>';
+  toast.querySelector("[data-error-title]").textContent = title;
   toast.querySelector(".ticket-toast__message span").textContent = message;
   toast.querySelector(".ticket-toast__code").textContent = `Referencia: ${code}`;
   toast.querySelector("[data-copy-error]").addEventListener("click", async () => {
@@ -261,5 +264,19 @@ els.promoCode?.addEventListener("input", () => {
   }), 450);
 });
 
+function showCheckoutReturnMessage() {
+  if (checkoutState !== "cancelled") return;
+  const message = "El pago no se completó. La sesión de Stripe se cerró o expiró y no se realizó ningún cargo. Puedes intentarlo de nuevo.";
+  els.payment.hidden = true;
+  els.form.hidden = false;
+  setStatus(message, true);
+  showErrorToast(message, "incomplete");
+  const cleanUrl = new URL(window.location.href);
+  cleanUrl.searchParams.delete("checkout");
+  window.history.replaceState({}, "", cleanUrl);
+}
+
+showCheckoutReturnMessage();
 loadOptionalSession().then(loadInventory).catch((error) => { if (!els.status.innerHTML) { els.panel.hidden = true; setStatus(error instanceof Error ? error.message : "No se pudo cargar el evento.", true); } });
+
 
