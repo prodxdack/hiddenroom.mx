@@ -1,6 +1,7 @@
 const supabase = await window.HiddenRoomSupabase.getClient();
 const message = document.getElementById("ticket-admin-message");
 const actions = document.getElementById("ticket-admin-actions");
+const settingsGrid = document.getElementById("ticket-admin-settings-grid");
 const emailSettings = document.getElementById("ticket-email-settings");
 const emailForm = document.getElementById("ticket-email-config-form");
 const emailStatus = document.getElementById("ticket-email-config-status");
@@ -8,6 +9,8 @@ const emailError = document.getElementById("ticket-email-config-error");
 const validatorSettings = document.getElementById("ticket-validator-permissions");
 const validatorForm = document.getElementById("ticket-validator-permissions-form");
 const validatorUser = document.getElementById("ticket-validator-user");
+const validatorUserSearch = document.getElementById("ticket-validator-user-search");
+const validatorUserMenu = document.getElementById("ticket-validator-user-menu");
 const validatorEvent = document.getElementById("ticket-validator-event");
 const validatorStatus = document.getElementById("ticket-validator-permissions-status");
 const validatorError = document.getElementById("ticket-validator-permissions-error");
@@ -19,7 +22,6 @@ const validatorState = {
   events: [],
   assignments: [],
 };
-
 
 function renderEmailConfigStatus(config) {
   if (!emailStatus) return;
@@ -97,6 +99,35 @@ function userLabel(user) {
     .join(" · ") || user.user_id;
 }
 
+function userSearchText(user) {
+  return [user.display_name, user.email, user.username, user.user_id, user.id]
+    .filter((value) => value !== null && value !== undefined)
+    .join(" ")
+    .toLocaleLowerCase("es");
+}
+
+function renderValidatorUserOptions(query = "") {
+  if (!validatorUserMenu) return;
+  const normalizedQuery = String(query || "").trim().toLocaleLowerCase("es");
+  const users = validatorState.users
+    .filter((user) => user.user_id)
+    .filter((user) => !normalizedQuery || userSearchText(user).includes(normalizedQuery))
+    .sort((a, b) => userLabel(a).localeCompare(userLabel(b), "es"))
+    .slice(0, 20);
+
+  validatorUserMenu.innerHTML = users.length
+    ? users.map((user) => `
+        <button class="db-user-option" type="button" role="option"
+          data-user-id="${escapeHTML(user.user_id)}"
+          data-user-value="${escapeHTML(user.user_id)}"
+          data-user-display="${escapeHTML(userLabel(user))}">
+          <span>${escapeHTML(user.display_name || user.email || "Usuario")}</span>
+          <small>${escapeHTML([user.username ? `@${user.username}` : "", user.email, user.user_id].filter(Boolean).join(" · "))}</small>
+        </button>
+      `).join("")
+    : '<div class="db-user-picker__empty">No se encontraron usuarios.</div>';
+}
+
 function eventLabel(event) {
   return [event.public_name || event.name || event.event_key, event.event_key, event.event_date]
     .filter(Boolean)
@@ -116,15 +147,7 @@ function showValidatorError(text = "") {
 }
 
 function renderValidatorOptions() {
-  if (validatorUser) {
-    const users = validatorState.users
-      .filter((user) => user.user_id)
-      .sort((a, b) => userLabel(a).localeCompare(userLabel(b), "es"));
-    validatorUser.innerHTML = [
-      '<option value="">Selecciona un usuario</option>',
-      ...users.map((user) => `<option value="${escapeHTML(user.user_id)}">${escapeHTML(userLabel(user))}</option>`),
-    ].join("");
-  }
+  renderValidatorUserOptions(validatorUserSearch?.value || "");
   if (validatorEvent) {
     validatorEvent.innerHTML = [
       '<option value="">Selecciona un evento</option>',
@@ -132,6 +155,29 @@ function renderValidatorOptions() {
     ].join("");
   }
 }
+
+validatorUserSearch?.addEventListener("input", () => {
+  if (validatorUser) validatorUser.value = "";
+  renderValidatorUserOptions(validatorUserSearch.value);
+  if (validatorUserMenu) validatorUserMenu.hidden = false;
+});
+
+validatorUserSearch?.addEventListener("focus", () => {
+  renderValidatorUserOptions(validatorUserSearch.value);
+  if (validatorUserMenu) validatorUserMenu.hidden = false;
+});
+
+validatorUserMenu?.addEventListener("click", (event) => {
+  const option = event.target.closest(".db-user-option[data-user-value]");
+  if (!option) return;
+  if (validatorUser) validatorUser.value = option.dataset.userValue || "";
+  if (validatorUserSearch) validatorUserSearch.value = option.dataset.userDisplay || "";
+  validatorUserMenu.hidden = true;
+});
+
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".ticket-user-picker")) validatorUserMenu?.setAttribute("hidden", "");
+});
 
 function renderValidatorAssignments() {
   if (!validatorList) return;
@@ -236,7 +282,6 @@ validatorList?.addEventListener("click", async (event) => {
   if (window.showNotice) window.showNotice("Permiso de validador revocado.");
 });
 
-
 function hasAdminRole(rawRoles = "") {
   return String(rawRoles)
     .split(",")
@@ -261,6 +306,7 @@ try {
     } else {
       message.hidden = true;
       actions.hidden = false;
+      if (settingsGrid) settingsGrid.hidden = false;
       if (emailSettings) emailSettings.hidden = false;
       if (validatorSettings) validatorSettings.hidden = false;
       await Promise.all([loadEmailConfig(), loadValidatorPermissions()]);
@@ -270,4 +316,5 @@ try {
   message.textContent = error?.message || "No se pudieron verificar tus permisos.";
   message.classList.add("ticket-alert--error");
 }
+
 
