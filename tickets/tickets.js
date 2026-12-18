@@ -624,13 +624,13 @@ function drawPDFHeader(doc, tickets, page, pageNumber, totalPages) {
 }
 
 function drawPDFTicket(doc, ticket, x, y, width, height) {
-  const padding = 2;
-  const qrSize = 30;
+  const padding = 3;
+  const qrSize = Math.min(36, height - (padding * 2));
   const qrX = x + padding;
   const qrY = y + ((height - qrSize) / 2);
-  const textX = qrX + qrSize + 3;
-  const textY = y + (height / 2) - 8;
-  const textWidth = width - qrSize - padding - 5;
+  const textX = qrX + qrSize + 4;
+  const textY = y + (height / 2) - 10;
+  const textWidth = width - qrSize - (padding * 2) - 7;
   const qrData = printQRDataURL(ticket);
 
   doc.setDrawColor(0, 0, 0);
@@ -643,14 +643,14 @@ function drawPDFTicket(doc, ticket, x, y, width, height) {
 
   doc.setTextColor(0, 0, 0);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(5.1);
+  doc.setFontSize(6.4);
   doc.text("NOMBRE", textX, textY);
-  doc.setFontSize(10.5);
-  doc.text(publicTicketName(ticket), textX, textY + 4.4, { maxWidth: textWidth });
-  doc.setFontSize(5.1);
-  doc.text("PRECIO", textX, textY + 9, { maxWidth: textWidth });
-  doc.setFontSize(8.8);
-  doc.text(formatMoney(ticket.price), textX, textY + 13.5, { maxWidth: textWidth });
+  doc.setFontSize(12.5);
+  doc.text(publicTicketName(ticket), textX, textY + 5.5, { maxWidth: textWidth });
+  doc.setFontSize(6.4);
+  doc.text("PRECIO", textX, textY + 12.5, { maxWidth: textWidth });
+  doc.setFontSize(10.8);
+  doc.text(formatMoney(ticket.price), textX, textY + 18.5, { maxWidth: textWidth });
 }
 
 function printQRDataURL(ticket) {
