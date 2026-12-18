@@ -717,6 +717,15 @@
   color: var(--teal);
 }
 
+.ticket-home-card--settings .ticket-home-card__arrow {
+  color: var(--teal);
+}
+
+.ticket-home-card--settings.is-active {
+  border-color: var(--teal);
+  background: #151515;
+}
+
 .ticket-home-card:hover .ticket-home-card__arrow {
   transform: translateX(7px);
 }
