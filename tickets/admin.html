@@ -12,7 +12,7 @@
   <link rel="icon" type="image/webp" href="/assets/img/orange_logo.webp">
   <link rel="stylesheet" href="../assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
   <link rel="stylesheet" href="../styles-20260809.css?v=20261213-no-emoji-icons-v1">
-  <link rel="stylesheet" href="tickets.css?v=20261218-admin-cards-user-picker-v1">
+  <link rel="stylesheet" href="tickets.css?v=20261218-admin-cards-user-picker-v2">
   <link rel="stylesheet" href="/styles-uiux-night.css?v=20261215-responsive-nav-cta-v4" data-hr-uiux-night>
 </head>
 <body class="tickets-page hr-page" data-hr-chrome data-hr-context="tickets">
@@ -66,6 +66,16 @@
         </div>
         <span class="ticket-home-card__arrow" aria-hidden="true"><i class="ph ph-paper-plane-tilt"></i></span>
       </a>
+
+      <button id="ticket-admin-advanced-toggle" class="ticket-home-card ticket-home-card--settings hr-card hr-hover-lift" type="button" aria-expanded="false" aria-controls="ticket-admin-settings-grid">
+        <span class="ticket-home-card__number">05</span>
+        <div>
+          <p class="tickets-kicker hr-kicker">Configuración</p>
+          <h2>Correo y API</h2>
+          <p>Configura Resend, el remitente verificado y los permisos avanzados de validación.</p>
+        </div>
+        <span class="ticket-home-card__arrow" aria-hidden="true"><i class="ph ph-gear-six"></i></span>
+      </button>
     </section>
 
     <div id="ticket-admin-settings-grid" class="ticket-admin-settings-grid" hidden>
@@ -145,7 +155,7 @@
     </div>
   </main>
   <script src="../site.js?v=20261215-responsive-nav-cta-v4"></script>
-  <script type="module" src="./admin.js?v=20261218-admin-cards-user-picker-v1"></script>
+  <script type="module" src="./admin.js?v=20261218-admin-cards-user-picker-v2"></script>
 </body>
 </html>
 
