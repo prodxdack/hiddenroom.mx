@@ -10,6 +10,7 @@ const els = {
   filter: document.getElementById("ticket-send-filter"),
   refresh: document.getElementById("ticket-send-refresh"),
   recipient: document.getElementById("ticket-recipient-search"),
+  recipientEmail: document.getElementById("ticket-recipient-email"),
   recipientMenu: document.getElementById("ticket-recipient-menu"),
   selection: document.getElementById("ticket-send-selection"),
   submit: document.getElementById("ticket-send-submit"),
@@ -117,22 +118,23 @@ function validEmail(value) {
 
 function renderRecipientOptions(matches, canCreate, query) {
   const options = matches.map((match) => `
-    <button class="ticket-recipient-option" type="button" data-recipient-value="${escapeHTML(match.email || match.user_id || "")}">
-      <strong>${escapeHTML(match.display_name || match.username || match.email || "Usuario")}</strong>
+    <button class="db-user-option" type="button" role="option" data-recipient-value="${escapeHTML(match.email || match.user_id || "")}" data-user-value="${escapeHTML(match.email || match.user_id || "")}" data-user-display="${escapeHTML(match.email || match.user_id || "")}">
+      <span>${escapeHTML(match.display_name || match.username || match.email || "Usuario")}</span>
       <small>${escapeHTML([match.email, match.whatsapp, match.user_id].filter(Boolean).join(" · "))}</small>
     </button>
   `).join("");
   const create = canCreate && validEmail(query) ? `
-    <button class="ticket-recipient-option ticket-recipient-option--create" type="button" data-recipient-value="${escapeHTML(query)}">
-      <strong>Crear usuario y enviar invitación</strong>
+    <button class="db-user-option db-ticket-recipient-create" type="button" role="option" data-recipient-value="${escapeHTML(query)}" data-user-value="${escapeHTML(query)}" data-user-display="${escapeHTML(query)}">
+      <span>Crear usuario y enviar invitación</span>
       <small>${escapeHTML(query)}</small>
     </button>
   ` : "";
-  return options || create || '<p class="ticket-help">No se encontró un usuario.</p>';
+  return options || create || '<div class="db-user-picker__empty">No se encontró un usuario.</div>';
 }
 
 async function lookupRecipients() {
   const query = String(els.recipient.value || "").trim();
+  if (els.recipientEmail && els.recipientEmail.value !== query) els.recipientEmail.value = "";
   window.clearTimeout(recipientLookupTimer);
   recipientController?.abort();
   if (query.length < 2) {
@@ -144,7 +146,7 @@ async function lookupRecipients() {
   recipientLookupTimer = window.setTimeout(async () => {
     recipientController = new AbortController();
     els.recipientMenu.hidden = false;
-    els.recipientMenu.innerHTML = '<p class="ticket-help">Buscando usuarios…</p>';
+    els.recipientMenu.innerHTML = '<div class="db-user-picker__empty">Buscando usuarios…</div>';
     try {
       const token = await accessToken();
       const response = await fetch(`${SUPABASE_URL}/functions/v1/transfer-ticket`, {
@@ -160,7 +162,7 @@ async function lookupRecipients() {
       els.recipientMenu.hidden = false;
     } catch (error) {
       if (error.name === "AbortError") return;
-      els.recipientMenu.innerHTML = '<p class="ticket-help">No se pudo completar la búsqueda.</p>';
+      els.recipientMenu.innerHTML = '<div class="db-user-picker__empty">No se pudo completar la búsqueda.</div>';
       els.recipientMenu.hidden = false;
     }
   }, 240);
@@ -186,6 +188,7 @@ async function assignTickets() {
       ? `Se asignaron ${payload.ticket_count} ticket${payload.ticket_count === 1 ? "" : "s"}. Creamos la cuenta y enviamos la invitación.`
       : `Se asignaron ${payload.ticket_count} ticket${payload.ticket_count === 1 ? "" : "s"} a ${payload.recipient_email}.`, "success");
     els.recipient.value = "";
+    if (els.recipientEmail) els.recipientEmail.value = "";
     els.recipientMenu.hidden = true;
     await loadAvailableTickets();
   } catch (error) {
@@ -208,15 +211,17 @@ els.list.addEventListener("change", (event) => {
   updateSelection();
 });
 els.recipientMenu.addEventListener("click", (event) => {
-  const option = event.target.closest("[data-recipient-value]");
+  const option = event.target.closest(".db-user-option[data-recipient-value]");
   if (!option) return;
   els.recipient.value = option.dataset.recipientValue || "";
+  if (els.recipientEmail) els.recipientEmail.value = option.dataset.userValue || option.dataset.recipientValue || "";
   els.recipientMenu.hidden = true;
   updateSelection();
 });
 els.submit.addEventListener("click", assignTickets);
 document.addEventListener("click", (event) => {
-  if (!event.target.closest(".ticket-recipient-field")) els.recipientMenu.hidden = true;
+  if (!event.target.closest(".db-ticket-recipient-picker")) els.recipientMenu.hidden = true;
 });
 
 loadAvailableTickets();
+
