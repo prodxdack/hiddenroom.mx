@@ -12,9 +12,9 @@
   <link rel="icon" type="image/webp" href="../assets/img/orange_logo.webp">
   <link rel="stylesheet" href="../assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
   <link rel="stylesheet" href="../styles-20260809.css?v=20261213-no-emoji-icons-v1">
-  <link rel="stylesheet" href="tickets.css?v=20261215-ticket-names-v5">
+  <link rel="stylesheet" href="tickets.css?v=20261218-checkout-errors-v1">
   <link rel="stylesheet" href="/styles-uiux-night.css?v=20261215-responsive-nav-cta-v4" data-hr-uiux-night>
-  <link rel="stylesheet" href="../checkout/checkout.css?v=20261214-unified-checkout-v1">
+  <link rel="stylesheet" href="../checkout/checkout.css?v=20261218-error-classification-v1">
 </head>
 <body class="tickets-page checkout-page hr-page" data-hr-chrome data-hr-context="tickets">
   <div id="hr-global-nav"></div>
@@ -46,11 +46,12 @@
               <summary class="ticket-type-picker__summary"><span data-ticket-type-selected>Selecciona un ticket</span><i class="ph ph-caret-down" aria-hidden="true"></i></summary>
               <div class="ticket-type-picker__menu" data-ticket-type-options role="listbox" aria-label="Nombres de ticket"></div>
             </details>
+            <small id="ticket-type-error" class="checkout-field-error" data-field-error="ticket-type" role="alert" hidden></small>
           </div></label>
-          <label class="hr-field"><span>Cantidad</span><input id="ticket-quantity" class="hr-input" type="number" min="1" max="10" value="1" required></label>
-          <label class="hr-field"><span>Nombre</span><input id="customer-name" class="hr-input" maxlength="120" required></label>
-          <label class="hr-field"><span>Correo</span><input id="customer-email" class="hr-input" type="email" maxlength="254" required></label>
-          <label class="hr-field"><span>Teléfono</span><input id="customer-phone" class="hr-input" type="tel" maxlength="30" required></label>
+          <label class="hr-field"><span>Cantidad</span><input id="ticket-quantity" class="hr-input" type="number" min="1" max="10" value="1" required><small id="ticket-quantity-error" class="checkout-field-error" data-field-error="ticket-quantity" role="alert" hidden></small></label>
+          <label class="hr-field"><span>Nombre</span><input id="customer-name" class="hr-input" maxlength="120" required><small id="customer-name-error" class="checkout-field-error" data-field-error="customer-name" role="alert" hidden></small></label>
+          <label class="hr-field"><span>Correo</span><input id="customer-email" class="hr-input" type="email" maxlength="254" required><small id="customer-email-error" class="checkout-field-error" data-field-error="customer-email" role="alert" hidden></small></label>
+          <label class="hr-field"><span>Teléfono</span><input id="customer-phone" class="hr-input" type="tel" maxlength="30" required><small id="customer-phone-error" class="checkout-field-error" data-field-error="customer-phone" role="alert" hidden></small></label>
         </div>
         <div id="ticket-summary" class="ticket-purchase-summary" aria-live="polite"></div>
         <fieldset id="ticket-payment-methods" class="ticket-payment-methods">
@@ -73,7 +74,7 @@
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="../site.js?v=20261215-responsive-nav-cta-v4"></script>
-  <script type="module" src="buy.js?v=20261218-checkout-recovery-v4"></script>
+  <script type="module" src="buy.js?v=20261218-error-classification-v1"></script>
 </body>
 </html>
 
