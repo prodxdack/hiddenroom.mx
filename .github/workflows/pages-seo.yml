@@ -41,6 +41,9 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/pages-site
+      - name: Wait for Pages artifact availability
+        shell: bash
+        run: sleep 20
       - name: Deploy production Pages artifact
         id: deployment
         uses: actions/deploy-pages@v4
