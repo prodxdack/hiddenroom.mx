@@ -75,7 +75,7 @@ begin
     if current_ticket.user_id is distinct from btrim(p_from_user_id)
       or current_ticket.status is distinct from 'valid'
       or current_ticket.used_at is not null
-      or current_ticket.sold_at is null then
+      then
       raise exception 'Uno de los tickets ya no pertenece a tu cuenta o no está disponible' using errcode = '42501';
     end if;
 
@@ -137,4 +137,5 @@ $$;
 
 revoke all on function public.transfer_event_tickets(uuid[], text, text, uuid, uuid, text, text) from public, anon, authenticated;
 grant execute on function public.transfer_event_tickets(uuid[], text, text, uuid, uuid, text, text) to service_role;
+
 
