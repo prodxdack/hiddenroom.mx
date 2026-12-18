@@ -850,92 +850,6 @@
   margin: 0;
 }
 
-.ticket-admin-validator {
-  border-color: rgba(0, 219, 186, .28);
-  background: linear-gradient(135deg, rgba(0, 219, 186, .045), rgba(17, 17, 17, .96) 42%);
-}
-
-.ticket-admin-settings__field select {
-  width: 100%;
-  min-height: 48px;
-  box-sizing: border-box;
-  padding: 12px 14px;
-  border: 1px solid var(--hr-border-strong);
-  border-radius: 0;
-  background: #0b0b0c;
-  color: var(--hr-text);
-  font: 500 14px/1.2 var(--font-mono);
-}
-
-.ticket-admin-settings__field select:focus-visible {
-  outline: 2px solid var(--teal);
-  outline-offset: 2px;
-  border-color: var(--teal);
-}
-
-.ticket-validator-list {
-  display: grid;
-  gap: 14px;
-  padding-top: 8px;
-  border-top: 1px solid var(--hr-border);
-}
-
-.ticket-validator-list__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.ticket-validator-list__header h3 {
-  margin: 0;
-  color: var(--hr-text);
-  font: 700 17px/1.1 var(--font-display);
-  letter-spacing: -.03em;
-  text-transform: uppercase;
-}
-
-.ticket-validator-list__rows {
-  display: grid;
-  gap: 8px;
-}
-
-.ticket-validator-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--hr-border);
-  background: rgba(240, 236, 228, .025);
-}
-
-.ticket-validator-row > div {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-}
-
-.ticket-validator-row strong,
-.ticket-validator-row span {
-  overflow-wrap: anywhere;
-}
-
-.ticket-validator-row strong {
-  color: var(--hr-text);
-  font-size: 13px;
-}
-
-.ticket-validator-row span {
-  color: var(--teal);
-  font: 500 11px/1.4 var(--font-mono);
-}
-
-.ticket-validator-row .ticket-btn {
-  min-height: 40px;
-  flex: 0 0 auto;
-}
-
 @media (max-width: 700px) {
   .ticket-admin-settings__header {
     display: grid;
@@ -949,16 +863,6 @@
   .ticket-admin-settings__actions {
     align-items: stretch;
     flex-direction: column;
-  }
-
-  .ticket-validator-list__header,
-  .ticket-validator-row {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .ticket-validator-row .ticket-btn {
-    width: 100%;
   }
 }
 
@@ -2475,15 +2379,6 @@
 }
 
 @media (max-width: 600px) {
-  .ticket-event-card--skeleton .ticket-event-card__media,
-  .ticket-event-card__skeleton-media {
-    min-height: 150px;
-  }
-
-  .ticket-event-card__skeleton-button {
-    width: 100%;
-  }
-
   .ticket-home-grid--single .ticket-event-card {
     display: flex;
   }
@@ -2864,3 +2759,114 @@
   color: var(--green, #39d353);
 }
 
+.ticket-admin-validator {
+  border-color: rgba(0, 219, 186, .28);
+  background: linear-gradient(135deg, rgba(0, 219, 186, .045), rgba(17, 17, 17, .96) 42%);
+}
+
+.ticket-admin-settings__field select {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--hr-border-strong);
+  border-radius: 0;
+  background: #0b0b0c;
+  color: var(--hr-text);
+  font: 500 14px/1.2 var(--font-mono);
+}
+
+.ticket-admin-settings__field select:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+  border-color: var(--teal);
+}
+
+.ticket-validator-list {
+  display: grid;
+  gap: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hr-border);
+}
+
+.ticket-validator-list__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ticket-validator-list__header h3 {
+  margin: 0;
+  color: var(--hr-text);
+  font: 700 17px/1.1 var(--font-display);
+  letter-spacing: -.03em;
+  text-transform: uppercase;
+}
+
+.ticket-validator-list__rows {
+  display: grid;
+  gap: 8px;
+}
+
+.ticket-validator-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--hr-border);
+  background: rgba(240, 236, 228, .025);
+}
+
+.ticket-validator-row > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ticket-validator-row strong,
+.ticket-validator-row span {
+  overflow-wrap: anywhere;
+}
+
+.ticket-validator-row strong {
+  color: var(--hr-text);
+  font-size: 13px;
+}
+
+.ticket-validator-row span {
+  color: var(--teal);
+  font: 500 11px/1.4 var(--font-mono);
+}
+
+.ticket-validator-row .ticket-btn {
+  min-height: 40px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 700px) {
+  .ticket-admin-settings__header {
+    display: grid;
+    gap: 16px;
+  }
+
+  .ticket-admin-settings__status {
+    width: max-content;
+  }
+
+  .ticket-admin-settings__actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ticket-validator-list__header,
+  .ticket-validator-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ticket-validator-row .ticket-btn {
+    width: 100%;
+  }
+}

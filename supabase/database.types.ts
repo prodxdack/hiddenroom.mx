@@ -474,6 +474,17 @@ export type Database = {
           can_add_finance?: boolean | null
           can_edit_finance?: boolean | null
           can_edit_scrum?: boolean | null
+          can_view?: boolean | null
+          can_view_scrum?: boolean
+          created_at?: string | null
+          event_id: string
+          id?: string
+          user_id: string
+        }
+        Insert: {
+          can_add_finance?: boolean | null
+          can_edit_finance?: boolean | null
+          can_edit_scrum?: boolean | null
           can_validate_tickets?: boolean
           can_view?: boolean | null
           can_view_scrum?: boolean
@@ -2942,5 +2953,4 @@ export const Constants = {
     Enums: {},
   },
 } as const
-
 

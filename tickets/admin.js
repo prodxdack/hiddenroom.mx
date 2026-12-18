@@ -20,6 +20,7 @@ const validatorState = {
   assignments: [],
 };
 
+
 function renderEmailConfigStatus(config) {
   if (!emailStatus) return;
   const configured = Boolean(config?.api_key_configured);
@@ -235,6 +236,7 @@ validatorList?.addEventListener("click", async (event) => {
   if (window.showNotice) window.showNotice("Permiso de validador revocado.");
 });
 
+
 function hasAdminRole(rawRoles = "") {
   return String(rawRoles)
     .split(",")
@@ -268,5 +270,4 @@ try {
   message.textContent = error?.message || "No se pudieron verificar tus permisos.";
   message.classList.add("ticket-alert--error");
 }
-
 

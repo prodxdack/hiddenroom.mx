@@ -188,6 +188,7 @@ function renderUnauthorized() {
   `;
 }
 
+
 async function markTicketUsed() {
   if (!state.ticket || !state.canValidate) return;
 
@@ -294,5 +295,4 @@ function escapeHTML(value) {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
 }
-
 

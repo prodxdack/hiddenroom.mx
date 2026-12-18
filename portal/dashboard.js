@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 158345)
-Total output lines: 15206
-
 /**
  * ================================================================
  *  HIDDEN ROOM / MYSAUTH - Dashboard Controller
@@ -4988,7 +4985,4991 @@ async function renderErpInfrastructure() {
   const platform = serverStatus?.platform ?? 'No disponible';
   const checkedAt = serverStatus?.checkedAt ? formatDateTime(serverStatus.checkedAt) : 'No disponible';
   const cpuPercent = numberOrNull(serverStatus?.cpuPercent);
-  const ram…58345 tokens truncated…play_name || user?.email || operationalUserId;
+  const ramPercent = numberOrNull(serverStatus?.memory?.percent ?? serverStatus?.memoryPercent);
+  const diskPercent = numberOrNull(serverStatus?.diskUsage?.percent ?? serverStatus?.diskPercent);
+  const tempC = numberOrNull(serverStatus?.temperatureCelsius);
+  const samples = serverStatus?.samples ?? [];
+
+  return sectionShell('ERP', 'Servidor Mysauth', 'title-erp-infrastructure', `
+    <p class="db-section__summary">Estado real del Debian de MysAuth Cloud. Las metricas se leen desde <code>cloud.mysauth.com/api/server-status</code> con sesion admin; no hay SSH ni secretos en el navegador.</p>
+    ${errorMessage ? `<p class="db-empty db-empty--error">${escapeHTML(errorMessage)}</p>` : ''}
+    <div class="db-grid db-grid--3col db-grid--server-status">
+      ${renderServerStatusCard('Estado', statusLabel)}
+      ${renderServerStatusCard('Hostname', hostname)}
+      ${renderServerStatusCard('IP Tailscale', tailscaleIp)}
+      ${renderServerStatusCard('Uptime', uptime)}
+      ${renderServerStatusCard('Sistema', platform)}
+      ${renderServerStatusCard('Ultima lectura', checkedAt)}
+    </div>
+    <div class="db-server-metrics" aria-label="Graficas de rendimiento del servidor">
+      ${renderServerMetricCard('CPU', serverStatus?.cpu ?? percentDisplay(cpuPercent), cpuPercent, samples.map((sample) => sample.cpu), '%', { chart: 'pie' })}
+      ${renderServerMetricCard('RAM', serverStatus?.ram ?? percentDisplay(ramPercent), ramPercent, samples.map((sample) => sample.ram), '%', { chart: 'pie' })}
+      ${renderServerMetricCard('Disco', serverStatus?.disk ?? percentDisplay(diskPercent), diskPercent, samples.map((sample) => sample.disk), '%', { chart: 'pie' })}
+      ${renderServerMetricCard('Temperatura', serverStatus?.temperature ?? 'Sin sensor', tempC, samples.map((sample) => sample.temperature), 'C', { max: 100, chart: 'line' })}
+    </div>
+    <p class="db-note">Esta vista solo es visible para administradores. El agente conserva las ultimas 50 muestras; si no hay historial remoto, el navegador usa muestras de la sesion.</p>
+  `);
+}
+
+async function renderErpCloud() {
+  const currentPath = normalizeCloudPath(state.erpCloud.currentPath);
+  let cloudFiles = { folders: [], files: [], path: currentPath };
+  let errorMessage = '';
+
+  try {
+    cloudFiles = await listCloudFiles(currentPath);
+  } catch (err) {
+    console.error('[HR] renderErpCloud:', err);
+    errorMessage = err?.message || 'No se pudieron cargar los archivos.';
+  }
+
+  return sectionShell('Infraestructura', 'Cloud Hidden Room', 'title-erp-cloud', `
+    <div class="hr-container hr-stack">
+      ${errorMessage ? `<p class="db-empty db-empty--error">${escapeHTML(errorMessage)}</p>` : ''}
+      <div class="hr-panel hr-card hr-stack">
+        <div>
+          <p class="hr-eyebrow">Cloud Hidden Room</p>
+          <h2 class="hr-title">Administración de archivos y almacenamiento del servidor Mysauth.</h2>
+          <p>Estado: Online · Dominio: cloud.mysauth.com</p>
+        </div>
+        <div class="hr-stack hr-stack-sm">
+          <a class="hr-btn hr-btn-primary" href="${escapeHTML(CLOUD_HIDDENROOM_URL)}" target="_blank" rel="noopener noreferrer">Abrir Cloud</a>
+          <button class="hr-btn hr-btn-primary" type="button" data-action="copy-cloud-hiddenroom-url" data-url="${escapeHTML(CLOUD_HIDDENROOM_URL)}">Copiar URL</button>
+        </div>
+      </div>
+
+      <div class="hr-panel hr-card hr-stack">
+        <div class="hr-eyebrow">Ruta actual</div>
+        ${renderCloudBreadcrumb(currentPath)}
+        <div class="hr-stack hr-stack-sm">
+          <button class="hr-btn hr-btn-primary" type="button" data-action="cloud-upload-file">Subir archivo</button>
+          <button class="hr-btn hr-btn-primary" type="button" data-action="cloud-create-folder">Crear carpeta</button>
+        </div>
+      <p class="hr-note">Los datos se cargan desde MysAuth Cloud en Debian.</p>
+
+        <div class="hr-panel hr-card hr-stack" style="width:100%;">
+          <p class="hr-eyebrow">Archivos</p>
+          ${renderCloudFileList(cloudFiles, currentPath)}
+        </div>
+      </div>
+
+      <input id="js-cloud-file-input" type="file" hidden />
+    </div>
+  `);
+}
+
+function getIgMentionState() {
+  if (!state.data.instagramMentionRank) {
+    state.data.instagramMentionRank = {
+      accessToken: '',
+      apiMode: 'instagram_login',
+      media: [],
+      analysis: null,
+      selectedMedia: null,
+      isAnalyzing: false,
+      error: ''
+    };
+  }
+  return state.data.instagramMentionRank;
+}
+
+function getIgTokenFromDashboard() {
+  return document.getElementById('js-ig-access-token')?.value.trim() || getIgMentionState().accessToken || '';
+}
+
+function getIgApiModeFromDashboard() {
+  return document.getElementById('js-ig-api-mode')?.value || getIgMentionState().apiMode || 'instagram_login';
+}
+
+function normalizeIgMentionHandle(value) {
+  const handle = String(value || '').replace(/^@+/, '').toLowerCase();
+  return handle && /^[a-z0-9._]{1,30}$/i.test(handle) ? '@' + handle : '';
+}
+
+function extractIgMentionHandles(text) {
+  const matches = String(text || '').match(/(^|[^A-Za-z0-9._])@([A-Za-z0-9._]{1,30})/g) || [];
+  return matches
+    .map((item) => normalizeIgMentionHandle(item.replace(/^[^@]*/, '')))
+    .filter(Boolean);
+}
+
+function buildInstagramScraperMentionAnalysis(comments, scraper = {}) {
+  const startedAt = scraper.startedAt ? new Date(scraper.startedAt).getTime() : Date.now();
+  const finishedAt = Date.now();
+  const safeComments = Array.isArray(comments) ? comments : [];
+  const mainComments = safeComments.filter((comment) => !comment?.is_reply);
+  const mentionCounts = new Map();
+  const mentionAuthors = new Map();
+  const authorStats = new Map();
+  let mentionsCount = 0;
+  let commentsWithMentions = 0;
+
+  for (const comment of mainComments) {
+    const author = String(comment?.username || 'usuario_desconocido').replace(/^@+/, '').toLowerCase() || 'usuario_desconocido';
+    const text = String(comment?.comment_text || '');
+    const mentions = extractIgMentionHandles(text);
+    const uniqueMentions = [...new Set(mentions)];
+    if (!authorStats.has(author)) authorStats.set(author, { author, count: 0, mentions: new Set() });
+    const authorRow = authorStats.get(author);
+    authorRow.count += 1;
+    uniqueMentions.forEach((mention) => authorRow.mentions.add(mention));
+    if (mentions.length) commentsWithMentions += 1;
+    mentionsCount += mentions.length;
+
+    for (const mention of mentions) mentionCounts.set(mention, (mentionCounts.get(mention) || 0) + 1);
+    for (const mention of uniqueMentions) {
+      if (!mentionAuthors.has(mention)) mentionAuthors.set(mention, new Set());
+      mentionAuthors.get(mention).add(author);
+    }
+  }
+
+  const rankingTotal = [...mentionCounts.entries()]
+    .map(([mention, count]) => ({ mention, count }))
+    .sort((a, b) => b.count - a.count || a.mention.localeCompare(b.mention));
+  const rankingUniqueAuthors = [...mentionAuthors.entries()]
+    .map(([mention, authors]) => ({ mention, count: authors.size, authors: [...authors].sort() }))
+    .sort((a, b) => b.count - a.count || a.mention.localeCompare(b.mention));
+  const rankingAuthors = [...authorStats.values()]
+    .map((row) => ({ author: row.author, count: row.count, mentions: [...row.mentions].sort() }))
+    .sort((a, b) => b.count - a.count || a.author.localeCompare(b.author));
+  const expectedCount = Number(scraper.expectedCount || safeComments.length || 0);
+  const coverage = expectedCount > 0 ? Math.min(100, (safeComments.length / expectedCount) * 100) : 100;
+
+  return {
+    api_mode: 'local_playwright',
+    media: { id: scraper.mediaId || scraper.sourceUrl || 'scraper-local', permalink: scraper.sourceUrl || '' },
+    media_permalink: scraper.sourceUrl || '',
+    comments_count: mainComments.length,
+    meta_comments_count: expectedCount || safeComments.length,
+    replies_count: safeComments.length - mainComments.length,
+    mentions_count: mentionsCount,
+    unique_mentions_count: mentionCounts.size,
+    comments_with_mentions_count: commentsWithMentions,
+    coverage_percent: coverage,
+    pages_fetched: scraper.pagesFetched || 0,
+    elapsed_seconds: Math.max(0, (finishedAt - startedAt) / 1000),
+    retry_count: 0,
+    completion_reason: scraper.stoppedReason || scraper.source || 'scraper-local',
+    incomplete_reasons: coverage < 100 ? ['Instagram no devolvio mas paginas accesibles para esta sesion local.'] : [],
+    ranking_total: rankingTotal,
+    ranking_unique_authors: rankingUniqueAuthors,
+    ranking_authors: rankingAuthors,
+    comments_export: mainComments.map((comment) => ({
+      username: String(comment?.username || '').replace(/^@+/, ''),
+      timestamp: comment?.timestamp || '',
+      text: comment?.comment_text || '',
+    })),
+    source: 'instagram-scraper',
+  };
+}
+
+function syncInstagramScraperMentionState() {
+  const scraper = state.instagramScraper;
+  const comments = instagramScraperComments();
+  if (!comments.length) return null;
+  const analysis = buildInstagramScraperMentionAnalysis(comments, scraper);
+  scraper.analysis = analysis;
+  const igState = getIgMentionState();
+  igState.analysis = analysis;
+  igState.selectedMedia = {
+    id: scraper.sourceUrl || 'scraper-local',
+    permalink: scraper.sourceUrl || '',
+    comments_count: scraper.expectedCount || comments.length,
+    api_mode: 'local_playwright',
+  };
+  igState.isAnalyzing = false;
+  igState.error = '';
+  return analysis;
+}
+
+function renderInstagramScraperMentionResults() {
+  const scraper = state.instagramScraper;
+  if (scraper.isRunning) {
+    return `
+      <article class="db-card hr-card db-ig-loading-card" aria-live="polite" aria-busy="true">
+        <div class="db-card__inner">
+          <p class="hr-table-loading">Analizando comentarios</p>
+        </div>
+      </article>
+    `;
+  }
+  const analysis = syncInstagramScraperMentionState();
+  if (!analysis) return '<p class="db-empty">Todavia no hay comentarios extraidos.</p>';
+  const media = getIgMentionState().selectedMedia;
+  return renderIgAnalysisSummary(analysis, media)
+    .replaceAll('data-action="ig-export-pdf"', 'data-action="instagram-scraper-rank-pdf"')
+    .replaceAll('data-action="ig-export-comments-markdown"', 'data-action="instagram-scraper-rank-md"')
+    .replaceAll('data-action="ig-reset-analysis"', 'data-action="instagram-scraper-reset-analysis"')
+    + renderIgRankingTables(analysis);
+}
+
+function instagramScraperComments() {
+  return Array.isArray(state.instagramScraper.comments) ? state.instagramScraper.comments : [];
+}
+function readInstagramScraperCache() {
+  try {
+    const cached = JSON.parse(localStorage.getItem(INSTAGRAM_SCRAPER_STORAGE_KEY) || '{}');
+    return {
+      comments: Array.isArray(cached.comments) ? cached.comments : [],
+      sourceUrl: typeof cached.sourceUrl === 'string' ? cached.sourceUrl : '',
+      expectedCount: Number(cached.expectedCount) || null,
+      pagesFetched: Number(cached.pagesFetched) || null,
+      source: typeof cached.source === 'string' ? cached.source : '',
+      stoppedReason: typeof cached.stoppedReason === 'string' ? cached.stoppedReason : '',
+    };
+  } catch {
+    return { comments: [], sourceUrl: '', expectedCount: null, pagesFetched: null, source: '', stoppedReason: '' };
+  }
+}
+
+function saveInstagramScraperCache() {
+  try {
+    localStorage.setItem(INSTAGRAM_SCRAPER_STORAGE_KEY, JSON.stringify({
+      sourceUrl: state.instagramScraper.sourceUrl || '',
+      comments: instagramScraperComments(),
+      expectedCount: state.instagramScraper.expectedCount || null,
+      pagesFetched: state.instagramScraper.pagesFetched || null,
+      source: state.instagramScraper.source || '',
+      stoppedReason: state.instagramScraper.stoppedReason || '',
+      savedAt: new Date().toISOString(),
+    }));
+  } catch {
+    // Local storage can be unavailable in hardened browsers; UI still works in memory.
+  }
+}
+
+async function fetchInstagramScraperLastResult() {
+  const response = await fetch(`${INSTAGRAM_SCRAPER_URL}/api/results`);
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.ok) return null;
+  return result;
+}
+
+async function loadInstagramScraperLastResult({ silent = false } = {}) {
+  if (state.instagramScraper.isHydrating) return;
+  state.instagramScraper.isHydrating = true;
+  try {
+    const result = await fetchInstagramScraperLastResult();
+    const comments = Array.isArray(result?.comments) ? result.comments : [];
+    if (comments.length) {
+      const currentCount = instagramScraperComments().length;
+      const shouldReplace = !silent || comments.length >= currentCount;
+      if (shouldReplace) {
+        state.instagramScraper.comments = comments;
+        state.instagramScraper.sourceUrl = result.url || state.instagramScraper.sourceUrl || '';
+        state.instagramScraper.expectedCount = Number(result.expected_count) || null;
+        state.instagramScraper.pagesFetched = Number(result.pages_fetched) || null;
+        state.instagramScraper.source = result.source || '';
+        state.instagramScraper.stoppedReason = result.stopped_reason || '';
+        state.instagramScraper.error = '';
+        saveInstagramScraperCache();
+        if (!silent) showToast(comments.length + ' comentarios cargados del scraper local.', 'success');
+        renderSection('erp-instagram-scraper');
+      }
+    } else if (!silent) {
+      showToast('El scraper local no tiene resultados guardados todavía.', 'info');
+    }
+  } catch (error) {
+    if (!silent) showToast(error?.message || 'No se pudo cargar el último resultado.', 'error');
+  } finally {
+    state.instagramScraper.isHydrating = false;
+    state.instagramScraper.hasHydrated = true;
+  }
+}
+
+function scheduleInstagramScraperHydration() {
+  if (state.instagramScraper.hasHydrated || state.instagramScraper.isRunning || state.instagramScraper.isHydrating) return;
+  window.setTimeout(() => loadInstagramScraperLastResult({ silent: true }), 0);
+}
+async function handleInstagramScraper(form) {
+  const data = new FormData(form);
+  const url = String(data.get('url') || '').trim();
+  const maxScrolls = Math.min(Math.max(Number(data.get('max_scrolls')) || 500, 1), 2500);
+  state.instagramScraper.sourceUrl = url;
+  if (state.instagramScraper.isRunning) return;
+  state.instagramScraper.isRunning = true;
+  state.instagramScraper.error = '';
+  renderSection('erp-instagram-scraper');
+
+  try {
+    const response = await fetch(`${INSTAGRAM_SCRAPER_URL}/api/scrape`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, max_scrolls: maxScrolls }),
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.ok) throw new Error(result?.error || `El scraper respondio ${response.status}.`);
+    let comments = Array.isArray(result.comments) ? result.comments : [];
+    if (!comments.length) {
+      const lastResult = await fetchInstagramScraperLastResult().catch(() => null);
+      comments = Array.isArray(lastResult?.comments) ? lastResult.comments : comments;
+    }
+    state.instagramScraper.comments = comments;
+    state.instagramScraper.expectedCount = Number(result.expected_count) || null;
+    state.instagramScraper.pagesFetched = Number(result.pages_fetched) || null;
+    state.instagramScraper.source = result.source || '';
+    state.instagramScraper.stoppedReason = result.stopped_reason || '';
+    saveInstagramScraperCache();
+    showToast(state.instagramScraper.comments.length + ' comentarios extraidos.', state.instagramScraper.comments.length ? 'success' : 'info');
+  } catch (error) {
+    state.instagramScraper.error = error?.message === 'Failed to fetch'
+      ? 'No se pudo conectar al scraper local. Ejecuta "npm run instagram:scraper".'
+      : (error?.message || 'No se pudo completar el scraping.');
+    showToast(state.instagramScraper.error, 'error');
+  } finally {
+    state.instagramScraper.isRunning = false;
+    renderSection('erp-instagram-scraper');
+  }
+}
+
+function downloadInstagramScraperMarkdown() {
+  const comments = instagramScraperComments();
+  if (!comments.length) return showToast('No hay comentarios para exportar.', 'error');
+  const markdown = [
+    '# Comentarios de Instagram',
+    '',
+    `Fuente: ${state.instagramScraper.sourceUrl || '-'}`,
+    '',
+    ...comments.flatMap((comment) => [
+      `## @${String(comment.username || 'usuario').replace(/^@+/, '')}`,
+      '',
+      `- Fecha: ${comment.timestamp || 'No disponible'}`,
+      `- Likes: ${comment.like_count ?? 'No disponible'}`,
+      `- Tipo: ${comment.is_reply ? 'Respuesta' : 'Comentario principal'}`,
+      '',
+      String(comment.comment_text || '').split(/\r?\n/).map((line) => `> ${line}`).join('\n'),
+      '',
+    ]),
+  ].join('\n');
+  const blob = new Blob([`${markdown}\n`], { type: 'text/markdown;charset=utf-8' });
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = 'comments.md';
+  link.click();
+  URL.revokeObjectURL(objectUrl);
+}
+
+async function downloadInstagramScraperPdf() {
+  const comments = instagramScraperComments();
+  if (!comments.length) return showToast('No hay comentarios para exportar.', 'error');
+  try {
+    await ensurePdfLibraries();
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+    doc.setFontSize(18);
+    doc.text('Comentarios de Instagram', 40, 40);
+    doc.setFontSize(9);
+    doc.text(state.instagramScraper.sourceUrl || '-', 40, 58, { maxWidth: 760 });
+    doc.autoTable({
+      startY: 76,
+      head: [['Usuario', 'Comentario', 'Fecha', 'Likes', 'Tipo']],
+      body: comments.map((comment) => [
+        `@${String(comment.username || '').replace(/^@+/, '')}`,
+        String(comment.comment_text || ''),
+        String(comment.timestamp || '-'),
+        String(comment.like_count ?? '-'),
+        comment.is_reply ? 'Respuesta' : 'Principal',
+      ]),
+      styles: { fontSize: 8, cellPadding: 4, overflow: 'linebreak' },
+      headStyles: { fillColor: [32, 32, 32] },
+      columnStyles: { 1: { cellWidth: 330 } },
+      margin: { left: 40, right: 40 },
+    });
+    doc.save('comments.pdf');
+  } catch (error) {
+    showToast(error?.message || 'No se pudo generar el PDF.', 'error');
+  }
+}
+
+function exportInstagramScraperRankPdf() {
+  syncInstagramScraperMentionState();
+  exportIgAnalysisPdf();
+}
+
+function exportInstagramScraperRankMarkdown() {
+  syncInstagramScraperMentionState();
+  exportIgCommentsMarkdown();
+}
+
+function resetInstagramScraperAnalysis() {
+  state.instagramScraper.comments = [];
+  state.instagramScraper.analysis = null;
+  state.instagramScraper.expectedCount = null;
+  state.instagramScraper.pagesFetched = null;
+  state.instagramScraper.source = '';
+  state.instagramScraper.stoppedReason = '';
+  state.instagramScraper.hasHydrated = true;
+  const igState = getIgMentionState();
+  if (igState.analysis?.source === 'instagram-scraper') {
+    igState.analysis = null;
+    igState.selectedMedia = null;
+    igState.isAnalyzing = false;
+  }
+  saveInstagramScraperCache();
+  renderSection('erp-instagram-scraper');
+}
+
+function normalizeIgAuditUsername(value) {
+  return String(value || '').trim().replace(/^@+/, '').toLowerCase();
+}
+
+function safePostgrestSearchTerm(value) {
+  return String(value || '').trim().replace(/[%,()]/g, ' ').replace(/\s+/g, ' ').slice(0, 80);
+}
+
+function mergeRowsById(rows) {
+  const map = new Map();
+  (Array.isArray(rows) ? rows : []).forEach((row) => {
+    const key = row?.id ?? `${row?.user_id || ''}:${row?.ig_username || ''}:${row?.concepto || ''}:${row?.folio || ''}`;
+    if (key) map.set(String(key), row);
+  });
+  return [...map.values()];
+}
+
+async function fetchErpIgBenefitsAudit(query = '') {
+  const rawQuery = String(query || '').trim();
+  const normalizedIg = normalizeIgAuditUsername(rawQuery);
+  const search = safePostgrestSearchTerm(rawQuery.replace(/^@+/, ''));
+  const hasSearch = search.length >= 2;
+  const contestSelect = 'id, concepto, user_id, ig_username, created_at';
+  const userSelect = 'id, user_id, display_name, username, email, whatsapp, ig_username, has_auth';
+  const ticketSelect = 'id, event_key, folio, status, ticket_type, customer_name, customer_email, user_id, created_at, used_at, qr_payload';
+
+  let contestQuery = supabase
+    .from('ig_contest')
+    .select(contestSelect)
+    .order('created_at', { ascending: false })
+    .limit(hasSearch ? 500 : 200);
+
+  if (hasSearch) {
+    contestQuery = contestQuery.or(`ig_username.ilike.%${search}%,concepto.ilike.%${search}%,user_id.ilike.%${search}%`);
+  }
+
+  let usersBySearch = [];
+  if (hasSearch) {
+    const { data, error } = await supabase
+      .from('users')
+      .select(userSelect)
+      .or(`ig_username.ilike.%${search}%,user_id.ilike.%${search}%,display_name.ilike.%${search}%,email.ilike.%${search}%,whatsapp.ilike.%${search}%`)
+      .limit(100);
+    if (error) throw error;
+    usersBySearch = data ?? [];
+  }
+
+  const { data: contestData, error: contestError } = await contestQuery;
+  if (contestError) throw contestError;
+
+  const extraContest = [];
+  const searchedUserIds = [...new Set(usersBySearch.map((user) => user.user_id).filter(Boolean).map(String))];
+  const searchedHandles = [...new Set(usersBySearch.map((user) => normalizeIgAuditUsername(user.ig_username)).filter(Boolean))];
+
+  if (searchedUserIds.length) {
+    const { data, error } = await supabase.from('ig_contest').select(contestSelect).in('user_id', searchedUserIds).limit(500);
+    if (error) throw error;
+    extraContest.push(...(data ?? []));
+  }
+
+  if (searchedHandles.length) {
+    const { data, error } = await supabase.from('ig_contest').select(contestSelect).in('ig_username', searchedHandles).limit(500);
+    if (error) throw error;
+    extraContest.push(...(data ?? []));
+  }
+
+  const contestRows = mergeRowsById([...(contestData ?? []), ...extraContest]);
+  const relatedUserIds = new Set(searchedUserIds);
+  const relatedHandles = new Set(searchedHandles);
+
+  contestRows.forEach((row) => {
+    if (row.user_id) relatedUserIds.add(String(row.user_id));
+    const handle = normalizeIgAuditUsername(row.ig_username);
+    if (handle) relatedHandles.add(handle);
+  });
+  if (hasSearch && normalizedIg) relatedHandles.add(normalizedIg);
+
+  const users = [...usersBySearch];
+  const userIds = [...relatedUserIds];
+  const handles = [...relatedHandles];
+
+  if (userIds.length) {
+    const { data, error } = await supabase.from('users').select(userSelect).in('user_id', userIds).limit(500);
+    if (error) throw error;
+    users.push(...(data ?? []));
+  }
+
+  if (handles.length) {
+    const { data, error } = await supabase.from('users').select(userSelect).in('ig_username', handles).limit(500);
+    if (error) throw error;
+    users.push(...(data ?? []));
+  }
+
+  const userRows = mergeRowsById(users);
+  const ticketQueries = [];
+  const ticketUserIds = [...new Set(userRows.map((user) => user.user_id).filter(Boolean).map(String))];
+
+  if (ticketUserIds.length) {
+    ticketQueries.push(supabase.from('event_tickets').select(ticketSelect).in('user_id', ticketUserIds).limit(500));
+  }
+
+  if (hasSearch) {
+    ticketQueries.push(
+      supabase
+        .from('event_tickets')
+        .select(ticketSelect)
+        .or(`folio.ilike.%${search}%,event_key.ilike.%${search}%,customer_name.ilike.%${search}%,customer_email.ilike.%${search}%,user_id.ilike.%${search}%`)
+        .limit(200)
+    );
+  } else {
+    ticketQueries.push(
+      supabase
+        .from('event_tickets')
+        .select(ticketSelect)
+        .eq('event_key', 'HRCDMX-17-21')
+        .order('created_at', { ascending: false })
+        .limit(200)
+    );
+  }
+
+  const ticketResults = await Promise.all(ticketQueries);
+  const tickets = [];
+  ticketResults.forEach(({ data, error }) => {
+    if (error) throw error;
+    tickets.push(...(data ?? []));
+  });
+
+  return {
+    query: rawQuery,
+    contestRows,
+    userRows,
+    ticketRows: mergeRowsById(tickets),
+  };
+}
+
+function buildErpIgBenefitsAuditRows(result) {
+  const usersById = new Map();
+  const usersByIg = new Map();
+  const contestByIg = new Map();
+  const ticketsByUserId = new Map();
+
+  result.userRows.forEach((user) => {
+    if (user.user_id) usersById.set(String(user.user_id), user);
+    const handle = normalizeIgAuditUsername(user.ig_username);
+    if (handle) usersByIg.set(handle, user);
+  });
+
+  result.contestRows.forEach((row) => {
+    const handle = normalizeIgAuditUsername(row.ig_username) || `user:${row.user_id || row.id}`;
+    if (!contestByIg.has(handle)) contestByIg.set(handle, []);
+    contestByIg.get(handle).push(row);
+  });
+
+  result.ticketRows.forEach((ticket) => {
+    const key = String(ticket.user_id || 'sin-user-id');
+    if (!ticketsByUserId.has(key)) ticketsByUserId.set(key, []);
+    ticketsByUserId.get(key).push(ticket);
+  });
+
+  const rowKeys = new Set([...contestByIg.keys()]);
+  result.userRows.forEach((user) => {
+    const handle = normalizeIgAuditUsername(user.ig_username);
+    if (handle) rowKeys.add(handle);
+    else if (user.user_id) rowKeys.add(`user:${user.user_id}`);
+  });
+
+  result.ticketRows.forEach((ticket) => {
+    const user = usersById.get(String(ticket.user_id || ''));
+    const handle = normalizeIgAuditUsername(user?.ig_username);
+    rowKeys.add(handle || `user:${ticket.user_id || ticket.id}`);
+  });
+
+  return [...rowKeys].map((key) => {
+    const contestRows = contestByIg.get(key) ?? [];
+    const firstContest = contestRows[0];
+    const user = usersById.get(String(firstContest?.user_id || '')) || usersByIg.get(key) || result.userRows.find((item) => `user:${item.user_id}` === key) || null;
+    const tickets = user?.user_id ? (ticketsByUserId.get(String(user.user_id)) ?? []) : [];
+    const concepts = [...new Set(contestRows.map((row) => row.concepto).filter(Boolean))];
+    const hasCourtesy = concepts.some((concept) => String(concept).toLowerCase().includes('cortes'));
+    const hasAuth = user?.has_auth === true;
+    const status = hasAuth ? 'Registrado' : user ? 'Perfil sin auth' : 'No registrado';
+    let note = 'OK';
+
+    if (!user) note = 'No hay coincidencia en public.users.';
+    else if (firstContest && !firstContest.user_id) note = 'Existe usuario por IG, pero el registro no tiene user_id.';
+    else if (hasCourtesy && !tickets.length && hasAuth) note = 'Tiene cortesía en ig_contest, pero no se ve ticket materializado.';
+    else if (hasCourtesy && !hasAuth) note = 'La cortesía queda pendiente hasta registro/auth.';
+
+    const lastDates = [
+      ...contestRows.map((row) => row.created_at),
+      ...tickets.map((ticket) => ticket.created_at),
+      ...tickets.map((ticket) => ticket.used_at),
+    ].filter(Boolean).sort().reverse();
+
+    return {
+      key,
+      ig_username: normalizeIgAuditUsername(firstContest?.ig_username || user?.ig_username || ''),
+      user,
+      status,
+      concepts,
+      contestRows,
+      tickets,
+      note,
+      lastDate: lastDates[0] || null,
+    };
+  }).sort((a, b) => {
+    const rank = (row) => row.status === 'No registrado' ? 0 : row.note === 'OK' ? 2 : 1;
+    return rank(a) - rank(b) || String(a.ig_username || a.user?.display_name || '').localeCompare(String(b.ig_username || b.user?.display_name || ''));
+  });
+}
+
+function renderErpIgBenefitsAuditTable(rows) {
+  if (!rows.length) return '<p class="db-empty">Sin coincidencias para cotejar.</p>';
+
+  return `
+    <div class="db-table-wrap hr-table-wrap">
+      <table class="db-table hr-table hr-table-readable" aria-label="Cotejo IG Beneficios">
+        <thead>
+          <tr>
+            <th scope="col">Instagram</th>
+            <th scope="col">Registro</th>
+            <th scope="col">Usuario</th>
+            <th scope="col">User ID</th>
+            <th scope="col">Recompensas</th>
+            <th scope="col">Tickets</th>
+            <th scope="col">Último mov.</th>
+            <th scope="col">Revisión</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((row) => {
+            const user = row.user;
+            const concepts = row.concepts.length ? row.concepts.join(', ') : '-';
+            const ticketLabels = row.tickets.length
+              ? row.tickets.map((ticket) => `${ticket.folio || ticket.event_key || 'Ticket'} (${ticket.status || '-'})`).join(', ')
+              : '-';
+            return `
+              <tr>
+                <td>${row.ig_username ? `@${escapeHTML(row.ig_username)}` : '-'}</td>
+                <td>${escapeHTML(row.status)}</td>
+                <td>${escapeHTML(user?.display_name || user?.username || user?.email || '-')}</td>
+                <td><code>${escapeHTML(user?.user_id || '-')}</code></td>
+                <td>${escapeHTML(concepts)}</td>
+                <td>${escapeHTML(ticketLabels)}</td>
+                <td>${escapeHTML(formatDateTime(row.lastDate))}</td>
+                <td>${escapeHTML(row.note)}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+async function renderErpIgBenefitsAudit() {
+  const query = state.data.erpIgBenefitsAuditQuery || '';
+  let result;
+
+  try {
+    result = await fetchErpIgBenefitsAudit(query);
+  } catch (error) {
+    console.error('[HR] renderErpIgBenefitsAudit:', error);
+    return sectionShell('ERP', 'IG Beneficios', 'title-erp-ig-benefits-audit', `
+      <p class="db-empty db-empty--error">No se pudo cargar el cotejo. Revisa permisos o RLS.</p>
+    `);
+  }
+
+  const rows = buildErpIgBenefitsAuditRows(result);
+  const registeredCount = rows.filter((row) => row.status === 'Registrado').length;
+  const historicCount = rows.filter((row) => row.status === 'Perfil sin auth').length;
+  const missingCount = rows.filter((row) => row.status === 'No registrado').length;
+  const reviewCount = rows.filter((row) => row.note !== 'OK').length;
+
+  return sectionShell('ERP', 'IG Beneficios', 'title-erp-ig-benefits-audit', `
+    <p class="db-section__summary">Busca recompensas de IG CONTEST y cortesías HRCDMX-17-21 para cotejar si el usuario ya tiene perfil/auth y ticket vinculado.</p>
+    <form class="db-form" data-form="erp-ig-benefits-search">
+      <div class="db-form__row">
+        <label class="db-field"><span>Buscar</span><input name="query" value="${escapeAttr(query)}" placeholder="@usuario, nombre, email, User ID, concepto o folio" autocomplete="off" /></label>
+      </div>
+      <div class="db-form__actions">
+        <button class="btn-primary" type="submit">Buscar</button>
+        <button class="db-btn-secondary" type="submit" name="query" value="" data-operation-action="clear">Limpiar</button>
+      </div>
+    </form>
+    <div class="db-grid db-grid--4col">
+      ${renderStatCard('Filas cotejadas', rows.length)}
+      ${renderStatCard('Registrados', registeredCount)}
+      ${renderStatCard('Perfil sin auth', historicCount)}
+      ${renderStatCard('No registrados', missingCount)}
+    </div>
+    ${reviewCount ? `<p class="db-note">Hay ${escapeHTML(reviewCount)} fila(s) para revisar: registros sin user_id, sin perfil o cortesías sin ticket visible.</p>` : '<p class="db-note">Sin alertas en las coincidencias mostradas.</p>'}
+    ${renderErpIgBenefitsAuditTable(rows)}
+  `);
+}
+
+function handleErpIgBenefitsSearch(form) {
+  const action = form.dataset.operationAction;
+  const values = formValues(form);
+  state.data.erpIgBenefitsAuditQuery = action === 'clear' ? '' : String(values.query || '').trim();
+  renderSection('erp-ig-benefits-audit');
+}
+function renderErpInstagramScraper() {
+  const scraper = state.instagramScraper;
+  const comments = instagramScraperComments();
+  scheduleInstagramScraperHydration();
+  return sectionShell('ERP', 'Instagram Comments Scraper', 'title-erp-instagram-scraper', `
+    <p class="db-section__summary">Extrae comentarios con Node.js y Playwright usando una sesion local persistente. Las cookies nunca salen de tu equipo.</p>
+    ${scraper.error ? `<p class="db-empty db-empty--error">${escapeHTML(scraper.error)}</p>` : ''}
+    <div class="db-admin-grid db-admin-grid--single db-ig-rank">
+      <article class="db-card hr-card"><div class="db-card__inner">
+        <form class="db-form" data-form="instagram-scrape">
+          <label class="db-field"><span>URL publica del post o reel</span>
+            <input name="url" type="url" required pattern="https://(www\\.)?instagram\\.com/(p|reel)/.+" value="${escapeAttr(scraper.sourceUrl)}" placeholder="https://www.instagram.com/p/..." />
+          </label>
+          <label class="db-field"><span>Ciclos de carga</span>
+            <input name="max_scrolls" type="number" min="1" max="2500" value="500" />
+          </label>
+          <p class="db-note">Primera vez: ejecuta <code>npm run instagram:login</code>. Cada ciclo trae hasta ~15 comentarios; para 3,500 usa 250-500 ciclos. Puede tardar varios minutos.</p>
+          <div class="db-form__actions">
+            <button class="btn-primary" type="submit"${scraper.isRunning ? ' disabled' : ''}>${scraper.isRunning ? 'Cargando comentarios...' : 'Extraer comentarios'}</button><button class="db-btn-secondary" type="button" data-action="instagram-scraper-load-last">Cargar último resultado</button>
+            ${comments.length ? '<button class="db-btn-secondary" type="button" data-action="instagram-scraper-pdf">Exportar PDF</button><button class="db-btn-secondary" type="button" data-action="instagram-scraper-md">Exportar MD</button>' : ''}
+          </div>
+        </form>
+      </div></article>
+      ${renderInstagramScraperMentionResults()}
+    </div>
+  `);
+}
+
+async function renderErpInstagramMentionRank() {
+  const igState = getIgMentionState();
+  const media = Array.isArray(igState.media) ? igState.media : [];
+  const analysis = igState.analysis;
+  const isAnalyzing = Boolean(igState.isAnalyzing);
+  const apiMode = igState.apiMode || 'instagram_login';
+
+  return sectionShell('ERP', 'Instagram Mention Rank', 'title-erp-ig-mention-rank', `
+    <p class="db-section__summary">Analiza comentarios de publicaciones de Instagram con Instagram Login o Facebook Graph API. El token solo vive en memoria durante esta sesion del dashboard.</p>
+    ${igState.error ? `<p class="db-empty db-empty--error">${escapeHTML(igState.error)}</p>` : ''}
+    <div class="db-admin-grid db-admin-grid--single db-ig-rank">
+      <article class="db-card hr-card">
+        <div class="db-card__inner">
+          <header class="db-card__header"><span class="section-label">Conexion</span></header>
+          <form class="db-form" data-form="ig-list-media">
+            <label class="db-field">
+              <span>Modo API</span>
+              <select id="js-ig-api-mode" name="api_mode">
+                <option value="instagram_login" ${apiMode === 'instagram_login' ? 'selected' : ''}>Instagram Login / graph.instagram.com</option>
+                <option value="facebook_graph" ${apiMode === 'facebook_graph' ? 'selected' : ''}>Facebook Graph / graph.facebook.com</option>
+              </select>
+            </label>
+            <label class="db-field">
+              <span>Access Token</span>
+              <input id="js-ig-access-token" name="access_token" type="password" autocomplete="off" spellcheck="false" value="${escapeHTML(igState.accessToken || '')}" placeholder="Pega un token para pruebas o deja vacio si el secreto ya esta configurado" />
+            </label>
+            <p class="db-note">Instagram Login puede listar publicaciones, pero si Meta reporta comentarios y no los entrega, usa Facebook Graph con un token con permisos de paginas e Instagram Business.</p>
+            <label class="db-field">
+              <span>Enlace de tu publicacion</span>
+              <input name="permalink" type="url" inputmode="url" placeholder="https://www.instagram.com/p/.../" />
+              <small>Puedes analizar directamente un enlace que pertenezca a la cuenta conectada.</small>
+            </label>
+            <div class="db-form__row">
+              <label class="db-field"><span>Limite</span><input name="limit" type="number" min="1" max="100" value="25" /></label>
+            </div>
+            <div class="db-form__actions">
+              <button class="btn-primary" type="submit" data-operation-action="list">Cargar publicaciones</button>
+              <button class="db-btn-secondary" type="submit" data-operation-action="resolve">Analizar enlace</button>
+            </div>
+            <div class="db-field__hint" data-ig-status aria-live="polite"></div>
+          </form>
+        </div>
+      </article>
+
+      ${isAnalyzing ? `
+        <article class="db-card hr-card db-ig-loading-card" aria-live="polite" aria-busy="true">
+          <div class="db-card__inner">
+            <p class="hr-table-loading">Analizando comentarios</p>
+          </div>
+        </article>
+      ` : analysis ? '' : `
+        <article class="db-card hr-card">
+          <div class="db-card__inner">
+            <header class="db-card__header"><span class="section-label">Publicaciones</span></header>
+            ${media.length ? `<div class="db-ig-media-grid">${media.map(renderIgMediaCard).join('')}</div>` : '<p class="db-empty">Carga publicaciones para elegir una y analizar comentarios.</p>'}
+          </div>
+        </article>
+      `}
+      ${!isAnalyzing && analysis ? renderIgAnalysisSummary(analysis, igState.selectedMedia) : ''}
+      ${!isAnalyzing && analysis ? renderIgRankingTables(analysis) : ''}
+    </div>
+  `);
+}
+
+function renderIgMediaCard(media) {
+  const caption = String(media?.caption || '').trim();
+  const shortCaption = caption.length > 180 ? `${caption.slice(0, 177)}...` : caption;
+  return `
+    <article class="db-ig-media-card">
+      <div>
+        <p class="hr-eyebrow">${escapeHTML(media?.media_type || 'Media')} · ${escapeHTML(formatDateTime(media?.timestamp))} · Comentarios: ${escapeHTML(media?.comments_count ?? 0)}</p>
+        <h3>${escapeHTML(shortCaption || 'Publicacion sin caption')}</h3>
+        <p><code>${escapeHTML(media?.id || '')}</code></p>
+        ${media?.page_name ? `<p class="db-note">Pagina: ${escapeHTML(media.page_name)}</p>` : ''}
+      </div>
+      <div class="db-ig-media-card__actions">
+        ${media?.permalink ? `<a class="db-btn-secondary" href="${escapeHTML(media.permalink)}" target="_blank" rel="noopener noreferrer">Abrir</a>` : ''}
+        <button class="btn-primary" type="button" data-action="ig-analyze-media" data-media-id="${escapeHTML(media?.id || '')}">Analizar comentarios</button>
+      </div>
+    </article>
+  `;
+}
+function igCommentScopeSummary(analysis, media = {}) {
+  const processed = Number(analysis?.comments_count ?? 0);
+  const metaCount = Number(analysis?.meta_comments_count ?? media?.comments_count ?? 0);
+  const excludedReplies = Math.max(0, metaCount - processed);
+  return {
+    processed,
+    metaCount,
+    excludedReplies,
+    processedLabel: processed.toLocaleString('es-MX'),
+    metaCountLabel: metaCount.toLocaleString('es-MX'),
+    excludedRepliesLabel: excludedReplies.toLocaleString('es-MX'),
+  };
+}
+
+function renderIgAnalysisSummary(analysis, media) {
+  const coverage = Number(analysis.coverage_percent ?? 0);
+  const incompleteReasons = Array.isArray(analysis.incomplete_reasons) ? analysis.incomplete_reasons : [];
+  const shouldExplain = coverage < 100 && Number(analysis.meta_comments_count || 0) > Number(analysis.comments_count || 0);
+  const commentScope = igCommentScopeSummary(analysis, media);
+  return `
+    <article class="db-card hr-card">
+      <div class="db-card__inner">
+        <header class="db-card__header"><span class="section-label">Resultado</span></header>
+        ${analysis.analysis_warning ? `<p class="db-empty db-empty--error">${escapeHTML(analysis.analysis_warning)}</p>` : ''}
+        ${analysis.save_warning ? `<p class="db-empty db-empty--error">${escapeHTML(analysis.save_warning)}</p>` : ''}
+        <div class="db-grid hr-grid hr-grid-3 db-grid--3col">
+          ${renderStatCard('Comentarios', analysis.comments_count ?? 0)}
+          ${renderStatCard('Menciones', analysis.mentions_count ?? 0)}
+          ${renderStatCard('Usuarios arrobados', analysis.unique_mentions_count ?? 0)}
+        </div>
+        <div class="db-ig-audit-summary">
+          <p>Comentarios principales procesados: <strong>${escapeHTML(commentScope.processedLabel)}</strong></p>
+          <p>Replies excluidas por regla del concurso: <strong>${escapeHTML(commentScope.excludedRepliesLabel)} aprox.</strong></p>
+          <p>comments_count Meta: <strong>${escapeHTML(commentScope.metaCountLabel)}</strong></p>
+          <p>Nota: <strong>Meta incluye replies en comments_count.</strong></p>
+          <p>Cobertura: <strong>${escapeHTML(coverage.toFixed(2))}%</strong></p>
+          <p>Paginas recorridas: <strong>${escapeHTML(analysis.pages_fetched ?? 0)}</strong></p>
+          <p>Tiempo total: <strong>${escapeHTML(Number(analysis.elapsed_seconds ?? 0).toFixed(2))} s</strong></p>
+          <p>Reintentos: <strong>${escapeHTML(analysis.retry_count ?? 0)}</strong></p>
+          <p>Fin: <strong>${escapeHTML(analysis.completion_reason || 'Sin paging.next')}</strong></p>
+        </div>
+        ${shouldExplain ? `
+          <div class="db-note">
+            <strong>Motivo:</strong>
+            <ul>${(incompleteReasons.length ? incompleteReasons : ['Meta no devolvio mas comentarios accesibles.']).map((item) => `<li>${escapeHTML(item)}</li>`).join('')}</ul>
+          </div>
+        ` : ''}
+        <p class="db-note">Este ranking cuenta unicamente comentarios principales. Las respuestas a comentarios no se consideran para la dinamica, aunque Meta las incluya dentro de comments_count.</p>
+        <p class="db-note">Media: <code>${escapeHTML(media?.id || '')}</code>${analysis.saved_analysis_id ? ` · Guardado: <code>${escapeHTML(analysis.saved_analysis_id)}</code>` : ''} · Comentarios con @: ${escapeHTML(analysis.comments_with_mentions_count ?? 0)}</p>
+        ${Number(analysis.mentions_count ?? 0) === 0 ? renderIgMentionDebug(analysis.mention_debug) : ''}
+        <div class="db-form__actions">
+          <button class="btn-primary" type="button" data-action="ig-export-pdf">Exportar PDF</button>
+          <button class="db-btn-secondary" type="button" data-action="ig-export-comments-markdown">Exportar comentarios Markdown</button>
+          <button class="db-btn-secondary" type="button" data-action="ig-reset-analysis">Analizar otra publicacion</button>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function renderIgMentionDebug(debug) {
+  const withAt = Array.isArray(debug?.sample_texts_with_at) ? debug.sample_texts_with_at : [];
+  const samples = Array.isArray(debug?.sample_texts) ? debug.sample_texts : [];
+  const rows = withAt.length ? withAt : samples;
+  if (!rows.length) return '<p class="db-note">Meta no devolvio texto de comentarios para diagnosticar menciones.</p>';
+
+  return `
+    <div class="db-note">
+      <strong>Muestras enmascaradas recibidas por la API:</strong>
+      <ul>
+        ${rows.map((item) => `<li>${escapeHTML(item)}</li>`).join('')}
+      </ul>
+    </div>
+  `;
+}
+function renderIgRankingTables(analysis) {
+  return `
+    <div class="db-grid db-grid--2col db-ig-ranking-grid">
+      <article class="db-card hr-card">
+        <div class="db-card__inner">
+          <header class="db-card__header"><span class="section-label">Mas arrobados total</span></header>
+          <button class="db-btn-secondary" type="button" data-action="ig-export-csv" data-ranking="total">Exportar CSV</button>
+          ${renderIgRankingChart(analysis.ranking_total, 'Menciones totales')}
+          ${renderIgRankingTable(analysis.ranking_total, false)}
+        </div>
+      </article>
+      <article class="db-card hr-card">
+        <div class="db-card__inner">
+          <header class="db-card__header"><span class="section-label">Mas arrobados por usuarios unicos</span></header>
+          <button class="db-btn-secondary" type="button" data-action="ig-export-csv" data-ranking="unique">Exportar CSV</button>
+          ${renderIgRankingChart(analysis.ranking_unique_authors, 'Usuarios unicos')}
+          ${renderIgRankingTable(analysis.ranking_unique_authors, true)}
+        </div>
+      </article>
+    </div>
+    <article class="db-card hr-card db-ig-author-summary">
+      <div class="db-card__inner">
+        <header class="db-card__header"><span class="section-label">Resumen de autores</span></header>
+        <p class="db-note">Usuarios ordenados por cantidad de comentarios principales y artistas etiquetados.</p>
+        ${renderIgRankingChart((analysis.ranking_authors || []).map((row) => ({ mention: '@' + row.author, count: row.count })), 'Comentarios')}
+        ${renderIgAuthorSummaryTable(analysis.ranking_authors)}
+      </div>
+    </article>
+    <article class="db-card hr-card db-ig-author-summary">
+      <div class="db-card__inner">
+        <header class="db-card__header"><span class="section-label">Artistas distintos mencionados</span></header>
+        <p class="db-note">Usuarios ordenados por la cantidad de artistas diferentes que etiquetaron.</p>
+        ${renderIgRankingChart(igDistinctArtistAuthors(analysis.ranking_authors).map((row) => ({ mention: '@' + row.author, count: row.count })), 'Artistas distintos')}
+        ${renderIgDistinctAuthorsTable(igDistinctArtistAuthors(analysis.ranking_authors))}
+      </div>
+    </article>
+  `;
+}
+
+function igDistinctArtistAuthors(rows) {
+  return (Array.isArray(rows) ? rows : [])
+    .map((row) => ({
+      author: String(row?.author || ''),
+      count: Array.isArray(row?.mentions) ? row.mentions.length : 0,
+      mentions: Array.isArray(row?.mentions) ? row.mentions : [],
+    }))
+    .filter((row) => row.count > 0)
+    .sort((a, b) => b.count - a.count || a.author.localeCompare(b.author));
+}
+
+function renderIgDistinctAuthorsTable(rows) {
+  const safeRows = Array.isArray(rows) ? rows : [];
+  if (!safeRows.length) return '<p class="db-empty">Ningun autor etiqueto artistas.</p>';
+  return `
+    <div class="db-table-wrap">
+      <table class="db-table">
+        <thead><tr><th>#</th><th>Autor</th><th>Artistas distintos</th><th>Artistas etiquetados</th></tr></thead>
+        <tbody>
+          ${safeRows.map((row, index) => `
+            <tr>
+              <td>${index + 1}</td>
+              <td><code>@${escapeHTML(row.author || '')}</code></td>
+              <td>${escapeHTML(row.count ?? 0)}</td>
+              <td>${escapeHTML((row.mentions || []).join(', '))}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderIgAuthorSummaryTable(rows) {
+  const safeRows = Array.isArray(rows) ? rows : [];
+  if (!safeRows.length) return '<p class="db-empty">Sin autores disponibles.</p>';
+  return `
+    <div class="db-table-wrap">
+      <table class="db-table">
+        <thead><tr><th>#</th><th>Autor</th><th>Comentarios</th><th>Artistas etiquetados</th></tr></thead>
+        <tbody>
+          ${safeRows.map((row, index) => `
+            <tr>
+              <td>${index + 1}</td>
+              <td><code>@${escapeHTML(row.author || '')}</code></td>
+              <td>${escapeHTML(row.count ?? 0)}</td>
+              <td>${escapeHTML((row.mentions || []).join(', ') || 'Sin etiquetas')}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderIgRankingChart(rows, valueLabel) {
+  const safeRows = (Array.isArray(rows) ? rows : []).slice(0, 15);
+  if (!safeRows.length) return '';
+  const maxCount = Math.max(1, ...safeRows.map((row) => Number(row?.count) || 0));
+  return `
+    <div class="db-ig-chart" role="img" aria-label="Grafica de barras de ${escapeHTML(valueLabel)}">
+      <div class="db-ig-chart__header">
+        <strong>Top ${safeRows.length}</strong>
+        <span>${escapeHTML(valueLabel)}</span>
+      </div>
+      <div class="db-ig-chart__plot">
+        ${safeRows.map((row) => {
+          const count = Number(row?.count) || 0;
+          const width = Math.max(2, (count / maxCount) * 100);
+          return `
+            <div class="db-ig-chart__row">
+              <code title="${escapeHTML(row?.mention || '')}">${escapeHTML(row?.mention || '')}</code>
+              <div class="db-ig-chart__track"><span style="width:${width.toFixed(2)}%"></span></div>
+              <strong>${escapeHTML(count.toLocaleString('es-MX'))}</strong>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderIgRankingTable(rows, includeAuthors) {
+  const safeRows = Array.isArray(rows) ? rows : [];
+  if (!safeRows.length) return '<p class="db-empty">Sin menciones detectadas.</p>';
+  return `
+    <div class="db-table-wrap">
+      <table class="db-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Mencion</th>
+            <th>Conteo</th>
+            ${includeAuthors ? '<th>Autores</th>' : ''}
+          </tr>
+        </thead>
+        <tbody>
+          ${safeRows.map((row, index) => `
+            <tr>
+              <td>${index + 1}</td>
+              <td><code>${escapeHTML(row.mention || '')}</code></td>
+              <td>${escapeHTML(row.count ?? 0)}</td>
+              ${includeAuthors ? `<td>${escapeHTML((row.authors || []).join(', '))}</td>` : ''}
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function csvCell(value) {
+  const text = Array.isArray(value) ? value.join('|') : String(value ?? '');
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+function downloadCsv(filename, rows) {
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function exportIgRankingCsv(type) {
+  const analysis = getIgMentionState().analysis;
+  if (!analysis) {
+    showToast('Primero analiza una publicacion.', 'error');
+    return;
+  }
+
+  if (type === 'unique') {
+    const rows = [['mention', 'count', 'authors'], ...(analysis.ranking_unique_authors || []).map((row) => [row.mention, row.count, row.authors || []])];
+    downloadCsv('instagram-mention-rank-unique-authors.csv', rows);
+    return;
+  }
+
+  const rows = [['mention', 'count'], ...(analysis.ranking_total || []).map((row) => [row.mention, row.count])];
+  downloadCsv('instagram-mention-rank-total.csv', rows);
+}
+
+function exportIgCommentsMarkdown() {
+  const igState = getIgMentionState();
+  const comments = Array.isArray(igState.analysis?.comments_export) ? igState.analysis.comments_export : [];
+  if (!comments.length) {
+    showToast('No hay comentarios disponibles para exportar.', 'error');
+    return;
+  }
+
+  const markdown = comments.map((comment) => {
+    const username = String(comment?.username || 'usuario_desconocido').trim();
+    const timestamp = String(comment?.timestamp || '').trim();
+    const text = String(comment?.text || '').replace(/\r\n?/g, '\n').trim();
+    const quotedText = (text || '(Comentario sin texto)')
+      .split('\n')
+      .map((line) => `> ${line}`)
+      .join('\n');
+    return `### @${username.replace(/^@+/, '')}\n${timestamp ? `\n${timestamp}\n` : ''}\n${quotedText}`;
+  }).join('\n\n---\n\n');
+
+  const mediaId = String(igState.selectedMedia?.id || 'publicacion').replace(/[^a-z0-9_-]+/gi, '-');
+  const blob = new Blob([markdown + '\n'], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `instagram-comments-${mediaId}.md`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  showToast('Comentarios exportados en Markdown.', 'success');
+}
+
+function igPdfRows(rows, includeAuthors, limit = 100) {
+  return (Array.isArray(rows) ? rows : []).slice(0, limit).map((row, index) => {
+    const base = [String(index + 1), String(row.mention || ''), String(row.count ?? 0)];
+    if (includeAuthors) base.push(Array.isArray(row.authors) ? row.authors.join(', ') : '');
+    return base;
+  });
+}
+
+function igSafePdfFilename(mediaId) {
+  const cleanId = String(mediaId || 'publicacion').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '') || 'publicacion';
+  return 'instagram-mention-rank-' + cleanId + '-' + new Date().toISOString().slice(0, 10) + '.pdf';
+}
+
+function drawIgPdfBarChart(doc, rows, title, startY, margin) {
+  const safeRows = (Array.isArray(rows) ? rows : []).slice(0, 15);
+  if (!safeRows.length) return startY;
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const chartHeight = 30 + safeRows.length * 18;
+  let y = startY;
+  if (y + chartHeight > pageHeight - 38) {
+    doc.addPage();
+    y = 48;
+  }
+
+  const maxCount = Math.max(1, ...safeRows.map((row) => Number(row?.count) || 0));
+  const labelWidth = 105;
+  const valueWidth = 35;
+  const chartWidth = doc.internal.pageSize.getWidth() - margin * 2 - labelWidth - valueWidth;
+  doc.setFontSize(12);
+  doc.text(title, margin, y);
+  y += 18;
+
+  safeRows.forEach((row) => {
+    const count = Number(row?.count) || 0;
+    const barWidth = Math.max(2, (count / maxCount) * chartWidth);
+    doc.setFontSize(8);
+    doc.setTextColor(45, 45, 45);
+    doc.text(String(row?.mention || ''), margin, y + 8, { maxWidth: labelWidth - 8 });
+    doc.setFillColor(231, 233, 236);
+    doc.rect(margin + labelWidth, y, chartWidth, 10, 'F');
+    doc.setFillColor(220, 40, 84);
+    doc.rect(margin + labelWidth, y, barWidth, 10, 'F');
+    doc.text(count.toLocaleString('es-MX'), margin + labelWidth + chartWidth + 7, y + 8);
+    y += 18;
+  });
+  doc.setTextColor(0, 0, 0);
+  return y + 12;
+}
+
+async function exportIgAnalysisPdf() {
+  const igState = getIgMentionState();
+  const analysis = igState.analysis;
+  const media = igState.selectedMedia || {};
+  if (!analysis) {
+    showToast('Primero analiza una publicacion.', 'error');
+    return;
+  }
+
+  try {
+    await ensurePdfLibraries();
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+    const generatedAt = new Date().toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
+    const apiModeLabel = analysis.api_mode === 'facebook_graph' || media.api_mode === 'facebook_graph' ? 'Facebook Graph' : 'Instagram Login';
+    const commentScope = igCommentScopeSummary(analysis, media);
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 40;
+
+    doc.setFontSize(18);
+    doc.text('Instagram Mention Rank', margin, 42);
+    doc.setFontSize(10);
+    doc.text('Generado: ' + generatedAt, margin, 62);
+    doc.text('Modo API: ' + apiModeLabel, margin, 78);
+    doc.text('Media ID: ' + (media.id || analysis.media?.id || '-'), margin, 94);
+    if (media.permalink || analysis.media_permalink) {
+      const link = String(media.permalink || analysis.media_permalink);
+      doc.text('Permalink: ' + link, margin, 110, { maxWidth: pageWidth - margin * 2 });
+    }
+
+    doc.autoTable({
+      head: [['Metrica', 'Valor']],
+      body: [
+        ['Comentarios principales procesados', commentScope.processedLabel],
+        ['Replies excluidas por regla del concurso', commentScope.excludedRepliesLabel + ' aprox.'],
+        ['comments_count Meta', commentScope.metaCountLabel],
+        ['Nota', 'Meta incluye replies en comments_count.'],
+        ['Menciones detectadas', String(analysis.mentions_count ?? 0)],
+        ['Usuarios arrobados', String(analysis.unique_mentions_count ?? 0)],
+        ['Paginas leidas', String(analysis.pages_fetched ?? 0)],
+        ['Comentarios con @', String(analysis.comments_with_mentions_count ?? 0)],
+        ['Guardado Supabase', String(analysis.saved_analysis_id || 'No')],
+      ],
+      startY: 132,
+      styles: { fontSize: 9, cellPadding: 5, overflow: 'linebreak', valign: 'top' },
+      headStyles: { fillColor: [32, 32, 32] },
+      margin: { left: margin, right: margin },
+    });
+
+    let nextY = (doc.lastAutoTable?.finalY || 132) + 28;
+    doc.setFontSize(10);
+    doc.text('Este ranking cuenta unicamente comentarios principales. Las respuestas a comentarios no se consideran para la dinamica, aunque Meta las incluya dentro de comments_count.', margin, nextY, { maxWidth: pageWidth - margin * 2 });
+    nextY += 44;
+    if (analysis.analysis_warning) {
+      doc.setFontSize(10);
+      doc.text('Nota: ' + analysis.analysis_warning, margin, nextY, { maxWidth: pageWidth - margin * 2 });
+      nextY += 44;
+    }
+
+    doc.setFontSize(12);
+    nextY = drawIgPdfBarChart(doc, analysis.ranking_total, 'Grafica: menciones totales', nextY, margin);
+    doc.text('Mas arrobados total', margin, nextY - 8);
+    const totalRows = igPdfRows(analysis.ranking_total, false);
+    doc.autoTable({
+      head: [['#', 'Mencion', 'Conteo']],
+      body: totalRows.length ? totalRows : [['-', 'Sin menciones detectadas', '0']],
+      startY: nextY,
+      styles: { fontSize: 8, cellPadding: 4, overflow: 'linebreak', valign: 'top' },
+      headStyles: { fillColor: [32, 32, 32] },
+      margin: { left: margin, right: margin },
+    });
+
+    nextY = (doc.lastAutoTable?.finalY || nextY) + 32;
+    if (nextY > doc.internal.pageSize.getHeight() - 90) {
+      doc.addPage();
+      nextY = 52;
+    }
+    doc.setFontSize(12);
+    nextY = drawIgPdfBarChart(doc, analysis.ranking_unique_authors, 'Grafica: usuarios unicos', nextY, margin);
+    doc.text('Mas arrobados por usuarios unicos', margin, nextY - 8);
+    const uniqueRows = igPdfRows(analysis.ranking_unique_authors, true);
+    doc.autoTable({
+      head: [['#', 'Mencion', 'Usuarios', 'Autores']],
+      body: uniqueRows.length ? uniqueRows : [['-', 'Sin menciones detectadas', '0', '']],
+      startY: nextY,
+      styles: { fontSize: 7, cellPadding: 4, overflow: 'linebreak', valign: 'top' },
+      headStyles: { fillColor: [32, 32, 32] },
+      columnStyles: { 3: { cellWidth: 260 } },
+      margin: { left: margin, right: margin },
+    });
+
+    nextY = (doc.lastAutoTable?.finalY || nextY) + 32;
+    const authorRanking = Array.isArray(analysis.ranking_authors) ? analysis.ranking_authors : [];
+    const authorChartRows = authorRanking.map((row) => ({ mention: '@' + String(row.author || ''), count: row.count }));
+    nextY = drawIgPdfBarChart(doc, authorChartRows, 'Grafica: autores con mas comentarios', nextY, margin);
+    doc.setFontSize(12);
+    doc.text('Resumen de autores', margin, nextY - 8);
+    const authorRows = authorRanking.slice(0, 100).map((row, index) => [
+      String(index + 1),
+      '@' + String(row.author || ''),
+      String(row.count ?? 0),
+      Array.isArray(row.mentions) && row.mentions.length ? row.mentions.join(', ') : 'Sin etiquetas',
+    ]);
+    doc.autoTable({
+      head: [['#', 'Autor', 'Comentarios', 'Artistas etiquetados']],
+      body: authorRows.length ? authorRows : [['-', 'Sin autores disponibles', '0', '']],
+      startY: nextY,
+      styles: { fontSize: 7, cellPadding: 4, overflow: 'linebreak', valign: 'top' },
+      headStyles: { fillColor: [32, 32, 32] },
+      columnStyles: { 3: { cellWidth: 260 } },
+      margin: { left: margin, right: margin },
+    });
+
+    nextY = (doc.lastAutoTable?.finalY || nextY) + 32;
+    const distinctAuthorRanking = igDistinctArtistAuthors(authorRanking);
+    const distinctChartRows = distinctAuthorRanking.map((row) => ({ mention: '@' + row.author, count: row.count }));
+    nextY = drawIgPdfBarChart(doc, distinctChartRows, 'Grafica: artistas distintos mencionados', nextY, margin);
+    doc.setFontSize(12);
+    doc.text('Artistas distintos mencionados por autor', margin, nextY - 8);
+    const distinctRows = distinctAuthorRanking.slice(0, 100).map((row, index) => [
+      String(index + 1),
+      '@' + row.author,
+      String(row.count),
+      row.mentions.join(', '),
+    ]);
+    doc.autoTable({
+      head: [['#', 'Autor', 'Artistas distintos', 'Artistas etiquetados']],
+      body: distinctRows.length ? distinctRows : [['-', 'Sin autores disponibles', '0', '']],
+      startY: nextY,
+      styles: { fontSize: 7, cellPadding: 4, overflow: 'linebreak', valign: 'top' },
+      headStyles: { fillColor: [32, 32, 32] },
+      columnStyles: { 3: { cellWidth: 260 } },
+      margin: { left: margin, right: margin },
+    });
+
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let page = 1; page <= pageCount; page += 1) {
+      doc.setPage(page);
+      doc.setFontSize(8);
+      doc.text('Hidden Room - Instagram Mention Rank - Pagina ' + page + '/' + pageCount, margin, doc.internal.pageSize.getHeight() - 20);
+    }
+
+    doc.save(igSafePdfFilename(media.id || analysis.media?.id));
+    showToast('PDF de Instagram Mention Rank generado.', 'success');
+  } catch (err) {
+    console.error('[HR] Instagram Mention Rank PDF:', err);
+    showToast('No se pudo generar el PDF.', 'error');
+  }
+}
+
+async function handleIgListMedia(form) {
+  const status = form.querySelector('[data-ig-status]');
+  const submit = form.querySelector('button[type="submit"]');
+  const formData = new FormData(form);
+  const token = String(formData.get('access_token') || '').trim();
+  const apiMode = String(formData.get('api_mode') || 'instagram_login');
+  const limit = Number(formData.get('limit') || 25);
+  const permalink = String(formData.get('permalink') || '').trim();
+  const resolvePermalink = form.dataset.operationAction === 'resolve';
+  const igState = getIgMentionState();
+  igState.accessToken = token;
+  igState.apiMode = apiMode;
+  igState.error = '';
+  if (resolvePermalink && !permalink) {
+    showToast('Pega el enlace de una publicacion de Instagram.', 'error');
+    return;
+  }
+  if (status) status.textContent = resolvePermalink ? 'Buscando publicacion en tu cuenta...' : 'Cargando publicaciones...';
+  if (submit) submit.disabled = true;
+
+  try {
+    const result = await igFunctionFetch('ig-list-media', {
+      access_token: token,
+      api_mode: apiMode,
+      limit,
+      permalink: resolvePermalink ? permalink : '',
+    });
+    igState.media = Array.isArray(result.media) ? result.media.map((item) => ({ ...item, api_mode: item.api_mode || result.api_mode || apiMode })) : [];
+    igState.apiMode = result.api_mode || apiMode;
+    console.info('[Instagram Mention Rank] Publicaciones cargadas', {
+      mode: igState.apiMode,
+      count: igState.media.length,
+      media: igState.media.map((item) => ({
+        media_id: item.id,
+        media_permalink: item.permalink || null,
+        comments_count: item.comments_count ?? null,
+        api_mode: item.api_mode || igState.apiMode,
+      })),
+    });
+    igState.analysis = null;
+    igState.selectedMedia = null;
+    igState.isAnalyzing = false;
+    if (resolvePermalink) {
+      const resolvedMedia = igState.media[0];
+      showToast('Publicacion encontrada. Iniciando analisis.', 'success');
+      await handleIgAnalyzeMedia(resolvedMedia?.id);
+      return;
+    }
+    showToast('Publicaciones cargadas.', 'success');
+    renderSection('erp-ig-mention-rank');
+  } catch (err) {
+    igState.error = err.message || 'No se pudieron cargar las publicaciones.';
+    if (status) status.textContent = igState.error;
+    showToast(igState.error, 'error');
+  } finally {
+    if (submit) submit.disabled = false;
+  }
+}
+
+async function handleIgAnalyzeMedia(mediaId) {
+  const igState = getIgMentionState();
+  const token = getIgTokenFromDashboard();
+  const media = (igState.media || []).find((item) => String(item.id) === String(mediaId));
+  const apiMode = media?.api_mode || getIgApiModeFromDashboard();
+  if (!mediaId || !media) {
+    showToast('Selecciona una publicacion cargada desde Instagram antes de analizar.', 'error');
+    return;
+  }
+
+  console.info('[Instagram Mention Rank] Analizando media', {
+    media_id: media.id,
+    media_permalink: media.permalink || null,
+    comments_count: media.comments_count ?? null,
+    api_mode: apiMode,
+  });
+
+  igState.accessToken = token;
+  igState.apiMode = apiMode;
+  igState.error = '';
+  igState.analysis = null;
+  igState.selectedMedia = media;
+  igState.isAnalyzing = true;
+  showToast(apiMode === 'facebook_graph' ? 'Analizando comentarios con Facebook Graph...' : 'Analizando comentarios de Instagram...', 'info');
+  renderSection('erp-ig-mention-rank');
+
+  try {
+    const result = await igAnalyzeCommentsStream({
+      access_token: token,
+      api_mode: apiMode,
+      media_id: mediaId,
+      media_permalink: media?.permalink || null,
+    });
+    igState.analysis = result;
+    igState.selectedMedia = media || { id: mediaId };
+    igState.isAnalyzing = false;
+    console.info('[Instagram Mention Rank] Analisis completado', {
+      media_id: media.id,
+      meta_comments_count: result.meta_comments_count ?? null,
+      comments_downloaded: result.comments_count ?? null,
+      coverage_percent: result.coverage_percent ?? null,
+      pages_fetched: result.pages_fetched ?? null,
+      elapsed_seconds: result.elapsed_seconds ?? null,
+      incomplete_reasons: result.incomplete_reasons || [],
+    });
+    showToast('Analisis completado.', 'success');
+    renderSection('erp-ig-mention-rank');
+  } catch (err) {
+    igState.isAnalyzing = false;
+    igState.error = err.message || 'No se pudieron analizar los comentarios.';
+    showToast(igState.error, 'error');
+    renderSection('erp-ig-mention-rank');
+  }
+}
+function canImportPasslineTickets() {
+  return hasRole('admin') || hasAnyPermission(['erp.finance.input', 'erp.ops.input']);
+}
+
+function passlineImportState() {
+  return state.data.passlineImport ?? {
+    sourceType: 'passline_tickets',
+    sourceLabel: 'Passline Tickets',
+    fileName: '',
+    rawRows: [],
+    rows: [],
+    summary: null,
+    importSummary: null,
+    error: '',
+  };
+}
+
+async function renderErpCsvUpload() {
+  if (!canImportPasslineTickets()) {
+    return sectionShell('ERP', 'Subir CSV', 'title-erp-csv-upload', `
+      <p class="db-empty db-empty--error">No tienes permiso para importar CSV en ERP.</p>
+    `);
+  }
+
+  const importState = passlineImportState();
+  return sectionShell('ERP', 'Subir CSV', 'title-erp-csv-upload', `
+    <div class="db-admin-grid db-admin-grid--single">
+      <article class="db-card hr-card">
+        <div class="db-card__inner">
+          <div class="db-form__row">
+            <label class="db-field">
+              <span>Tipo de CSV</span>
+              <select id="js-passline-source-type" aria-label="Tipo de CSV">
+                ${optionHTML('passline_tickets', 'Passline Tickets', importState.sourceType)}
+              </select>
+            </label>
+            <label class="db-field">
+              <span>Archivos CSV</span>
+              <input id="js-passline-csv-file" type="file" accept=".csv,text/csv" multiple />
+            </label>
+          </div>
+          ${importState.fileName ? `<p class="db-field__hint">${escapeHTML(importState.fileName)}</p>` : ''}
+          <div class="db-form__actions">
+            <button class="db-btn-secondary" type="button" data-action="passline-preview"${importState.isImporting ? ' disabled' : ''}>Previsualizar</button>
+            <button class="btn-primary" type="button" data-action="passline-import"${importState.rows.length && !importState.isImporting ? '' : ' disabled'}>${importState.isImporting ? 'Subiendo...' : 'Importar a Supabase'}</button>
+          </div>
+          ${importState.error ? `<p class="db-empty db-empty--error">${escapeHTML(importState.error)}</p>` : ''}
+        </div>
+      </article>
+      ${renderPasslineImportSummary(importState.summary, 'Preview')}
+      ${renderPasslineImportSummary(importState.importSummary, 'Importacion')}
+      ${renderPasslinePreviewTable(importState.rows)}
+    </div>
+  `);
+}
+
+function renderPasslineImportSummary(summary, label) {
+  if (!summary) return '';
+  return `
+    <div class="db-grid db-grid--4col db-finance-summary" aria-label="${escapeAttr(label)} Passline">
+      ${renderStatCard('Filas', String(summary.totalRows ?? 0))}
+      ${renderStatCard('Tickets nuevos', String(summary.newTickets ?? 0))}
+      ${renderStatCard('Actualizados', String(summary.updatedTickets ?? 0))}
+      ${renderStatCard('Anulados', String(summary.cancelledTickets ?? 0))}
+      ${renderStatCard('Vigentes', String(summary.activeTickets ?? 0))}
+      ${renderStatCard('Validados', String(summary.validatedTickets ?? 0))}
+      ${renderStatCard('Cortesias', String(summary.courtesyTickets ?? 0))}
+      ${renderStatCard('Total vendido', money(summary.totalSold ?? 0))}
+    </div>
+  `;
+}
+
+function renderPasslinePreviewTable(rows = []) {
+  const previewRows = rows.slice(0, 20);
+  const body = previewRows.length
+    ? previewRows.map((row) => `
+      <tr>
+        <td>${escapeHTML(row.ticket_id ?? '-')}</td>
+        <td>${escapeHTML(row.buyer_name ?? '-')}</td>
+        <td>${escapeHTML(row.buyer_email ?? '-')}</td>
+        <td>${escapeHTML(row.buyer_phone ?? '-')}</td>
+        <td>${escapeHTML(row.user_id ?? '-')}</td>
+        <td>${escapeHTML(row.event_key ?? '-')}</td>
+        <td>${escapeHTML(row.ticket_type ?? '-')}</td>
+        <td>${escapeHTML(row.purchase_status ?? '-')}</td>
+        <td>${escapeHTML(row.ticket_status ?? '-')}</td>
+        <td>${money(row.total ?? 0)}</td>
+      </tr>
+    `).join('')
+    : '<tr class="db-table__empty-row hr-table-empty"><td colspan="10" class="db-empty hr-table-empty">Carga un CSV para ver las primeras 20 filas.</td></tr>';
+
+  return `
+    <div class="db-table-wrap hr-table-wrap">
+      <table class="db-table hr-table hr-table-readable" aria-label="Preview Passline Tickets">
+        <thead>
+          <tr>
+            <th scope="col">ID ticket</th>
+            <th scope="col">Nombre</th>
+            <th scope="col">Email</th>
+            <th scope="col">Telefono</th>
+            <th scope="col">Llave Evento</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Estado eticket</th>
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+async function parsePasslineCsv(file) {
+  if (!file) throw new Error('Selecciona un archivo CSV.');
+  const buffer = await file.arrayBuffer();
+  const text = new TextDecoder('utf-8').decode(buffer).replace(/^\uFEFF/, '');
+  const table = parseSemicolonCsv(text);
+  if (!table.length) return [];
+
+  const headers = table[0].map((header, index) => normalizePasslineHeader(header, index));
+  const seen = new Map();
+  const uniqueHeaders = headers.map((header) => {
+    const count = seen.get(header) ?? 0;
+    seen.set(header, count + 1);
+    return count ? `${header}.${count}` : header;
+  });
+
+  return table.slice(1)
+    .map((cells) => {
+      const row = {};
+      uniqueHeaders.forEach((header, index) => {
+        row[header] = cells[index] ?? '';
+      });
+      row.__source_file = file.name || '';
+      return row;
+    })
+    .filter((row) => Object.entries(row).some(([key, value]) => key !== '__source_file' && String(value ?? '').trim() !== ''));
+}
+
+function parseSemicolonCsv(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    const next = text[index + 1];
+
+    if (char === '"') {
+      if (inQuotes && next === '"') {
+        cell += '"';
+        index += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+
+    if (char === ';' && !inQuotes) {
+      row.push(cell);
+      cell = '';
+      continue;
+    }
+
+    if ((char === '\n' || char === '\r') && !inQuotes) {
+      if (char === '\r' && next === '\n') index += 1;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+      continue;
+    }
+
+    cell += char;
+  }
+
+  if (cell.length || row.length) {
+    row.push(cell);
+    rows.push(row);
+  }
+
+  return rows;
+}
+
+function normalizePasslineHeader(header, index) {
+  const value = String(header ?? '').trim().replace(/^\uFEFF/, '');
+  return value || `Unnamed${index ? `.${index}` : ''}`;
+}
+
+function passlineColumnKey(label) {
+  return String(label ?? '')
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function passlineValue(row, label) {
+  const target = passlineColumnKey(label);
+  const matches = Object.keys(row ?? {}).filter((key) => {
+    const base = String(key).replace(/\.\d+$/, '');
+    return passlineColumnKey(base) === target;
+  });
+
+  for (const key of matches) {
+    const value = String(row[key] ?? '').trim();
+    if (value) return value;
+  }
+  return '';
+}
+
+function passlineNumber(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return 0;
+  let normalized = raw.replace(/[^0-9,.-]/g, '');
+  if (normalized.includes(',') && normalized.includes('.')) {
+    normalized = normalized.replace(/\./g, '').replace(',', '.');
+  } else if (normalized.includes(',')) {
+    normalized = normalized.replace(',', '.');
+  } else {
+    normalized = normalized.replace(/,/g, '');
+  }
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function passlineBoolean(value) {
+  const normalized = passlineColumnKey(value);
+  if (['si', 's', 'yes', 'true', '1'].includes(normalized)) return true;
+  if (['no', 'n', 'false', '0'].includes(normalized)) return false;
+  return null;
+}
+
+function passlineDateTime(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return null;
+  const parsed = new Date(raw);
+  if (!Number.isNaN(parsed.getTime())) return parsed.toISOString();
+
+  const match = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (!match) return null;
+  const year = Number(match[3].length === 2 ? `20${match[3]}` : match[3]);
+  const date = new Date(year, Number(match[2]) - 1, Number(match[1]), Number(match[4] ?? 0), Number(match[5] ?? 0), Number(match[6] ?? 0));
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function normalizePasslineRow(row, fileName = '') {
+  const ticketId = passlineValue(row, 'ID ticket');
+  const { __source_file: sourceFile, ...rawRow } = row ?? {};
+  return {
+    event_key: passlineValue(row, 'Llave Evento') || null,
+    event_date: passlineDateTime(passlineValue(row, 'Fecha Evento')),
+    purchase_id: passlineValue(row, 'ID Compra') || null,
+    ticket_id: ticketId,
+    buyer_name: passlineValue(row, 'Nombre') || null,
+    buyer_email: passlineValue(row, 'Email') || null,
+    buyer_phone: passlineValue(row, 'Telefono') || null,
+    ticket_type: passlineValue(row, 'Tipo') || null,
+    purchase_status: passlineValue(row, 'Estado') || null,
+    ticket_status: passlineValue(row, 'Estado del eticket') || null,
+    is_courtesy: passlineBoolean(passlineValue(row, 'Cortesia')),
+    rrpp: passlineValue(row, 'RRPP') || null,
+    rrpp_email: passlineValue(row, 'Email RRPP') || null,
+    rrpp_name: passlineValue(row, 'Nombre RRPP') || null,
+    total: passlineNumber(passlineValue(row, 'Total')),
+    service_fee: passlineNumber(passlineValue(row, 'Cargo por Servicio')),
+    discount_code: passlineValue(row, 'Codigo descuento') || null,
+    discount_amount: passlineNumber(passlineValue(row, 'Monto descuento')),
+    validation_datetime: passlineDateTime(passlineValue(row, 'Fecha/Hora Validacion')),
+    activation_code: passlineValue(row, 'Codigo Activacion') || null,
+    raw_row: rawRow,
+    source_file: fileName || sourceFile || null,
+  };
+}
+
+async function previewPasslineImport(rows) {
+  const importState = passlineImportState();
+  await ensureUsersLoaded();
+  const trackingIndex = buildPasslineTrackingIndex(state.data.users ?? []);
+  const normalizedRows = rows
+    .map((row) => normalizePasslineRow(row, row.__source_file || importState.fileName))
+    .map((row) => applyPasslineTracking(row, trackingIndex))
+    .filter((row) => row.ticket_id);
+  const existingIds = await fetchExistingPasslineTicketIds(normalizedRows.map((row) => row.ticket_id));
+  const summary = buildPasslineSummary(normalizedRows, existingIds);
+  state.data.passlineImport = {
+    ...importState,
+    rawRows: rows,
+    rows: normalizedRows,
+    summary,
+    importSummary: null,
+    error: state.data.passlineSchemaMissing ? 'La tabla passline_tickets todavia no existe en Supabase. Ya puedes revisar el preview; aplica la migracion antes de importar.' : '',
+  };
+  return state.data.passlineImport;
+}
+
+async function fetchExistingPasslineTicketIds(ticketIds = []) {
+  const ids = [...new Set(ticketIds.filter(Boolean))];
+  const existing = new Set();
+  for (let index = 0; index < ids.length; index += 500) {
+    const chunk = ids.slice(index, index + 500);
+    const { data, error } = await supabase
+      .from('passline_tickets')
+      .select('ticket_id')
+      .in('ticket_id', chunk);
+    if (error) {
+      if (isMissingSupabaseRelationError(error)) {
+        state.data.passlineSchemaMissing = true;
+        return existing;
+      }
+      throw error;
+    }
+    state.data.passlineSchemaMissing = false;
+    (data ?? []).forEach((row) => existing.add(row.ticket_id));
+  }
+  return existing;
+}
+
+function buildPasslineSummary(rows = [], existingIds = new Set()) {
+  return rows.reduce((summary, row) => {
+    const statusText = passlineColumnKey(`${row.purchase_status ?? ''} ${row.ticket_status ?? ''}`);
+    const validated = Boolean(row.validation_datetime) || statusText.includes('validado');
+    const cancelled = /anulad|cancel|devuelt|refund/.test(statusText);
+    summary.totalRows += 1;
+    summary.totalSold += Number(row.total ?? 0);
+    if (existingIds.has(row.ticket_id)) summary.updatedTickets += 1;
+    else summary.newTickets += 1;
+    if (cancelled) summary.cancelledTickets += 1;
+    if (!cancelled) summary.activeTickets += 1;
+    if (validated) summary.validatedTickets += 1;
+    if (row.is_courtesy) summary.courtesyTickets += 1;
+    return summary;
+  }, {
+    totalRows: 0,
+    newTickets: 0,
+    updatedTickets: 0,
+    cancelledTickets: 0,
+    activeTickets: 0,
+    validatedTickets: 0,
+    courtesyTickets: 0,
+    totalSold: 0,
+  });
+}
+
+async function importPasslineTickets(rows) {
+  if (!canImportPasslineTickets()) throw new Error('No tienes permiso para importar Passline Tickets.');
+  const validRows = rows.filter((row) => row.ticket_id);
+  if (!validRows.length) throw new Error('No hay tickets validos para importar.');
+  if (state.data.passlineSchemaMissing) throw new Error('Falta aplicar la migracion que crea public.passline_tickets en Supabase.');
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) throw new Error('Sesion de Supabase no disponible.');
+
+  const existingIds = await fetchExistingPasslineTicketIds(validRows.map((row) => row.ticket_id));
+  const summary = buildPasslineSummary(validRows, existingIds);
+  const importedAt = new Date().toISOString();
+  for (let index = 0; index < validRows.length; index += 500) {
+    const chunk = validRows.slice(index, index + 500).map((row) => ({
+      ...row,
+      imported_by: user.id,
+      imported_at: importedAt,
+    }));
+    const { error } = await supabase
+      .from('passline_tickets')
+      .upsert(chunk, { onConflict: 'ticket_id' });
+    if (error) throw error;
+  }
+
+  return summary;
+}
+
+async function handlePasslinePreview() {
+  const fileInput = document.getElementById('js-passline-csv-file');
+  const files = [...(fileInput?.files ?? [])];
+  const importState = passlineImportState();
+  try {
+    if (!files.length) throw new Error('Selecciona al menos un archivo CSV.');
+    const parsedFiles = await Promise.all(files.map((file) => parsePasslineCsv(file)));
+    const rawRows = parsedFiles.flat();
+    const fileLabel = files.length === 1
+      ? files[0].name
+      : `${files.length} archivos: ${files.map((file) => file.name).join(', ')}`;
+    state.data.passlineImport = {
+      ...importState,
+      fileName: fileLabel,
+      rawRows,
+      error: '',
+    };
+    await previewPasslineImport(rawRows);
+    showToast('Preview de Passline listo.', 'success');
+  } catch (error) {
+    console.error('[HR] passline preview:', error);
+    state.data.passlineImport = { ...importState, error: error?.message || 'No se pudo leer el CSV.' };
+    showToast(state.data.passlineImport.error, 'error');
+  }
+  renderSection('erp-csv-upload');
+}
+
+async function handlePasslineImport() {
+  const importState = passlineImportState();
+  if (importState.isImporting) return;
+  state.data.passlineImport = { ...importState, isImporting: true, error: '' };
+  renderSection('erp-csv-upload');
+
+  try {
+    const importSummary = await importPasslineTickets(importState.rows ?? []);
+    state.data.passlineImport = { ...state.data.passlineImport, importSummary, isImporting: false, error: '' };
+    showToast('Tickets Passline importados.', 'success');
+  } catch (error) {
+    console.error('[HR] passline import:', error);
+    state.data.passlineImport = { ...state.data.passlineImport, isImporting: false, error: error?.message || 'No se pudo importar el CSV.' };
+    showToast(state.data.passlineImport.error, 'error');
+  }
+  renderSection('erp-csv-upload');
+}
+
+function renderEventCreateForm() {
+  return `
+    <form class="db-form" data-form="event-create">
+      <div class="db-form__row">
+        <label class="db-field"><span>Clave del evento</span><input name="event_key" required placeholder="HRCDMX18-21" /></label>
+        <label class="db-field"><span>Nombre</span><input name="name" required /></label>
+      </div>
+      <div class="db-form__row">
+        <label class="db-field"><span>Fecha</span><input name="event_date" type="date" /></label>
+        <label class="db-field"><span>Status</span><select name="status">${EVENT_STATUS_OPTIONS.map((status) => optionHTML(status, status, 'draft')).join('')}</select></label>
+      </div>
+      <div class="db-form__row">
+        <label class="db-field"><span>Venue</span><input name="venue" /></label>
+        <label class="db-field"><span>Ciudad</span><input name="city" /></label>
+      </div>
+      <label class="db-field"><span>Notas</span><textarea name="notes" rows="3"></textarea></label>
+      <button class="btn-primary" type="submit">Crear evento</button>
+    </form>
+  `;
+}
+
+async function renderAdminEvents() {
+  if (!hasRole('admin')) {
+    return sectionShell('Administración', 'Eventos', 'title-admin-events', `
+      <p class="db-empty db-empty--error">Acceso no autorizado.</p>
+    `);
+  }
+
+  const config = TABLE_EDITOR_CONFIG.events;
+  let data = [];
+  try {
+    data = await fetchAllTableEditorRows('events', config.select, config.defaultSort, {
+      maxRows: ADMIN_TABLE_INITIAL_ROW_LIMIT,
+      searchQuery: '',
+      config,
+    });
+  } catch (error) {
+    console.error('[HR] renderAdminEvents:', error);
+    if (isSessionStaleError(error)) markSessionStale(error.message || 'admin events fetch');
+    return sectionShell('Administración', 'Eventos', 'title-admin-events', `
+      <p class="db-empty db-empty--error">No se pudieron cargar los eventos. Revisa RLS/permisos.</p>
+    `);
+  }
+
+  const columns = [...config.lockedFields, ...config.editableFields]
+    .filter((field, index, arr) => arr.indexOf(field) === index);
+  const visibleColumns = columns.filter((field) => !(config.hiddenColumns ?? []).includes(field));
+  const searchQuery = tableSearchFor('events');
+  const tableId = 'admin-events';
+  const activeSort = getTableSort(tableId, config.defaultSort.field, config.defaultSort.direction);
+  const sortField = visibleColumns.includes(activeSort.field) ? activeSort.field : '';
+  const sortedData = sortRowsByColumn(data ?? [], sortField, activeSort.direction);
+  const visibleData = sortedData.filter((row) => rowMatchesSearch(row, columns, searchQuery));
+  const rowsToRender = (searchQuery ? visibleData : sortedData).slice(0, ADMIN_TABLE_RENDER_LIMIT);
+  const rows = rowsToRender.length
+    ? rowsToRender.map((row, index) => renderAdminTableEditorRow('events', config, row, index, {
+      visibleColumns,
+      staySection: 'admin-events',
+    })).join('')
+    : '<tr class="db-table__empty-row hr-table-empty"><td colspan="99" class="db-empty hr-table-empty">Sin eventos disponibles.</td></tr>';
+
+  return sectionShell('Administración', 'Eventos', 'title-admin-events', `
+    <p class="db-section__summary">Administra los eventos que alimentan la boletera, sus tickets y los módulos operativos.</p>
+    <div class="db-admin-grid db-admin-grid--single">
+      <article class="db-card hr-card">
+        <header class="db-card__header"><span class="section-label">Nuevo evento</span></header>
+        <div class="db-card__inner">${renderEventCreateForm()}</div>
+      </article>
+    </div>
+    <div class="db-toolbar hr-table-toolbar">
+      <label class="db-field db-field--compact db-field--search">
+        <span>Buscar eventos</span>
+        <input data-table-search data-admin-table-name="events" data-table-target="js-admin-events-body" data-table-count="js-admin-events-count" placeholder="Buscar por clave, nombre, venue o ciudad" value="${escapeAttr(searchQuery)}" />
+        <small id="js-admin-events-count" class="db-field__hint">${searchQuery ? `${visibleData.length} resultado${visibleData.length === 1 ? '' : 's'}` : `${sortedData.length} eventos cargados`}</small>
+      </label>
+      <button class="db-btn-secondary" type="button" data-action="admin-table-save-all">GUARDAR</button>
+    </div>
+    <div class="db-table-wrap hr-table-wrap">
+      <table class="db-table hr-table hr-table-editable db-table--editor" aria-label="Editor de Eventos">
+        <thead><tr>
+          ${visibleColumns.map((field) => renderSortableHeader(tableId, field, adminFieldLabel(config, field), activeSort)).join('')}
+          <th scope="col">Acciones</th>
+        </tr></thead>
+        <tbody id="js-admin-events-body">${rows}</tbody>
+      </table>
+    </div>
+  `);
+}
+
+async function renderErpOps() {
+  await ensureUsersLoaded();
+  const events = await ensureFinanceEventsLoaded();
+  const participants = await fetchAllEventParticipants();
+  const financeEntities = await fetchFinanceEntities();
+  const paymentMethods = await fetchPaymentMethods();
+  const services = await fetchServices();
+  const memberships = await fetchMembershipOptionsForOps();
+  const activeForm = persistedDataValue('erpOpsForm', 'transaction');
+  const mergeDuplicateMode = persistedDataValue('mergeDuplicateMode', 'email');
+  const opsForms = {
+    transaction: {
+      label: 'Finanzas',
+      html: renderTransactionForm('transaction-create', paymentMethods, services),
+    },
+    session: {
+      label: 'Sesion',
+      html: `
+        <form class="db-form" data-form="session-create">
+          ${renderErpUserPicker('user_id', 'Usuario')}
+          ${renderUserAutofillFields()}
+          <div class="db-form__row">
+            <label class="db-field"><span>Fecha</span><input name="session_date" type="date" required /></label>
+          </div>
+          <label class="db-field"><span>Concepto</span><input name="concept" data-session-concept required /></label>
+          <div class="db-form__row">
+            <label class="db-field"><span>Status</span><select name="status">${ERP_STATUS_OPTIONS.map((status) => optionHTML(status, status, 'sin apartado')).join('')}</select></label>
+            <label class="db-field"><span>Tipo</span><select name="type" data-session-type required>${renderSessionTypeOptions(services)}</select></label>
+          </div>
+          <div class="db-form__row">
+            <label class="db-field"><span>Hora de inicio</span><select name="hour" data-session-start required>${renderHalfHourOptions()}</select></label>
+            <label class="db-field"><span>Hora de final</span><input name="sc_end" data-session-end type="time" readonly /></label>
+          </div>
+          <div class="db-form__row">
+            <label class="db-field"><span>Costo</span><input name="cost" data-session-cost type="number" step="0.01" value="${defaultSessionServiceCost(services)}" readonly /></label>
+            <label class="db-field"><span>Promo</span><input name="promo" /></label>
+          </div>
+          <label class="db-field"><span>Notas</span><textarea name="notes" rows="3"></textarea></label>
+          ${renderOperationCreateActions('CREAR')}
+        </form>
+      `,
+    },
+    download: {
+      label: 'Descarga',
+      html: renderDownloadOpsForm(memberships),
+    },
+    beatSale: {
+      label: 'Beat a la venta',
+      html: renderBeatSaleOpsForm(),
+    },
+    contract: {
+      label: 'Contrato',
+      html: `
+        <form class="db-form" data-form="contract-create">
+          ${renderErpUserPicker('user_id', 'Usuario')}
+          ${renderUserAutofillFields()}
+          <label class="db-field"><span>Contrato</span><input name="contract" required placeholder="URL o ruta" /></label>
+          ${renderOperationCreateActions('CREAR')}
+        </form>
+      `,
+    },
+    user: {
+      label: 'Usuario',
+      html: `
+        <form class="db-form" data-form="user-create">
+          <div class="db-form__row">
+            <label class="db-field"><span>Nombre</span><input name="display_name" required /></label>
+            <label class="db-field"><span>Username</span><input name="username" /></label>
+          </div>
+          <label class="db-field"><span>User ID</span><input name="user_id" autocomplete="off" /></label>
+          <label class="db-field"><span>Email (opcional)</span><input type="email" name="email" autocomplete="email" /></label>
+          <p class="db-field__hint">Si no hay email ni WhatsApp, se generará un correo interno @hiddenroom.live para el acceso.</p>
+          <div class="db-form__row">
+            <label class="db-field"><span>WhatsApp</span><input name="whatsapp" /></label>
+            <label class="db-field"><span>Rol</span><select name="roles">${AVAILABLE_ROLES.map((role) => optionHTML(role, role, 'client')).join('')}</select></label>
+          </div>
+          <button class="btn-primary" type="submit">Crear usuario</button>
+          <div class="db-field__hint" data-admin-create-user-result hidden></div>
+        </form>
+      `,
+    },
+    eventMovement: {
+      label: 'Nuevo movimiento',
+      html: renderEventMovementOpsForm(events, participants, financeEntities, paymentMethods),
+    },
+    eventParticipant: {
+      label: 'Nuevo participante',
+      html: renderEventParticipantForm(),
+    },
+    paymentMethod: {
+      label: 'Metodo de pago',
+      html: renderPaymentMethodOpsForm(),
+    },
+    service: {
+      label: 'Servicio',
+      html: renderServiceOpsForm(),
+    },
+    financeEntity: {
+      label: 'Entidad financiera',
+      html: `
+        <form class="db-form" data-form="finance-entity-create">
+          <div class="db-form__row">
+            <label class="db-field"><span>Clave</span><input name="entity_key" placeholder="productora_nombre" required /></label>
+            <label class="db-field"><span>Nombre</span><input name="name" required /></label>
+          </div>
+          <div class="db-form__row">
+            <label class="db-field"><span>Tipo</span><select name="entity_type">${[
+              ['producer', 'Productora'],
+              ['internal', 'Interna'],
+              ['partner', 'Socio'],
+              ['other', 'Otra'],
+            ].map(([value, label]) => optionHTML(value, label, 'producer')).join('')}</select></label>
+            <label class="db-field"><span>Status</span><select name="status">${[
+              ['active', 'Activo'],
+              ['inactive', 'Inactivo'],
+            ].map(([value, label]) => optionHTML(value, label, 'active')).join('')}</select></label>
+          </div>
+          <label class="db-field"><span>Notas</span><textarea name="notes" rows="3"></textarea></label>
+          <button class="btn-primary" type="submit">Crear entidad financiera</button>
+        </form>
+      `,
+    },
+    membership: {
+      label: 'Membresías',
+      html: renderMembershipOpsForm(memberships),
+    },
+    userMerge: {
+      label: 'Fusionar usuarios',
+      html: `
+        <form class="db-form" data-form="user-merge">
+          ${renderUserMergeDuplicateAlerts(mergeDuplicateMode)}
+          ${renderUserPicker('keep_user_id', 'User ID histórico a conservar', '', {
+            valueField: 'user_id',
+            placeholder: 'Buscar perfil histórico',
+            displayValue: (user) => `${user.display_name || user.username || user.email || 'Usuario'} · ${user.user_id ?? '-'}`,
+            caption: (user) => `${usernameLabel(user)} · ${user.email ?? 'sin email'}`,
+          })}
+          ${renderUserPicker('duplicate_email', 'Email del perfil duplicado', '', {
+            valueField: 'email',
+            requiredField: 'email',
+            placeholder: 'Buscar email duplicado',
+            displayValue: (user) => `${user.email ?? ''} · ${user.display_name || user.username || 'Usuario'}`,
+            caption: (user) => `${usernameLabel(user)} · ${user.email ?? 'sin email'}`,
+            emptyLabel: 'Sin emails encontrados.',
+          })}
+          <p class="db-empty">La fusión conserva operaciones, sesiones, transacciones, premios, contratos, descargas y puntuaciones del User ID histórico. Del email duplicado solo toma Auth para login.</p>
+          <button class="btn-primary" type="submit">Fusionar usuarios</button>
+          <div class="db-field__hint" data-admin-merge-user-result hidden></div>
+        </form>
+      `,
+    },
+  };
+
+  const selectedForm = opsForms[activeForm] ?? opsForms.session;
+
+  return sectionShell('ERP', 'Operaciones', 'title-erp-ops', `
+    <div class="db-toolbar">
+      <label class="db-field db-field--compact">
+        <span>Formulario</span>
+        <select data-action="erp-ops-form" aria-label="Seleccionar formulario operativo">
+          ${[
+            ['transaction', 'Finanzas'],
+            ['session', 'Sesion'],
+            ['download', 'Descarga'],
+            ['beatSale', 'Beat a la venta'],
+            ['contract', 'Contrato'],
+            ['user', 'Usuario'],
+            ['eventMovement', 'Nuevo movimiento'],
+            ['eventParticipant', 'Nuevo participante'],
+            ['financeEntity', 'Entidad financiera'],
+            ['paymentMethod', 'Metodo de pago'],
+            ['service', 'Servicio'],
+            ['membership', 'Membresías'],
+            ['userMerge', 'Fusionar usuarios'],
+          ].map(([value, label]) => optionHTML(value, label, activeForm)).join('')}
+        </select>
+      </label>
+    </div>
+    <div class="db-admin-grid db-admin-grid--single">
+      <article class="db-card hr-card">
+        <header class="db-card__header"><span class="section-label">${escapeHTML(selectedForm.label)}</span></header>
+        <div class="db-card__inner">${selectedForm.html}</div>
+      </article>
+    </div>
+  `);
+}
+
+function renderPaymentMethodOpsForm() {
+  return `
+    <form class="db-form" data-form="payment-method-create">
+      <div class="db-form__row">
+        <label class="db-field"><span>Clave</span><input name="key" placeholder="NU" required /></label>
+        <label class="db-field"><span>Nombre</span><input name="name" placeholder="NU" required /></label>
+      </div>
+      <div class="db-form__row">
+        <label class="db-field"><span>Status</span><select name="status"><option value="active" selected>active</option><option value="inactive">inactive</option></select></label>
+        <label class="db-field"><span>Orden</span><input name="sort_order" type="number" step="1" value="100" required /></label>
+      </div>
+      <button class="btn-primary" type="submit">Crear metodo</button>
+    </form>
+  `;
+}
+
+function renderServiceOpsForm() {
+  return `
+    <form class="db-form" data-form="service-create">
+      <div class="db-form__row">
+        <label class="db-field"><span>Clave</span><input name="key" placeholder="GRABACION" required /></label>
+        <label class="db-field"><span>Nombre</span><input name="name" placeholder="GRABACIÓN" required /></label>
+      </div>
+      <div class="db-form__row">
+        <label class="db-field"><span>Status</span><select name="status"><option value="active" selected>active</option><option value="inactive">inactive</option></select></label>
+        <label class="db-field"><span>Orden</span><input name="sort_order" type="number" step="1" value="100" required /></label>
+      </div>
+      <div class="db-form__row">
+        <label class="db-check"><input name="show_in_finance" type="checkbox" value="true" checked /> <span>Mostrar en finanzas</span></label>
+        <label class="db-check"><input name="show_in_session" type="checkbox" value="true" /> <span>Mostrar en sesión</span></label>
+      </div>
+      <div class="db-form__row">
+        <label class="db-field"><span>Costo sesión</span><input name="session_cost" type="number" step="0.01" min="0" /></label>
+        <label class="db-field"><span>Minutos sesión</span><input name="session_minutes" type="number" step="1" min="1" /></label>
+      </div>
+      <button class="btn-primary" type="submit">Crear servicio</button>
+    </form>
+  `;
+}
+
+function renderEventParticipantForm() {
+  return `
+    <form class="db-form" data-form="event-participant-create">
+      ${renderErpUserPicker('user_id', 'Usuario / participante')}
+      ${renderUserAutofillFields()}
+      <label class="db-field"><span>Rol general</span><input name="role" placeholder="Inversor, proveedor, venue..." /></label>
+      <label class="db-field"><span>Status</span><select name="status">${['active', 'inactive'].map((status) => optionHTML(status, status, 'active')).join('')}</select></label>
+      <label class="db-field"><span>Notas</span><textarea name="notes" rows="3"></textarea></label>
+      <button class="btn-primary" type="submit">Crear participante</button>
+    </form>
+  `;
+}
+
+async function fetchMembershipOptionsForOps() {
+  try {
+    const memberships = await fetchAllTableEditorRows(
+      'memberships',
+      'id, user_id, username, status, start_date, end_date, weekly_price, sessions_per_week, notes',
+      { field: 'start_date', direction: 'desc' }
+    );
+    state.data.membershipOpsOptions = memberships;
+    return memberships;
+  } catch (error) {
+    console.info('[HR] memberships options unavailable:', error?.message ?? error);
+    state.data.membershipOpsOptions = [];
+    return [];
+  }
+}
+
+function membershipOptionLabel(membership) {
+  const user = (state.data.users ?? []).find((item) => String(item.user_id) === String(membership.user_id));
+  const label = user ? userLabel(user.user_id) : (membership.username || membership.user_id || 'Usuario');
+  const dates = `${formatDisplayDateOnly(membership.start_date)}${membership.end_date ? ` a ${formatDisplayDateOnly(membership.end_date)}` : ''}`;
+  return `${label} · ${String(membership.status ?? 'active').toUpperCase()} · ${dates}`;
+}
+
+function renderDownloadOpsForm(memberships = []) {
+  return `
+    <form class="db-form" data-form="download-create">
+      ${renderErpUserPicker('user_id', 'Usuario')}
+      ${renderUserAutofillFields()}
+      <label class="db-field">
+        <span>¿Corresponde a una membresía?</span>
+        <select name="release_mode" data-download-release-mode>
+          <option value="immediate">No, liberar inmediatamente</option>
+          <option value="membership_delivery">Sí, liberar con un entregable</option>
+        </select>
+      </label>
+      <div class="db-form__row" data-download-membership-fields hidden>
+        <label class="db-field">
+          <span>Membresía</span>
+          <select name="membership_id" data-download-membership-id>
+            <option value="">Seleccionar membresía</option>
+            ${memberships.map((membership) => `
+              <option value="${escapeAttr(membership.id)}" data-membership-user-id="${escapeAttr(membership.user_id ?? '')}">
+                ${escapeHTML(membershipOptionLabel(membership))}
+              </option>
+            `).join('')}
+          </select>
+        </label>
+        <label class="db-field">
+          <span>Entregable / ciclo</span>
+          <select name="membership_cycle_number" data-download-cycle-number>
+            <option value="">Seleccionar ciclo</option>
+            ${renderMembershipCycleOptions()}
+          </select>
+        </label>
+      </div>
+      <label class="db-field"><span>Nombre</span><input name="name" required /></label>
+      <label class="db-field">
+        <span>Origen</span>
+        <select name="source_type" data-download-source-type>
+          <option value="link">Subir link</option>
+          <option value="file">Subir archivo a Cloud</option>
+        </select>
+      </label>
+      <label class="db-field" data-download-link-field><span>Ruta / link</span><input name="storage_path" data-download-storage-path required /></label>
+      <label class="db-field" data-download-file-field hidden>
+        <span>Archivo o carpeta</span>
+        <div class="db-form__actions db-download-source-actions">
+          <input type="file" data-download-file hidden />
+          <input type="file" data-download-folder webkitdirectory directory multiple hidden />
+          <button type="button" class="db-btn-secondary" data-action="download-select-file">Seleccionar archivo</button>
+          <button type="button" class="db-btn-secondary" data-action="download-select-folder">Seleccionar carpeta</button>
+          <button type="button" class="db-btn-secondary" data-download-cloud>Seleccionar desde Cloud</button>
+        </div>
+        <small class="db-field__hint" data-download-source>La carpeta se guardara como carpeta real; sus archivos conservaran su estructura.</small>
+      </label>
+      <label class="db-field"><span>Notas</span><textarea name="notes" rows="3"></textarea></label>
+      <div class="db-upload-progress" data-download-upload-progress hidden>
+        <div class="db-upload-progress__head">
+          <span data-download-upload-progress-label>Esperando archivo</span>
+          <strong data-download-upload-progress-value>0%</strong>
+        </div>
+        <div class="db-upload-progress__track" aria-hidden="true">
+          <span data-download-upload-progress-bar style="width:0%"></span>
+        </div>
+      </div>
+      ${renderOperationCreateActions('CREAR')}
+    </form>
+  `;
+}
+
+function renderMembershipCycleOptions(totalCycles = 24) {
+  return Array.from({ length: totalCycles }, (_, index) => {
+    const cycle = index + 1;
+    const firstWeek = index * 4 + 1;
+    const lastWeek = firstWeek + 3;
+    return optionHTML(String(cycle), `Mes ${cycle} · Semanas ${firstWeek}-${lastWeek}`, '');
+  }).join('');
+}
+
+function renderMembershipOpsForm(memberships = []) {
+  const today = todayDateInputValue();
+  const cancellable = (memberships ?? [])
+    .filter((membership) => !['cancelled', 'expired'].includes(String(membership.status ?? '').toLowerCase()));
+
+  return `
+    <div class="db-membership-ops">
+      <section class="db-membership-ops__block">
+        <h2 class="db-membership-ops__title">Crear membresía</h2>
+          <form class="db-form" data-form="membership-create">
+            ${renderErpUserPicker('user_id', 'Usuario')}
+            ${renderUserAutofillFields()}
+            <div class="db-form__row">
+              <label class="db-field"><span>Inicio</span><input name="start_date" type="date" value="${escapeAttr(today)}" required /></label>
+              <label class="db-field"><span>Término</span><input name="end_date" type="date" /></label>
+            </div>
+            <div class="db-form__row">
+              <label class="db-field"><span>Precio semanal</span><input name="weekly_price" type="number" step="0.01" value="${MEMBERSHIP_WEEKLY_COST}" required /></label>
+              <label class="db-field"><span>Sesiones por semana</span><input name="sessions_per_week" type="number" step="1" min="1" value="1" required /></label>
+            </div>
+            <label class="db-field"><span>Status</span><select name="status">${['active', 'paused', 'cancelled', 'expired'].map((status) => optionHTML(status, status, 'active')).join('')}</select></label>
+            <label class="db-field"><span>Notas</span><textarea name="notes" rows="3"></textarea></label>
+            <button class="btn-primary" type="submit">Crear membresía</button>
+          </form>
+      </section>
+      <section class="db-membership-ops__block">
+        <h2 class="db-membership-ops__title">Entrega de material</h2>
+          <form class="db-form" data-form="membership-delivery">
+            <input type="hidden" name="note_scope" value="delivery" />
+            <label class="db-field">
+              <span>Membresía</span>
+              <select name="membership_id">
+                <option value="">Sin public.memberships / legacy</option>
+                ${memberships.map((membership) => optionHTML(membership.id, membershipOptionLabel(membership), '')).join('')}
+              </select>
+            </label>
+            ${renderErpUserPicker('user_id', 'Usuario')}
+            ${renderUserAutofillFields()}
+            <div class="db-form__row">
+              <label class="db-field"><span>Ciclo</span><input name="cycle_number" type="number" step="1" min="1" value="1" required /></label>
+              <label class="db-field"><span>Fecha de entrega</span><input name="delivered_at" type="date" value="${escapeAttr(today)}" required /></label>
+            </div>
+            <label class="db-field"><span>Notas de entrega</span><textarea name="notes" rows="3"></textarea></label>
+            <button class="btn-primary" type="submit">Registrar entrega</button>
+          </form>
+      </section>
+      <section class="db-membership-ops__block">
+        <h2 class="db-membership-ops__title">Cancelar membresía</h2>
+          <form class="db-form" data-form="membership-cancel">
+            <label class="db-field">
+              <span>Membresía</span>
+              <select name="membership_id" required>
+                <option value="">Seleccionar membresía</option>
+                ${cancellable.map((membership) => optionHTML(membership.id, membershipOptionLabel(membership), '')).join('')}
+              </select>
+            </label>
+            <label class="db-field"><span>Fecha de término</span><input name="end_date" type="date" value="${escapeAttr(today)}" required /></label>
+            <label class="db-field"><span>Notas de cancelación</span><textarea name="notes" rows="3"></textarea></label>
+            <button class="db-btn-danger" type="submit">Cancelar membresía</button>
+          </form>
+      </section>
+    </div>
+  `;
+}
+
+function renderBeatSaleOpsForm() {
+  return `
+    <form class="db-form" data-form="beat-sale-create">
+      <div class="db-form__row">
+        <label class="db-field"><span>Nombre del beat</span><input name="name" required /></label>
+        <label class="db-field"><span>Slug</span><input name="slug" placeholder="se genera si lo dejas vacio" /></label>
+      </div>
+      <div class="db-form__row">
+        <label class="db-field"><span>Precio MXN</span><input name="price" type="number" min="0" step="0.01" required /></label>
+        <label class="db-field"><span>Stock</span><input name="stock" type="number" min="0" step="1" placeholder="vacio = ilimitado" /></label>
+      </div>
+      <label class="db-field"><span>Archivo de audio</span><input name="beat_file" type="file" accept="${escapeAttr(BEAT_AUDIO_ACCEPT)}" required /><button type="button" class="db-btn-secondary" data-beat-sale-cloud>Seleccionar desde Cloud</button><small class="db-field__hint" data-beat-sale-source>Selecciona un archivo de audio.</small></label>
+      <label class="db-field"><span>Descripcion</span><textarea name="description" rows="3" placeholder="Licencia, mood, BPM o notas"></textarea></label>
+      <div class="db-form__row">
+        <label class="db-check"><input name="featured" type="checkbox" /> <span>Featured</span></label>
+        <label class="db-check"><input name="is_active" type="checkbox" checked /> <span>Activo en tienda</span></label>
+      </div>
+      <div class="db-upload-progress" data-beat-upload-progress hidden>
+        <div class="db-upload-progress__head">
+          <span data-beat-upload-progress-label>Esperando archivo</span>
+          <strong data-beat-upload-progress-value>0%</strong>
+        </div>
+        <div class="db-upload-progress__track" aria-hidden="true">
+          <span data-beat-upload-progress-bar style="width:0%"></span>
+        </div>
+      </div>
+      <button class="btn-primary" type="submit">Subir beat y publicar</button>
+    </form>
+  `;
+}
+
+function renderOperationCreateActions(createLabel = 'CREAR') {
+  return `
+    <div class="db-form__actions">
+      <button class="btn-primary" type="submit" data-operation-action="create-share">CREAR y COMPARTIR COMPROBANTE</button>
+      <button class="db-btn-secondary" type="submit" data-operation-action="create">${escapeHTML(createLabel)}</button>
+    </div>
+  `;
+}
+
+function renderTransactionForm(formName, paymentMethods = state.data.paymentMethods ?? [], services = state.data.services ?? []) {
+  const today = todayDateInputValue();
+  return `
+    <form class="db-form" data-form="${escapeAttr(formName)}">
+      ${renderErpUserPicker('user_id', 'Usuario')}
+      ${renderUserAutofillFields()}
+      <div class="db-form__row">
+        <label class="db-field"><span>Tipo</span><select name="type" required>${ERP_TYPE_OPTIONS.map((type) => optionHTML(type, type, '')).join('')}</select></label>
+        <label class="db-field"><span>Servicio</span><select name="service" data-transaction-service required>${renderServiceOptions(services)}</select></label>
+      </div>
+      <div class="db-form__row">
+        <label class="db-field"><span>Monto</span><input name="amount" type="number" step="0.01" required /></label>
+        <label class="db-field"><span>Concepto</span><select name="concept" data-transaction-concept required>${TRANSACTION_CONCEPT_OPTIONS.map((concept) => optionHTML(concept, concept, '')).join('')}</select></label>
+      </div>
+      <label class="db-field" data-custom-concept-wrap hidden><span>Concepto personalizado</span><input name="concept_custom" data-custom-concept /></label>
+      <label class="db-field"><span>Fecha</span><input name="date" type="date" value="${escapeAttr(today)}" required /></label>
+      <div class="db-form__row">
+        <label class="db-field"><span>Via</span><select name="via">${renderPaymentMethodOptions(paymentMethods)}</select></label>
+        <label class="db-field"><span>ID transaccion</span><input name="id_trans" /></label>
+      </div>
+      <label class="db-field"><span>Notas</span><textarea name="notes" rows="3"></textarea></label>
+      ${renderOperationCreateActions('CREAR')}
+    </form>
+  `;
+}
+
+function getFinanceFilters() {
+  const now = new Date();
+  return {
+    month: persistedDataValue('financeMonth', ''),
+    year: persistedDataValue('financeYear', String(now.getFullYear())),
+    type: persistedDataValue('financeType', 'ambos'),
+    comparison: persistedDataValue('financeComparison', 'previous-period'),
+    scope: persistedDataValue('financeScope', 'studio'),
+    studio: persistedDataValue('financeStudio', 'IXT'),
+    eventId: persistedDataValue('financeEventId', ''),
+  };
+}
+
+function getEventFinanceFilters(filters = getFinanceFilters()) {
+  return {
+    ...filters,
+    month: persistedDataValue('financeMonth', ''),
+    year: persistedDataValue('financeYear', ''),
+  };
+}
+
+async function fetchTransactions(filters, userId = null) {
+  let query = supabase
+    .from('transactions')
+    .select('*')
+    .order('date', { ascending: false });
+
+  query = applyFinanceDateRange(query, filters);
+
+  if (filters.type === 'ingresos') query = query.in('type', ['INGRESO', 'income', 'ingresos']);
+  if (filters.type === 'egresos') query = query.in('type', ['EGRESO', 'expense', 'egresos']);
+  if (userId) query = query.eq('user_id', userId);
+
+  return query;
+}
+
+async function ensureFinanceEventsLoaded() {
+  if (Array.isArray(state.data.financeEvents)) return state.data.financeEvents;
+
+  state.data.financeEvents = await fetchAdminEventFinanceOptions('erp finance');
+  return state.data.financeEvents;
+}
+
+async function fetchFinanceTransactions(filters, events = []) {
+  if (filters.scope === 'studio') {
+    return buildFinanceTransactionQuery('transactions', filters).eq('studio', filters.studio);
+  }
+
+  return fetchHrEventFinanceTransactions(filters, filters.eventId, events);
+}
+
+async function fetchFinanceComparisonTransactions(filters, events = []) {
+  const comparisonFilters = getFinanceComparisonFilters(filters);
+  if (!comparisonFilters) return [];
+
+  const result = await fetchFinanceTransactions(comparisonFilters, events);
+  if (result?.error) {
+    console.info('[HR] finance comparison unavailable:', result.error.message);
+    return [];
+  }
+  return result?.data ?? [];
+}
+
+async function fetchFinanceTrendTransactions(filters) {
+  if (filters?.scope !== 'studio' || !filters.studio) return [];
+
+  const anchor = financeTrendAnchor(filters);
+  const start = new Date(anchor.getFullYear(), anchor.getMonth() - 11, 1);
+  const end = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 1);
+  const startValue = start.toISOString().slice(0, 10);
+  const endValue = end.toISOString().slice(0, 10);
+  const { data, error } = await supabase
+    .from('transactions')
+    .select('*')
+    .eq('studio', filters.studio)
+    .gte('date', startValue)
+    .lt('date', endValue)
+    .order('date', { ascending: true });
+
+  if (error) {
+    console.info('[HR] finance trend unavailable:', error.message);
+    return [];
+  }
+  return data ?? [];
+}
+
+async function fetchFinanceSessions(filters) {
+  let query = supabase
+    .from('sessions')
+    .select('id, session_date, user_id, username, status, type, hour, start, end, sc_end, cost')
+    .order('session_date', { ascending: false });
+
+  query = applyFinanceDateRange(query, filters, 'session_date');
+  const { data, error } = await query;
+  if (error) {
+    console.info('[HR] finance sessions unavailable:', error.message);
+    return [];
+  }
+  return data ?? [];
+}
+
+function getFinanceComparisonFilters(filters) {
+  if (!filters?.year) return null;
+
+  const comparison = filters.comparison || 'previous-period';
+  const currentYear = Number(filters.year);
+  const currentMonth = filters.month ? Number(filters.month) : null;
+  if (!Number.isFinite(currentYear)) return null;
+
+  if (currentMonth && Number.isFinite(currentMonth)) {
+    const offset = comparison === 'same-period-last-year' ? 12 : 1;
+    const date = new Date(currentYear, currentMonth - 1 - offset, 1);
+    return {
+      ...filters,
+      year: String(date.getFullYear()),
+      month: String(date.getMonth() + 1).padStart(2, '0'),
+    };
+  }
+
+  return {
+    ...filters,
+    year: String(currentYear - (comparison === 'same-period-last-year' ? 1 : 1)),
+    month: '',
+  };
+}
+
+function buildFinanceTransactionQuery(tableName, filters) {
+  let query = supabase
+    .from(tableName)
+    .select('*')
+    .order(tableName === 'hr_transactions' ? 'movement_date' : 'date', { ascending: false });
+
+  query = applyFinanceDateRange(query, filters, tableName === 'hr_transactions' ? 'movement_date' : 'date');
+
+  if (tableName === 'hr_transactions') {
+    if (filters.type === 'ingresos') query = query.eq('movement_type', 'income');
+    if (filters.type === 'egresos') query = query.eq('movement_type', 'expense');
+  } else {
+    if (filters.type === 'ingresos') query = query.in('type', ['INGRESO', 'income', 'ingresos']);
+    if (filters.type === 'egresos') query = query.in('type', ['EGRESO', 'expense', 'egresos']);
+  }
+
+  return query;
+}
+
+async function fetchHrEventFinanceTransactions(filters, eventId, events = []) {
+  const selectedEvent = events.find((event) => String(event.id ?? event.event_id) === String(eventId));
+  let query = buildFinanceTransactionQuery('hr_transactions', filters);
+
+  if (selectedEvent?.id || selectedEvent?.event_id) {
+    query = query.eq('event_id', selectedEvent.id ?? selectedEvent.event_id);
+  } else if (selectedEvent?.event_key || eventId) {
+    query = query.eq('event_key', selectedEvent?.event_key ?? eventId);
+  }
+
+  return query;
+}
+
+function normalizeEventKey(value) {
+  return String(value ?? '').trim().toUpperCase();
+}
+
+function applyFinanceDateRange(query, filters, dateField = 'date') {
+  if (filters.year && filters.month) {
+    const start = `${filters.year}-${filters.month}-01`;
+    const endDate = new Date(Number(filters.year), Number(filters.month), 1);
+    const end = endDate.toISOString().slice(0, 10);
+    return query.gte(dateField, start).lt(dateField, end);
+  }
+
+  if (filters.year) {
+    return query.gte(dateField, `${filters.year}-01-01`).lt(dateField, `${Number(filters.year) + 1}-01-01`);
+  }
+
+  return query;
+}
+
+function financePeriodLabel(filters) {
+  if (filters.year && filters.month) return `${filters.month}/${filters.year}`;
+  if (filters.year) return `Todos los meses de ${filters.year}`;
+  return 'Historico completo';
+}
+
+function renderFinanceScopeFilters(filters, events = []) {
+  const keyedEvents = events.filter((event) => event.id || event.event_id || event.event_key);
+  const secondaryOptions = filters.scope === 'events'
+    ? (keyedEvents.length
+      ? keyedEvents.map((event) => [String(event.id ?? event.event_id ?? event.event_key), eventLabel(event)])
+      : [['', 'Sin eventos disponibles']])
+    : FINANCE_STUDIO_SOURCES.map((item) => [item.value, item.label]);
+
+  const secondaryKey = filters.scope === 'events' ? 'financeEventId' : 'financeStudio';
+  const secondaryValue = filters.scope === 'events' ? filters.eventId : filters.studio;
+  const secondaryLabel = filters.scope === 'events' ? 'Evento' : 'Estudio';
+
+  return renderHrDisclosure({
+    key: 'finance.toolbar.scope',
+    title: 'Origen y exportación',
+    meta: secondaryLabel,
+    className: 'db-finance-toolbar-disclosure',
+    defaultOpen: financeToolbarIsOpen('scope'),
+    body: `<div class="db-toolbar hr-table-toolbar">
+        <label class="db-field db-field--compact">
+          <span>Origen</span>
+          <select data-action="finance-filter" data-filter-key="financeScope">
+            ${optionHTML('studio', 'Estudio', filters.scope)}
+            ${optionHTML('events', 'Eventos', filters.scope)}
+          </select>
+        </label>
+        <label class="db-field db-field--compact">
+          <span>${escapeHTML(secondaryLabel)}</span>
+          <select data-action="finance-filter" data-filter-key="${escapeAttr(secondaryKey)}">
+            ${secondaryOptions.map(([value, label]) => optionHTML(value, label, secondaryValue)).join('')}
+          </select>
+        </label>
+        <button class="db-btn-secondary" type="button" data-action="export-finance-pdf">Exportar PDF</button>
+      </div>`,
+  });
+}
+
+function renderFinanceFilters(filters, options = {}) {
+  const years = Array.from({ length: 6 }, (_, i) => String(new Date().getFullYear() - i));
+  const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+  const comparisonField = options.showComparison === false ? '' : `
+      <label class="db-field db-field--compact"><span>Comparar con</span><select data-action="finance-filter" data-filter-key="financeComparison">${[
+        ['previous-period', filters.month ? 'Periodo anterior' : 'Año anterior'],
+        ['same-period-last-year', filters.month ? 'Mismo mes del año anterior' : 'Mismo periodo del año anterior'],
+      ].map(([value, label]) => optionHTML(value, label, filters.comparison)).join('')}</select></label>`;
+  return renderHrDisclosure({
+    key: 'finance.toolbar.period',
+    title: 'Periodo y comparación',
+    meta: financePeriodLabel(filters),
+    className: 'db-finance-toolbar-disclosure',
+    defaultOpen: financeToolbarIsOpen('period'),
+    body: `<div class="db-toolbar hr-table-toolbar">
+        <label class="db-field db-field--compact"><span>Mes</span><select data-action="finance-filter" data-filter-key="financeMonth">${optionHTML('', 'Todos los meses', filters.month)}${months.map((month) => optionHTML(month, month, filters.month)).join('')}</select></label>
+        <label class="db-field db-field--compact"><span>Año</span><select data-action="finance-filter" data-filter-key="financeYear">${optionHTML('', 'Todos los años', filters.year)}${years.map((year) => optionHTML(year, year, filters.year)).join('')}</select></label>
+        <label class="db-field db-field--compact"><span>Tipo</span><select data-action="finance-filter" data-filter-key="financeType">${[
+          ['ambos', 'Ingresos y egresos'],
+          ['ingresos', 'Ingresos'],
+          ['egresos', 'Egresos'],
+        ].map(([value, label]) => optionHTML(value, label, filters.type)).join('')}</select></label>
+        ${comparisonField}
+      </div>`,
+  });
+}
+
+function financeToolbarIsOpen(key) {
+  const sharedState = getHrDisclosureState(`finance.toolbar.${key}`);
+  if (sharedState !== null) return sharedState;
+  const stored = persistedDataValue(`financeToolbar:${key}`, null);
+  return stored === null ? false : Boolean(stored);
+}
+
+function renderFinanceMetrics(transactions, amountGetter = transactionAmount, options = {}) {
+  const totals = financeTotals(transactions, amountGetter, options);
+  const { ingresos, egresos, balance, hasExplicitIncomeExpense } = totals;
+  const showIncomeExpenseAsNE = options.balanceFromAmountWhenNoIncomeExpense && !hasExplicitIncomeExpense;
+  const max = Math.max(Math.abs(ingresos), Math.abs(egresos), Math.abs(balance), 1);
+  const clients = topClients(transactions, amountGetter);
+
+  return `
+    <div class="db-grid db-grid--3col db-finance-summary">
+      ${renderStatCard('Total ingresos', showIncomeExpenseAsNE ? 'NE' : money(ingresos))}
+      ${renderStatCard('Total egresos', showIncomeExpenseAsNE ? 'NE' : money(egresos))}
+      ${renderStatCard('Balance', money(balance))}
+    </div>
+    <div class="db-grid db-grid--2col db-finance-dashboard">
+      <article class="db-card hr-card">
+        <header class="db-card__header"><span class="section-label">Ingresos vs egresos</span></header>
+        <div class="db-card__inner">
+          <div class="db-bar-chart">
+            <div class="db-finance-bar--income"><span>Ingresos</span><i style="--bar:${showIncomeExpenseAsNE ? 0 : Math.round((ingresos / max) * 100)}%"></i><strong>${showIncomeExpenseAsNE ? 'NE' : money(ingresos)}</strong></div>
+            <div class="db-finance-bar--expense"><span>Egresos</span><i style="--bar:${showIncomeExpenseAsNE ? 0 : Math.round((egresos / max) * 100)}%"></i><strong>${showIncomeExpenseAsNE ? 'NE' : money(egresos)}</strong></div>
+          </div>
+        </div>
+      </article>
+      <article class="db-card hr-card">
+        <header class="db-card__header"><span class="section-label">Top clientes</span></header>
+        <ul class="db-card-list hr-resource-list" role="list">
+          ${clients.length ? clients.map((client) => `<li class="db-card-list__item hr-list-item"><span class="db-card-list__label">${escapeHTML(client.label)}</span><span class="db-card-list__value">${money(client.total)}</span></li>`).join('') : '<li class="db-empty">Sin clientes en el periodo.</li>'}
+        </ul>
+      </article>
+    </div>
+  `;
+}
+
+function renderStudioFinanceDashboard(transactions, comparisonRows, sessions, filters, trendRows = []) {
+  const totals = financeTotals(transactions, transactionAmount);
+  const goals = financeGoalsForStudio(filters.studio);
+  const sources = financeSourceBreakdown(transactions);
+  const buyers = financeBuyerBreakdown(transactions);
+  const usage = financeUsageMetrics(transactions, sessions);
+  const studioLabel = FINANCE_STUDIO_SOURCES.find((item) => item.value === filters.studio)?.label ?? filters.studio;
+  const incomeGoal = Number(goals.income || 0);
+  const incomeProgress = financeGoalProgress(totals.ingresos, incomeGoal);
+  const goalText = incomeGoal > 0
+    ? `Llevas ${incomeProgress}% de la meta de ingresos.`
+    : 'Define una meta de ingresos cobrados para medir el avance.';
+  const weeklyNeed = incomeGoal > 0 ? Math.max(0, incomeGoal - totals.ingresos) / financeWeeksRemaining(filters) : 0;
+
+  return `
+    <div class="db-finance-dashboard db-finance-dashboard--studio" data-finance-studio="${escapeAttr(filters.studio)}">
+      <div class="db-grid db-grid--4col db-finance-summary db-finance-kpis" aria-label="Resumen financiero de ${escapeAttr(studioLabel)}">
+        ${renderFinanceKpiCard('Ingresos cobrados', money(totals.ingresos), 'Entradas registradas en el periodo', 'income')}
+        ${renderFinanceKpiCard('Egresos pagados', money(totals.egresos), 'Costos registrados en el periodo', 'expense')}
+        ${renderFinanceKpiCard('Flujo neto del periodo', money(totals.balance), 'Ingresos cobrados menos egresos pagados', totals.balance >= 0 ? 'net' : 'negative')}
+        <article class="db-card hr-card db-finance-kpi db-finance-kpi--goal">
+          <div class="db-card__inner">
+            <span class="section-label">Avance de meta</span>
+            <strong>${incomeGoal > 0 ? `${incomeProgress}%` : 'Sin meta'}</strong>
+            <span class="db-finance-kpi__note">${escapeHTML(goalText)}</span>
+            ${incomeGoal > 0 ? `<span class="db-finance-kpi__sub">${money(totals.ingresos)} de ${money(incomeGoal)}</span>` : ''}
+          </div>
+        </article>
+      </div>
+
+      <div class="db-finance-layout">
+        ${renderHrDisclosure({
+          key: 'finance.goals',
+          className: 'db-finance-panel db-finance-panel-disclosure db-finance-mobile-disclosure db-finance-goals-panel',
+          defaultOpen: true,
+          responsiveOnly: true,
+          summary: '<span class="db-finance-disclosure-heading"><span class="section-label">Metas del estudio</span><strong>Qué falta para llegar</strong></span><small class="db-finance-panel__badge">Solo en este navegador</small>',
+          body: `<div class="db-card__inner">
+            <p class="db-finance-copy">Las metas se guardan como preferencia local. La meta de utilidad no se interpreta como utilidad contable mientras falten egresos.</p>
+            ${incomeGoal > 0
+              ? `<div class="db-finance-goal-callout"><strong>${money(Math.max(0, incomeGoal - totals.ingresos))}</strong><span>restante para ingresos cobrados</span><small>${money(weeklyNeed)} por semana al ritmo necesario</small></div>`
+              : '<div class="db-finance-goal-callout db-finance-goal-callout--empty"><strong>Configura tus metas</strong><span>ingresos cobrados, utilidad y horas vendidas</span></div>'}
+            <div class="db-finance-goal-notes">
+              <span>Meta de utilidad: ${Number(goals.profit || 0) > 0 ? money(goals.profit) : 'sin definir'} <small>(referencia, no utilidad contable)</small></span>
+              <span>Meta de horas vendidas: ${Number(goals.hours || 0) > 0 ? `${Number(goals.hours)} h` : 'sin definir'}</span>
+            </div>
+            <details class="db-finance-goals-editor">
+              <summary>Editar metas</summary>
+              <form class="db-form" data-form="finance-goals">
+                <div class="db-form__row">
+                  <label class="db-field"><span>Ingresos cobrados (MXN)</span><input name="income" type="number" min="0" step="100" value="${escapeAttr(incomeGoal || '')}" placeholder="Ej. 30000" /></label>
+                  <label class="db-field"><span>Utilidad objetivo (MXN)</span><input name="profit" type="number" min="0" step="100" value="${escapeAttr(Number(goals.profit || 0) || '')}" placeholder="Se habilita con egresos completos" /></label>
+                </div>
+                <label class="db-field"><span>Horas vendidas</span><input name="hours" type="number" min="0" step="1" value="${escapeAttr(Number(goals.hours || 0) || '')}" placeholder="Ej. 80" /></label>
+                <button class="db-btn-secondary" type="submit">Guardar metas locales</button>
+              </form>
+            </details>
+          </div>`,
+        })}
+
+        ${renderHrDisclosure({
+          key: 'finance.services',
+          className: 'db-finance-panel db-finance-panel-disclosure db-finance-mobile-disclosure',
+          defaultOpen: true,
+          responsiveOnly: true,
+          summary: '<span class="db-finance-disclosure-heading"><span class="section-label">De dónde viene el dinero</span><strong>Servicios y categorías</strong></span>',
+          body: `<div class="db-card__inner db-finance-breakdown">
+            ${sources.length ? sources.map((source) => `
+              <div class="db-finance-breakdown__row">
+                <div><strong>${escapeHTML(source.label)}</strong><span>${source.share}% de ingresos</span></div>
+                <i style="--bar:${source.share}%" aria-hidden="true"></i>
+                <b>${money(source.total)}</b>
+              </div>
+            `).join('') : '<p class="db-empty">Sin ingresos categorizados en el periodo.</p>'}
+          </div>`,
+        })}
+      </div>
+
+      <div class="db-finance-layout">
+        ${renderFinanceComparisonPanel(transactions, comparisonRows, filters)}
+        ${renderHrDisclosure({
+          key: 'finance.usage',
+          className: 'db-finance-panel db-finance-panel-disclosure db-finance-mobile-disclosure db-finance-usage',
+          defaultOpen: true,
+          responsiveOnly: true,
+          summary: '<span class="db-finance-disclosure-heading"><span class="section-label">Uso del estudio</span><strong>Capacidad y sesiones</strong></span>',
+          body: `<div class="db-card__inner db-finance-usage__grid">
+            ${renderFinanceUsageMetric('Sesiones registradas', usage.sessions ? String(usage.sessions) : 'Sin datos', 'con fecha en el periodo')}
+            ${renderFinanceUsageMetric('Horas con horario', usage.hours !== null ? `${usage.hours} h${Number(goals.hours || 0) > 0 ? ` / ${Number(goals.hours)} h` : ''}` : 'Sin datos', usage.hours !== null && Number(goals.hours || 0) > 0 ? `${financeGoalProgress(usage.hours, goals.hours)}% de meta de horas` : usage.hours !== null ? 'a partir de inicio y fin' : 'faltan horarios capturados')}
+            ${renderFinanceUsageMetric('Ingreso promedio', usage.averageIncome ? money(usage.averageIncome) : 'Sin datos', 'por movimiento de ingreso')}
+            ${renderFinanceUsageMetric('Ocupación', 'Sin datos', 'captura disponibilidad para medirla')}
+          </div>`,
+        })}
+      </div>
+
+      <div class="db-finance-layout db-finance-layout--extended">
+        ${renderHrDisclosure({
+          key: 'finance.buyers',
+          className: 'db-finance-panel db-finance-panel-disclosure db-finance-mobile-disclosure db-finance-buyers',
+          defaultOpen: true,
+          responsiveOnly: true,
+          summary: '<span class="db-finance-disclosure-heading"><span class="section-label">Clientes</span><strong>Usuarios que hicieron compras</strong></span>',
+          body: `<div class="db-card__inner db-finance-buyers__inner">
+            ${buyers.length ? `<ol class="db-finance-buyers__list">${buyers.map((buyer, index) => `
+              <li class="db-finance-buyers__row">
+                <span class="db-finance-buyers__rank">${index + 1}</span>
+                <span class="db-finance-buyers__name">${escapeHTML(buyer.label)}</span>
+                <strong>${money(buyer.total)}</strong>
+              </li>
+            `).join('')}</ol>` : '<p class="db-empty">Sin compras identificadas en el periodo.</p>'}
+          </div>`,
+        })}
+
+        ${renderFinanceTrendPanel(trendRows)}
+      </div>
+    </div>
+  `;
+}
+
+function renderFinanceKpiCard(label, value, note, tone = 'neutral') {
+  return `
+    <article class="db-card hr-card db-finance-kpi db-finance-kpi--${escapeAttr(tone)}">
+      <div class="db-card__inner">
+        <span class="section-label">${escapeHTML(label)}</span>
+        <strong>${escapeHTML(value)}</strong>
+        <span class="db-finance-kpi__note">${escapeHTML(note)}</span>
+      </div>
+    </article>
+  `;
+}
+
+function renderFinanceComparisonPanel(currentRows, comparisonRows, filters) {
+  const current = financeTotals(currentRows);
+  const comparison = financeTotals(comparisonRows);
+  const comparisonFilters = getFinanceComparisonFilters(filters);
+  const label = comparisonFilters ? financePeriodLabel(comparisonFilters) : 'periodo comparable';
+  const hasComparison = comparisonRows.length > 0;
+  const metrics = [
+    ['Ingresos cobrados', current.ingresos, comparison.ingresos],
+    ['Egresos pagados', current.egresos, comparison.egresos],
+    ['Flujo neto', current.balance, comparison.balance],
+  ];
+
+  return renderHrDisclosure({
+    key: 'finance.comparison',
+    className: 'db-finance-panel db-finance-panel-disclosure db-finance-mobile-disclosure db-finance-comparison',
+    defaultOpen: true,
+    responsiveOnly: true,
+    summary: `<span class="db-finance-disclosure-heading"><span class="section-label">Comparación</span><strong>Contra ${escapeHTML(label)}</strong></span>`,
+    body: `<div class="db-card__inner">
+        ${hasComparison ? metrics.map(([metric, value, base]) => {
+          const delta = financeDelta(value, base);
+          return `<div class="db-finance-comparison__row"><span>${escapeHTML(metric)}</span><strong>${money(value)}</strong><em class="db-finance-delta db-finance-delta--${escapeAttr(delta.tone)}">${escapeHTML(delta.label)}</em></div>`;
+        }).join('') : '<p class="db-empty">No hay datos suficientes para comparar este periodo.</p>'}
+        <small class="db-finance-footnote">La comparación usa los mismos filtros de estudio y tipo.</small>
+      </div>`,
+  });
+}
+
+function renderFinanceTrendPanel(trendRows, filters = state.data.erpFinanceFilters ?? {}) {
+  const model = financeTrendModel(trendRows, filters);
+  return renderHrDisclosure({
+    key: 'finance.trend',
+    className: 'db-finance-panel db-finance-panel-disclosure db-finance-mobile-disclosure db-finance-trend',
+    defaultOpen: true,
+    responsiveOnly: true,
+    summary: '<span class="db-finance-disclosure-heading"><span class="section-label">Tendencia</span><strong>Últimos 12 meses</strong></span>',
+    body: `<div class="db-card__inner db-finance-trend__inner">
+      ${model.hasData ? renderFinanceTrendChart(model) : '<p class="db-empty">Sin movimientos suficientes para construir la tendencia.</p>'}
+      <small class="db-finance-footnote">La base actual registra la venta total como ingresos; la utilidad es ingresos menos egresos. Las líneas adicionales corresponden a servicios y categorías.</small>
+    </div>`,
+  });
+}
+
+function financeBuyerBreakdown(transactions) {
+  const totals = new Map();
+  transactions
+    .filter((tx) => normalizeTransactionType(tx.type) === 'INGRESO')
+    .forEach((tx) => {
+      const label = clientLabelForTransaction(tx);
+      totals.set(label, (totals.get(label) || 0) + transactionAmount(tx));
+    });
+
+  return [...totals.entries()]
+    .map(([label, total]) => ({ label, total }))
+    .sort((a, b) => b.total - a.total);
+}
+
+function financeTrendAnchor(filters = {}) {
+  const now = new Date();
+  if (filters.year && filters.month) {
+    return new Date(Number(filters.year), Number(filters.month) - 1, 1);
+  }
+  if (filters.year) return new Date(Number(filters.year), 11, 1);
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
+function financeTrendModel(rows = [], filters = {}) {
+  const anchor = financeTrendAnchor(filters);
+  const months = Array.from({ length: 12 }, (_, index) => new Date(anchor.getFullYear(), anchor.getMonth() - 11 + index, 1));
+  const keys = months.map((month) => `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`);
+  const totalsByMonth = new Map(keys.map((key) => [key, { income: 0, expense: 0, categories: new Map() }]));
+
+  (rows ?? []).forEach((tx) => {
+    const key = String(tx?.date ?? '').slice(0, 7);
+    const month = totalsByMonth.get(key);
+    if (!month) return;
+    const amount = transactionAmount(tx);
+    const type = normalizeTransactionType(tx.type);
+    if (type === 'EGRESO') {
+      month.expense += amount;
+      return;
+    }
+    if (type !== 'INGRESO') return;
+    month.income += amount;
+    const service = String(tx.service ?? '').trim();
+    if (!service) return;
+    month.categories.set(service, (month.categories.get(service) || 0) + amount);
+  });
+
+  const income = keys.map((key) => totalsByMonth.get(key).income);
+  const expense = keys.map((key) => totalsByMonth.get(key).expense);
+  const categories = [...new Set(keys.flatMap((key) => [...totalsByMonth.get(key).categories.keys()]))]
+    .sort((a, b) => {
+      const totalA = keys.reduce((sum, key) => sum + (totalsByMonth.get(key).categories.get(a) || 0), 0);
+      const totalB = keys.reduce((sum, key) => sum + (totalsByMonth.get(key).categories.get(b) || 0), 0);
+      return totalB - totalA;
+    });
+  const series = [
+    { label: 'Venta total', values: income, color: '#f0ece4' },
+    { label: 'Utilidad', values: income.map((value, index) => value - expense[index]), color: '#ff4fa3' },
+    { label: 'Ingresos', values: income, color: '#00f397' },
+    { label: 'Egresos', values: expense, color: '#ff304f' },
+    ...categories.map((category, index) => ({
+      label: category,
+      values: keys.map((key) => totalsByMonth.get(key).categories.get(category) || 0),
+      color: ['#53c7ff', '#ffc247', '#b992ff', '#ff8f5a', '#7ee787', '#d7a9ff', '#70e1c8'][index % 7],
+    })),
+  ];
+  const allValues = series.flatMap((item) => item.values).filter((value) => Number.isFinite(value));
+  return {
+    labels: months.map((month) => month.toLocaleDateString('es-MX', { month: 'short', year: '2-digit' }).replace('.', '')),
+    series,
+    min: Math.min(0, ...allValues),
+    max: Math.max(1, ...allValues),
+    hasData: allValues.some((value) => value !== 0),
+  };
+}
+
+function renderFinanceTrendChart(model) {
+  const width = 720;
+  const height = 280;
+  const left = 54;
+  const right = 14;
+  const top = 16;
+  const bottom = 48;
+  const chartWidth = width - left - right;
+  const chartHeight = height - top - bottom;
+  const range = Math.max(1, model.max - model.min);
+  const xFor = (index) => left + (chartWidth * index / Math.max(1, model.labels.length - 1));
+  const yFor = (value) => top + ((model.max - value) / range) * chartHeight;
+  const grid = Array.from({ length: 5 }, (_, index) => {
+    const value = model.max - ((model.max - model.min) * index / 4);
+    const y = yFor(value);
+    return `<line x1="${left}" y1="${y.toFixed(1)}" x2="${width - right}" y2="${y.toFixed(1)}" class="db-finance-trend__grid-line" /><text x="${left - 8}" y="${(y + 3).toFixed(1)}" text-anchor="end" class="db-finance-trend__axis-label">${escapeHTML(money(value))}</text>`;
+  }).join('');
+  const labels = model.labels.map((label, index) => `<text x="${xFor(index).toFixed(1)}" y="${height - 18}" text-anchor="middle" class="db-finance-trend__axis-label">${escapeHTML(label)}</text>`).join('');
+  const lines = model.series.map((series, index) => {
+    const points = series.values.map((value, index) => `${xFor(index).toFixed(1)},${yFor(value).toFixed(1)}`).join(' ');
+    return `<polyline points="${points}" fill="none" stroke="${series.color}" class="db-finance-trend__line" data-finance-trend-line="${index}" />`;
+  }).join('');
+  const legend = model.series.map((series, index) => `<button class="db-finance-trend__legend-item" type="button" data-finance-trend-series="${index}" aria-pressed="false"><i style="--trend-color:${series.color}" aria-hidden="true"></i><span>${escapeHTML(series.label)}</span></button>`).join('');
+
+  return `<div class="db-finance-trend__chart-wrap" data-finance-trend>
+    <svg class="db-finance-trend__chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Gráfica lineal de ventas, utilidad, ingresos, egresos y categorías de los últimos 12 meses">
+      ${grid}${labels}${lines}
+    </svg>
+    <div class="db-finance-trend__legend" aria-label="Leyenda de la gráfica">${legend}</div>
+  </div>`;
+}
+
+function renderFinanceUsageMetric(label, value, note) {
+  return `<div class="db-finance-usage__metric"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong><small>${escapeHTML(note)}</small></div>`;
+}
+
+function financeGoalsForStudio(studio) {
+  const allGoals = persistedDataValue('financeGoalsByStudio', {});
+  const stored = allGoals && typeof allGoals === 'object' ? allGoals[studio] : null;
+  return { ...FINANCE_GOAL_DEFAULTS, ...(stored || {}) };
+}
+
+function financeGoalProgress(value, target) {
+  if (!(Number(target) > 0)) return 0;
+  return Math.round(Math.max(0, Math.min(100, (Number(value || 0) / Number(target)) * 100)));
+}
+
+function financeWeeksRemaining(filters) {
+  const now = new Date();
+  const year = Number(filters.year);
+  const month = filters.month ? Number(filters.month) - 1 : now.getMonth();
+  if (year !== now.getFullYear() || (filters.month && month !== now.getMonth())) return 1;
+  const end = filters.month ? new Date(year, month + 1, 0) : new Date(year, 11, 31);
+  return Math.max(1, Math.ceil((end.getTime() - now.getTime()) / (7 * 24 * 60 * 60 * 1000)));
+}
+
+function financeSourceBreakdown(transactions) {
+  const totals = new Map();
+  transactions
+    .filter((tx) => normalizeTransactionType(tx.type) === 'INGRESO')
+    .forEach((tx) => {
+      const label = String(tx.service || tx.concept || 'Sin categoría').trim() || 'Sin categoría';
+      totals.set(label, (totals.get(label) || 0) + transactionAmount(tx));
+    });
+  const total = [...totals.values()].reduce((sum, value) => sum + value, 0);
+  return [...totals.entries()]
+    .map(([label, value]) => ({ label, total: value, share: total > 0 ? Math.round((value / total) * 100) : 0 }))
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 6);
+}
+
+function financeUsageMetrics(transactions, sessions = []) {
+  const incomeRows = transactions.filter((tx) => normalizeTransactionType(tx.type) === 'INGRESO');
+  const validSessions = (sessions ?? []).filter((session) => !/cancel|cancelad/i.test(String(session.status || '')));
+  const durations = validSessions.map(sessionDurationHours).filter((value) => value !== null);
+  return {
+    sessions: validSessions.length,
+    hours: durations.length ? Number(durations.reduce((sum, value) => sum + value, 0).toFixed(1)) : null,
+    averageIncome: incomeRows.length ? incomeRows.reduce((sum, tx) => sum + transactionAmount(tx), 0) / incomeRows.length : 0,
+  };
+}
+
+function sessionDurationHours(session) {
+  const start = timeToMinutes(session?.start || session?.hour);
+  const end = timeToMinutes(session?.end || session?.sc_end);
+  if (start === null || end === null || end <= start) return null;
+  return (end - start) / 60;
+}
+
+function timeToMinutes(value) {
+  const match = String(value ?? '').match(/(\d{1,2}):?(\d{2})/);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+function financeDelta(value, base) {
+  if (!Number(base)) return { label: 'Sin base comparable', tone: 'neutral' };
+  const percent = Math.round(((Number(value) - Number(base)) / Math.abs(Number(base))) * 100);
+  return { label: `${percent >= 0 ? '+' : ''}${percent}%`, tone: percent >= 0 ? 'positive' : 'negative' };
+}
+
+function eventAccessFor(event, adminDefault = hasRole('admin')) {
+  return {
+    can_view: adminDefault || Boolean(event?.can_view),
+    can_add_finance: adminDefault || Boolean(event?.can_add_finance),
+    can_edit_finance: adminDefault,
+    can_view_scrum: adminDefault || Boolean(event?.can_view_scrum),
+    can_edit_scrum: adminDefault || Boolean(event?.can_edit_scrum),
+  };
+}
+
+const participantLabel = (participant) => {
+  if (!participant) return '-';
+  const role = participant.role ? ` · ${participant.role}` : '';
+  return `${userLabel(participant.user_id)}${role}`;
+};
+
+function renderParticipantOptions(participants = [], selectedValue = '', placeholder = 'Seleccionar') {
+  return [
+    optionHTML('', placeholder, selectedValue),
+    ...participants.map((participant) => optionHTML(String(participant.user_id), participantLabel(participant), selectedValue)),
+  ].join('');
+}
+
+function participantName(userId) {
+  if (!userId) return '-';
+  const participant = (state.data.eventParticipantsAll ?? []).find((item) => String(item.user_id) === String(userId));
+  return participant ? participantLabel(participant) : userLabel(userId);
+}
+
+async function fetchFinanceEntities() {
+  if (Array.isArray(state.data.financeEntities)) return state.data.financeEntities;
+
+  const { data, error } = await supabase
+    .from('finance_entities')
+    .select('id, entity_key, name, entity_type, status, notes')
+    .eq('status', 'active')
+    .order('name', { ascending: true });
+
+  if (error) {
+    console.info('[HR] finance entities unavailable:', error.message);
+    state.data.financeEntities = [];
+    return [];
+  }
+
+  state.data.financeEntities = data ?? [];
+  return state.data.financeEntities;
+}
+async function fetchPaymentMethods() {
+  if (Array.isArray(state.data.paymentMethods)) return state.data.paymentMethods;
+
+  const { data, error } = await supabase
+    .from('payment_methods')
+    .select('id, key, name, status, sort_order')
+    .eq('status', 'active')
+    .order('sort_order', { ascending: true })
+    .order('name', { ascending: true });
+
+  if (error) {
+    console.info('[HR] payment methods unavailable:', error.message);
+    state.data.paymentMethods = [];
+    return [];
+  }
+
+  state.data.paymentMethods = data ?? [];
+  return state.data.paymentMethods;
+}
+
+async function fetchServices() {
+  if (Array.isArray(state.data.services)) return state.data.services;
+
+  const { data, error } = await supabase
+    .from('services')
+    .select('id, key, name, status, sort_order, show_in_finance, show_in_session, session_cost, session_minutes')
+    .eq('status', 'active')
+    .order('sort_order', { ascending: true })
+    .order('name', { ascending: true });
+
+  if (error) {
+    console.info('[HR] services unavailable:', error.message);
+    state.data.services = [];
+    return [];
+  }
+
+  state.data.services = data ?? [];
+  return state.data.services;
+}
+
+function financeEntityLabel(entity) {
+  if (!entity) return '-';
+  const type = entity.entity_type ? ` · ${entity.entity_type}` : '';
+  return `${entity.name ?? entity.entity_key ?? 'Entidad'}${type}`;
+}
+
+function renderFinanceEntityOptions(entities = [], selectedValue = '', placeholder = 'Sin asignar') {
+  return [
+    optionHTML('', placeholder, selectedValue),
+    ...entities.map((entity) => optionHTML(String(entity.id), financeEntityLabel(entity), selectedValue)),
+  ].join('');
+}
+
+function renderPaymentMethodOptions(methods = [], selectedValue = '') {
+  const normalizedSelected = String(selectedValue ?? '');
+  const activeOptions = (methods ?? []).map((method) => optionHTML(method.name, method.name, normalizedSelected));
+  if (normalizedSelected && !(methods ?? []).some((method) => String(method.name) === normalizedSelected)) {
+    activeOptions.unshift(optionHTML(normalizedSelected, `${normalizedSelected} (existente)`, normalizedSelected));
+  }
+  return [optionHTML('', 'Seleccionar', normalizedSelected), ...activeOptions].join('');
+}
+
+function visibleFinanceServices(services = []) {
+  return (services ?? []).filter((service) => service.show_in_finance !== false);
+}
+
+function visibleSessionServices(services = []) {
+  return (services ?? []).filter((service) => service.show_in_session === true);
+}
+
+function renderServiceOptions(services = [], selectedValue = '') {
+  const normalizedSelected = String(selectedValue ?? '');
+  const financeServices = visibleFinanceServices(services);
+  const source = financeServices.length
+    ? financeServices.map((service) => service.name)
+    : SERVICE_OPTIONS;
+  const activeOptions = source.map((serviceName) => optionHTML(serviceName, serviceName, normalizedSelected));
+  if (normalizedSelected && !source.some((serviceName) => String(serviceName) === normalizedSelected)) {
+    activeOptions.unshift(optionHTML(normalizedSelected, `${normalizedSelected} (existente)`, normalizedSelected));
+  }
+  return [optionHTML('', 'Seleccionar', normalizedSelected), ...activeOptions].join('');
+}
+
+function renderSessionTypeOptions(services = [], selectedValue = '') {
+  const normalizedSelected = String(selectedValue ?? '');
+  const sessionServices = visibleSessionServices(services);
+  const source = sessionServices.length
+    ? sessionServices.map((service) => service.name)
+    : SESSION_TYPE_OPTIONS.map((item) => item.value);
+  const activeOptions = source.map((serviceName) => optionHTML(serviceName, serviceName, normalizedSelected));
+  if (normalizedSelected && !source.some((serviceName) => String(serviceName) === normalizedSelected)) {
+    activeOptions.unshift(optionHTML(normalizedSelected, `${normalizedSelected} (existente)`, normalizedSelected));
+  }
+  return activeOptions.join('');
+}
+
+function serviceSessionConfig(service) {
+  return {
+    value: service?.name ?? '',
+    label: service?.name ?? '',
+    minutes: Number(service?.session_minutes || 0),
+    cost: Number(service?.session_cost || 0),
+  };
+}
+
+function defaultSessionServiceCost(services = []) {
+  const first = visibleSessionServices(services)[0];
+  return first ? serviceSessionConfig(first).cost : SESSION_TYPE_OPTIONS[0].cost;
+}
+
+function eventConceptOptionFor(value = '') {
+  const concept = String(value ?? '').trim();
+  return EVENT_FINANCE_CONCEPT_OPTIONS.includes(concept) && concept !== 'OTRO' ? concept : 'OTRO';
+}
+
+function renderEventConceptControl(selectedConcept = '', formId = '') {
+  const selectedOption = eventConceptOptionFor(selectedConcept);
+  const customValue = selectedOption === 'OTRO' ? selectedConcept : '';
+  const formAttr = formId ? ` form="${escapeAttr(formId)}"` : '';
+  return `
+    <div data-event-concept-scope>
+      <label class="db-field"><span>Concept</span><select name="concept_option" data-event-concept required${formAttr}>${EVENT_FINANCE_CONCEPT_OPTIONS.map((concept) => optionHTML(concept, concept, selectedOption)).join('')}</select></label>
+      <label class="db-field" data-event-concept-custom-wrap ${selectedOption === 'OTRO' ? '' : 'hidden'}><span>Concepto personalizado</span><input name="concept_custom" data-event-concept-custom value="${escapeAttr(customValue)}" ${selectedOption === 'OTRO' ? 'required' : 'disabled'}${formAttr} /></label>
+    </div>
+  `;
+}
+
+function renderAllocationRows(entities = [], allocations = [], formId = '') {
+  if (!entities.length) return '<p class="db-empty">Sin entidades financieras activas.</p>';
+  const formAttr = formId ? ` form="${escapeAttr(formId)}"` : '';
+  const rowFormAttr = formId ? ` data-allocation-form="${escapeAttr(formId)}"` : '';
+  const byEntity = new Map((allocations ?? []).map((allocation) => [String(allocation.entity_id), allocation]));
+
+  return `
+    <div class="db-table-wrap hr-table-wrap">
+      <table class="db-table hr-table hr-table-readable" aria-label="Allocations del movimiento">
+        <thead><tr><th scope="col">Entidad</th><th scope="col">Usar</th><th scope="col">Monto</th><th scope="col">%</th></tr></thead>
+        <tbody>
+          ${entities.map((entity) => {
+            const allocation = byEntity.get(String(entity.id));
+            return `
+              <tr data-allocation-row${rowFormAttr}>
+                <td>${escapeHTML(financeEntityLabel(entity))}<input type="hidden" data-allocation-entity value="${escapeAttr(entity.id)}"${formAttr} /></td>
+                <td><input type="checkbox" data-allocation-enabled ${allocation ? 'checked' : ''}${formAttr} aria-label="Asignar ${escapeAttr(financeEntityLabel(entity))}" /></td>
+                <td><input class="db-table-input hr-input" data-allocation-amount type="number" step="0.01" min="0" value="${escapeAttr(allocation?.amount ?? '')}"${formAttr} /></td>
+                <td><input class="db-table-input hr-input" data-allocation-percentage type="number" step="0.01" min="0" max="100" value="${escapeAttr(allocation?.percentage ?? '')}"${formAttr} /></td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderAllocationFieldset(entities = [], allocations = [], formId = '') {
+  return `
+    <fieldset class="db-field" data-allocation-fieldset>
+      <span>CORRESPONDE A</span>
+      ${renderAllocationRows(entities, allocations, formId)}
+      <small class="db-field__hint">Selecciona una o varias entidades. Usa montos que sumen el total del movimiento o porcentajes que sumen 100%.</small>
+    </fieldset>
+  `;
+}
+function financeEntityName(entityId, legacyUserId = null) {
+  if (entityId) {
+    const entity = (state.data.financeEntities ?? []).find((item) => String(item.id) === String(entityId));
+    if (entity) return financeEntityLabel(entity);
+  }
+  return legacyUserId ? participantName(legacyUserId) : '-';
+}
+
+function eventRightsTotals(event, transactions = []) {
+  const expenseTransactions = (transactions ?? []).filter((tx) => {
+    const amount = Number(tx.amount ?? 0);
+    return tx.movement_type === 'expense' || amount < 0;
+  });
+
+  const totalCost = expenseTransactions.length
+    ? expenseTransactions.reduce((sum, tx) => sum + Math.abs(Number(tx.amount ?? 0)), 0)
+    : Number(event?.rights_total_cost ?? event?.egresos ?? 0);
+
+  const hiddenRoom = expenseTransactions.length
+    ? expenseTransactions.reduce((sum, tx) => sum + Math.abs(Number(tx.hidden_room_share ?? 0)), 0)
+    : Number(event?.rights_hidden_room_acquired ?? Math.abs(Number(event?.hidden_room_share_total ?? 0)));
+
+  const counterparty = Math.max(totalCost - hiddenRoom, 0);
+  const hiddenRoomPercent = totalCost > 0 ? (hiddenRoom / totalCost) * 100 : 0;
+  const counterpartyPercent = totalCost > 0 ? (counterparty / totalCost) * 100 : 0;
+
+  return { totalCost, hiddenRoom, counterparty, hiddenRoomPercent, counterpartyPercent };
+}
+
+function renderEventRightsChart(event, transactions = []) {
+  const totals = eventRightsTotals(event, transactions);
+  const hiddenRoomDeg = totals.totalCost > 0 ? Math.max(0, Math.min(360, totals.hiddenRoomPercent * 3.6)) : 0;
+
+  return `
+    <div class="db-grid db-grid--2col db-event-rights">
+      <article class="db-card hr-card">
+        <header class="db-card__header"><span class="section-label">Derechos Adquiridos</span></header>
+        <div class="db-card__inner db-event-rights__inner">
+          <div class="db-pie-chart" style="--hr-deg:${hiddenRoomDeg}deg" aria-label="Derechos adquiridos"></div>
+          <div class="db-event-rights__legend">
+            <span><i class="db-event-rights__swatch db-event-rights__swatch--hr"></i>Hidden Room ${totals.hiddenRoomPercent.toFixed(2)}%</span>
+            <span><i class="db-event-rights__swatch db-event-rights__swatch--counterparty"></i>Contraparte ${totals.counterpartyPercent.toFixed(2)}%</span>
+          </div>
+        </div>
+      </article>
+      <div class="db-grid db-grid--1col db-finance-summary">
+        ${renderStatCard('Costo Total Evento', money(totals.totalCost))}
+        ${renderStatCard('Hidden Room Adquirido', money(totals.hiddenRoom))}
+        ${renderStatCard('Contraparte Adquirido', money(totals.counterparty))}
+      </div>
+    </div>
+  `;
+}
+
+function internalInvestorRows(transactions = [], totalCost = 0) {
+  const totals = new Map();
+
+  (transactions ?? [])
+    .filter((tx) => tx.movement_type === 'investment_in')
+    .forEach((tx) => {
+      const investorId = tx.from_user_id ? String(tx.from_user_id) : 'sin_inversor';
+      const current = totals.get(investorId) ?? { id: investorId, label: tx.from_user_id ? participantName(tx.from_user_id) : 'Sin inversor asignado', total: 0 };
+      current.total += Math.abs(Number(tx.amount ?? 0));
+      totals.set(investorId, current);
+    });
+
+  return [...totals.values()]
+    .map((item) => ({
+      ...item,
+      percent: Number(totalCost) > 0 ? (item.total / Number(totalCost)) * 100 : 0,
+    }))
+    .sort((a, b) => b.total - a.total);
+}
+
+function investorPieGradient(investors = []) {
+  const colors = ['var(--red)', 'var(--teal)', '#f0ece4', '#9b5cff', '#f4b860', '#55a6ff', '#6ddf8d'];
+  if (!investors.length) return 'rgba(240, 236, 228, 0.08) 0 360deg';
+
+  let cursor = 0;
+  return investors.map((investor, index) => {
+    const start = cursor;
+    const end = index === investors.length - 1 ? 360 : cursor + ((investor.percent / 100) * 360);
+    cursor = end;
+    return `${colors[index % colors.length]} ${start.toFixed(2)}deg ${end.toFixed(2)}deg`;
+  }).join(', ');
+}
+
+function renderEventInternalInvestors(event, transactions = []) {
+  const rightsTotals = eventRightsTotals(event, transactions);
+  const investors = internalInvestorRows(transactions, rightsTotals.totalCost);
+  const total = investors.reduce((sum, investor) => sum + investor.total, 0);
+  const colors = ['var(--red)', 'var(--teal)', '#f0ece4', '#9b5cff', '#f4b860', '#55a6ff', '#6ddf8d'];
+  const pieGradient = investorPieGradient(investors);
+  const legend = investors.length
+    ? investors.map((investor, index) => `
+      <span><i style="background:${colors[index % colors.length]}"></i>${escapeHTML(investor.label)} ${investor.percent.toFixed(2)}%</span>
+    `).join('')
+    : '<span><i></i>Sin inversiones internas</span>';
+
+  const rows = investors.length
+    ? investors.map((investor) => `
+      <tr>
+        <td>${escapeHTML(investor.label)}</td>
+        <td>${money(investor.total)}</td>
+        <td>${investor.percent.toFixed(2)}%</td>
+        <td><div class="db-investor-share"><i style="--bar:${Math.max(2, investor.percent)}%"></i></div></td>
+      </tr>
+    `).join('')
+    : '<tr class="db-table__empty-row hr-table-empty"><td colspan="4" class="db-empty hr-table-empty">Sin inversiones internas registradas.</td></tr>';
+
+  return `
+    <article class="db-card hr-card db-event-investors">
+      <header class="db-card__header"><span class="section-label">Inversores internos sobre costo total</span></header>
+      <div class="db-card__inner">
+        <div class="db-event-investors__summary">
+          <div class="db-pie-chart db-investor-pie" style="background:conic-gradient(${pieGradient})" aria-label="Distribucion de inversion interna"></div>
+          <div class="db-event-investors__legend">${legend}</div>
+          ${renderStatCard('Inversión interna total', money(total))}
+          ${renderStatCard('Costo total del evento', money(rightsTotals.totalCost))}
+        </div>
+        <div class="db-table-wrap hr-table-wrap">
+          <table class="db-table hr-table hr-table-readable" aria-label="Porcentaje de inversión sobre costo total por participante">
+            <thead>
+              <tr>
+                <th scope="col">Participante</th>
+                <th scope="col">Inversión</th>
+                <th scope="col">% costo total</th>
+                <th scope="col">Cobertura</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function renderEventInfo(event) {
+  if (!event) return '';
+  return `
+    <div class="db-grid hr-grid hr-grid-3 db-grid--3col">
+      ${renderStatCard('Evento', event.name ?? event.event_key ?? '-')}
+      ${renderStatCard('Clave', event.event_key ?? '-')}
+      ${renderStatCard('Fecha / status', `${formatDisplayDateOnly(event.event_date)} · ${event.status ?? '-'}`)}
+    </div>
+  `;
+}
+
+function renderEventSummaryCards(event) {
+  const metrics = [
+    ['Ingresos', event?.ingresos],
+    ['Egresos', event?.egresos],
+    ['Inversión ingresada', event?.inversion_ingresada],
+    ['Utilidad devuelta', event?.utilidad_devuelta],
+    ['Entregas a favor', event?.entregas_a_favor],
+    ['M.A.I.', event?.mai],
+    ['M.A.I. acumulado', event?.hidden_room_share_total],
+    ['Balance evento', event?.balance_evento],
+  ];
+
+  return `
+    <div class="db-grid db-grid--4col db-finance-summary">
+      ${metrics.map(([label, value]) => renderStatCard(label, money(value ?? 0))).join('')}
+    </div>
+  `;
+}
+
+function eventSummaryFor(event, transactions = []) {
+  const hasViewSummary = [
+    'ingresos',
+    'egresos',
+    'inversion_ingresada',
+    'utilidad_devuelta',
+    'entregas_a_favor',
+    'mai',
+    'hidden_room_share_total',
+    'balance_evento',
+  ].some((key) => event?.[key] !== undefined && event?.[key] !== null);
+
+  if (hasViewSummary) return event;
+
+  const amountByType = (type) => transactions
+    .filter((tx) => tx.movement_type === type)
+    .reduce((sum, tx) => sum + Number(tx.amount ?? 0), 0);
+  const hiddenRoomShareTotal = transactions.reduce((sum, tx) => sum + Number(tx.hidden_room_share ?? eventFinanceAmount(tx) ?? 0), 0);
+  const amountTotal = transactions.reduce((sum, tx) => sum + Number(tx.amount ?? 0), 0);
+
+  return {
+    ...(event ?? {}),
+    ingresos: amountByType('income'),
+    egresos: Math.abs(amountByType('expense')),
+    inversion_ingresada: amountByType('investment_in'),
+    utilidad_devuelta: Math.abs(amountByType('investment_return')),
+    entregas_a_favor: amountByType('counterparty_transfer'),
+    mai: hiddenRoomShareTotal,
+    hidden_room_share_total: hiddenRoomShareTotal,
+    balance_evento: amountTotal + hiddenRoomShareTotal,
+  };
+}
+
+function renderEventMovementForm(event, formName, participants = [], financeEntities = [], paymentMethods = state.data.paymentMethods ?? []) {
+  const today = todayDateInputValue();
+  return `
+    <article class="db-card hr-card">
+      <header class="db-card__header"><span class="section-label">Nuevo movimiento</span></header>
+      <div class="db-card__inner">
+        <form class="db-form" data-form="${escapeAttr(formName)}">
+          <input type="hidden" name="event_id" value="${escapeAttr(event?.id ?? event?.event_id ?? '')}" />
+          <input type="hidden" name="event_key" value="${escapeAttr(event?.event_key ?? '')}" />
+          <label class="db-field"><span>Event</span><input value="${escapeAttr(eventLabel(event ?? {}))}" readonly /></label>
+          <div class="db-form__row">
+            <label class="db-field"><span>Movement Type</span><select name="movement_type" required>${EVENT_MOVEMENT_TYPES.map((item) => optionHTML(item.value, item.label, '')).join('')}</select></label>
+            <label class="db-field"><span>Amount</span><input name="amount" type="number" step="0.01" required /></label>
+          </div>
+          ${renderEventConceptControl()}
+          <div class="db-form__row">
+            <label class="db-field"><span>FROM</span><select name="from_user_id">${renderParticipantOptions(participants, '', 'Sin origen')}</select></label>
+            <label class="db-field"><span>TO</span><select name="to_user_id">${renderParticipantOptions(participants, '', 'Sin destino')}</select></label>
+          </div>
+          ${renderAllocationFieldset(financeEntities)}
+          <div class="db-form__row">
+            <label class="db-field"><span>Monto Absorbido Internamente (M.A.I.)</span><input name="hidden_room_share" type="number" step="0.01" value="0" /></label>
+            <label class="db-field"><span>Payment Method</span><select name="payment_method">${renderPaymentMethodOptions(paymentMethods)}</select></label>
+          </div>
+          <label class="db-field"><span>Date</span><input name="movement_date" type="date" value="${escapeAttr(today)}" required /></label>
+          <label class="db-field"><span>Notes</span><textarea name="notes" rows="3"></textarea></label>
+          <button class="btn-primary" type="submit">Guardar movimiento</button>
+        </form>
+      </div>
+    </article>
+  `;
+}
+
+function renderEventMovementOpsForm(events = [], participants = [], financeEntities = [], paymentMethods = state.data.paymentMethods ?? []) {
+  const today = todayDateInputValue();
+  const availableEvents = events.filter((event) => event.id || event.event_id);
+
+  if (!availableEvents.length) {
+    return '<p class="db-empty">Sin eventos disponibles para capturar movimientos.</p>';
+  }
+
+  return `
+    <form class="db-form" data-form="admin-event-movement-create">
+      <label class="db-field">
+        <span>Evento</span>
+        <select name="event_id" required>
+          ${availableEvents.map((event) => optionHTML(String(event.id ?? event.event_id), eventLabel(event), '')).join('')}
+        </select>
+      </label>
+      <div class="db-form__row">
+        <label class="db-field"><span>Movement Type</span><select name="movement_type" required>${EVENT_MOVEMENT_TYPES.map((item) => optionHTML(item.value, item.label, '')).join('')}</select></label>
+        <label class="db-field"><span>Amount</span><input name="amount" type="number" step="0.01" required /></label>
+      </div>
+      ${renderEventConceptControl()}
+      <div class="db-form__row">
+        <label class="db-field"><span>FROM</span><select name="from_user_id">${renderParticipantOptions(participants, '', 'Sin origen')}</select></label>
+        <label class="db-field"><span>TO</span><select name="to_user_id">${renderParticipantOptions(participants, '', 'Sin destino')}</select></label>
+      </div>
+      ${renderAllocationFieldset(financeEntities)}
+      <div class="db-form__row">
+        <label class="db-field"><span>Monto Absorbido Internamente (M.A.I.)</span><input name="hidden_room_share" type="number" step="0.01" value="0" /></label>
+        <label class="db-field"><span>Payment Method</span><select name="payment_method">${renderPaymentMethodOptions(paymentMethods)}</select></label>
+      </div>
+      <label class="db-field"><span>Date</span><input name="movement_date" type="date" value="${escapeAttr(today)}" required /></label>
+      <label class="db-field"><span>Notes</span><textarea name="notes" rows="3"></textarea></label>
+      <button class="btn-primary" type="submit">Guardar movimiento</button>
+    </form>
+  `;
+}
+
+function financeMovementView() {
+  const value = persistedDataValue('financeMovementView', 'ingresos');
+  return value === 'egresos' ? 'egresos' : 'ingresos';
+}
+
+function filterFinanceMovementRows(transactions) {
+  const type = financeMovementView() === 'egresos' ? 'EGRESO' : 'INGRESO';
+  return (transactions ?? []).filter((tx) => normalizeTransactionType(tx.type) === type);
+}
+
+function renderFinanceMovementFilter() {
+  const selected = financeMovementView();
+  return `<div class="db-finance-movement-filter db-toolbar hr-table-toolbar">
+    <label class="db-field db-field--compact">
+      <span>Desglose de movimientos</span>
+      <select data-action="finance-movement-view" aria-label="Mostrar ingresos o egresos">
+        ${optionHTML('ingresos', 'Ingresos', selected)}
+        ${optionHTML('egresos', 'Egresos', selected)}
+      </select>
+    </label>
+  </div>`;
+}
+
+function renderTransactionsTable(transactions) {
+  const tableId = `transactions-${state.activeSection}`;
+  const activeSort = getTableSort(tableId, 'date', 'desc');
+  const sortedTransactions = sortRowsByColumn(transactions, activeSort.field, activeSort.direction);
+  const headers = [
+    ['concept', 'Concepto'],
+    ['service', 'Servicio'],
+    ['type', 'Tipo'],
+    ['amount', 'Monto'],
+    ['date', 'Fecha'],
+    ['status', 'Status'],
+    ['user_id', 'Cliente'],
+  ];
+  const rows = sortedTransactions.length
+    ? sortedTransactions.map((tx) => `
+      <tr class="db-finance-movement-row db-finance-movement-row--${normalizeTransactionType(tx.type) === 'EGRESO' ? 'expense' : 'income'}">
+        <td data-label="Concepto">${escapeHTML(tx.concept ?? 'Sin concepto')}</td>
+        <td data-label="Servicio">${escapeHTML(tx.service ?? 'Sin categoría')}</td>
+        <td data-label="Tipo"><span class="db-finance-type db-finance-type--${normalizeTransactionType(tx.type) === 'EGRESO' ? 'expense' : 'income'}">${escapeHTML(transactionTypeLabel(tx.type))}</span></td>
+        <td data-label="Monto">${money(Number(tx.amount ?? 0))}</td>
+        <td data-label="Fecha">${escapeHTML(formatDisplayDateOnly(tx.date))}</td>
+        <td data-label="Estado">${escapeHTML(transactionStatusLabel(tx))}</td>
+        <td data-label="Cliente">${escapeHTML(clientLabelForTransaction(tx))}</td>
+      </tr>
+    `).join('')
+    : `<tr class="db-table__empty-row hr-table-empty"><td colspan="${headers.length}" class="db-empty hr-table-empty">Sin movimientos en el periodo.</td></tr>`;
+
+  return `
+    <div class="db-table-wrap hr-table-wrap">
+      <table class="db-table hr-table hr-table-readable db-finance-movement-table" aria-label="Movimientos financieros del estudio">
+        <thead><tr>
+          ${headers.map(([field, label]) => renderSortableHeader(tableId, field, label, activeSort)).join('')}
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderEventFinanceTransactionsTable(transactions, options = {}) {
+  const tableId = `event-transactions-${state.activeSection}`;
+  const activeSort = getTableSort(tableId, 'movement_date', 'desc');
+  const sortedTransactions = sortRowsByColumn(transactions, activeSort.field, activeSort.direction);
+  const headers = [
+    ['concept', 'Concepto'],
+    ['movement_type', 'Tipo'],
+    ['amount', 'Monto'],
+    ['hidden_room_share', 'M.A.I.'],
+    ['from_user_id', 'FROM'],
+    ['to_user_id', 'TO'],
+    ['allocations', 'Corresponde a'],
+    ['movement_date', 'Fecha'],
+    ['payment_method', 'Metodo'],
+    ['created_by_user_id', 'Creado por'],
+    ['notes', 'Notas'],
+  ];
+  const canEdit = Boolean(options.canEdit && hasRole('admin'));
+  const rows = sortedTransactions.length
+    ? sortedTransactions.map((tx, index) => canEdit
+      ? renderEventFinanceTransactionEditorRow(tx, index, headers)
+      : renderEventFinanceTransactionReadableRow(tx)).join('')
+    : `<tr class="db-table__empty-row hr-table-empty"><td colspan="${headers.length + (canEdit ? 1 : 0)}" class="db-empty hr-table-empty">Sin transacciones en el periodo.</td></tr>`;
+  const tableClass = canEdit
+    ? 'db-table hr-table hr-table-editable db-table--editor'
+    : 'db-table hr-table hr-table-readable';
+
+  return `
+    <div class="db-table-wrap hr-table-wrap">
+      <table class="${tableClass}" aria-label="Desglose financiero de eventos">
+        <thead><tr>
+          ${headers.map(([field, label]) => renderSortableHeader(tableId, field, label, activeSort)).join('')}
+          ${canEdit ? '<th scope="col">Acciones</th>' : ''}
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderEventFinanceTransactionReadableRow(tx) {
+  return `
+    <tr>
+      <td>${escapeHTML(tx.concept ?? '-')}</td>
+      <td>${escapeHTML(movementTypeLabel(tx.movement_type) || tx.type || '-')}</td>
+      <td>${money(Number(tx.amount ?? 0))}</td>
+      <td>${money(Number(tx.hidden_room_share ?? eventFinanceAmount(tx) ?? 0))}</td>
+      <td>${escapeHTML(participantName(tx.from_user_id))}</td>
+      <td>${escapeHTML(participantName(tx.to_user_id))}</td>
+      <td>${escapeHTML(transactionAllocationSummary(tx))}</td>
+      <td>${escapeHTML(formatDisplayDateOnly(tx.movement_date ?? tx.date))}</td>
+      <td>${escapeHTML(tx.payment_method ?? tx.via ?? '-')}</td>
+      <td>${escapeHTML(tx.created_by_user_id ?? '-')}</td>
+      <td>${escapeHTML(tx.notes ?? '-')}</td>
+    </tr>
+  `;
+}
+
+function renderEventFinanceTransactionEditorRow(tx, index, headers) {
+  const config = TABLE_EDITOR_CONFIG.hr_transactions;
+  const original = encodeURIComponent(JSON.stringify(tx));
+  const formId = `event-finance-table-form-${index}`;
+  const paymentMethods = state.data.paymentMethods ?? [];
+  const financeEntities = state.data.financeEntities ?? [];
+
+  return `
+    <tr>
+      ${headers.map(([field]) => {
+        const value = eventFinanceEditorCellValue(field, tx);
+        if (field === 'concept') {
+          return `<td class="db-table-cell--editable hr-cell-editable">${renderEventConceptControl(value, formId)}</td>`;
+        }
+        if (field === 'payment_method') {
+          return `<td class="db-table-cell--editable hr-cell-editable"><select class="db-table-input hr-input" form="${escapeAttr(formId)}" name="payment_method">${renderPaymentMethodOptions(paymentMethods, value)}</select></td>`;
+        }
+        if (field === 'allocations') {
+          return `<td class="db-table-cell--editable hr-cell-editable">${renderAllocationFieldset(financeEntities, transactionAllocations(tx), formId)}</td>`;
+        }
+
+        const isEditable = config.editableFields.includes(field);
+        if (!isEditable) {
+          return `<td class="db-table-cell--readonly"><code>${escapeHTML(String(value || '-'))}</code></td>`;
+        }
+
+        return `
+          <td class="db-table-cell--editable hr-cell-editable">
+            <input
+              class="db-table-input hr-input"
+              form="${escapeAttr(formId)}"
+              name="${escapeAttr(field)}"
+              value="${escapeAttr(value)}"
+            />
+          </td>
+        `;
+      }).join('')}
+      <td class="db-table-cell--actions">
+        <form class="db-inline-form" id="${escapeAttr(formId)}" data-form="event-finance-table-update">
+          <input type="hidden" name="table_name" value="hr_transactions" />
+          <input type="hidden" name="original" value="${escapeAttr(original)}" />
+          <button class="db-btn-secondary" type="submit">Guardar</button>
+        </form>
+      </td>
+    </tr>
+  `;
+}
+
+function eventFinanceEditorCellValue(field, tx) {
+  if (field === 'movement_type') return tx.movement_type ?? tx.type ?? '';
+  if (field === 'hidden_room_share') return tx.hidden_room_share ?? eventFinanceAmount(tx) ?? '';
+  if (field === 'movement_date') return tx.movement_date ?? tx.date ?? '';
+  if (field === 'payment_method') return tx.payment_method ?? tx.via ?? '';
+  return tx[field] ?? '';
+}
+function transactionAllocations(tx = {}) {
+  return Array.isArray(tx.hr_transaction_allocations) ? tx.hr_transaction_allocations : [];
+}
+
+function transactionAllocationSummary(tx = {}) {
+  const allocations = transactionAllocations(tx);
+  if (!allocations.length) return financeEntityName(tx.owner_entity_id, tx.owner_user_id);
+  return allocations.map((allocation) => {
+    const label = financeEntityName(allocation.entity_id);
+    if (allocation.percentage !== null && allocation.percentage !== undefined) return `${label} ${Number(allocation.percentage).toFixed(2).replace(/\.00$/, '')}%`;
+    if (allocation.amount !== null && allocation.amount !== undefined) return `${label} ${money(allocation.amount)}`;
+    return label;
+  }).join(' · ');
+}
+
+async function renderErpPermissions() {
+  if (!hasRole('admin')) {
+    return sectionShell('ERP', 'Permisos', 'title-erp-permissions', `
+      <p class="db-empty db-empty--error">Acceso no autorizado.</p>
+    `);
+  }
+
+  const [
+    { data: users, error: usersError },
+    { data: permissions, error: permissionsError },
+    { data: events, error: eventsError },
+    { data: eventPermissions, error: eventPermissionsError },
+  ] = await Promise.all([
+    supabase
+      .from('users')
+      .select('id, user_id, display_name, username, email, roles')
+      .order('display_name', { ascending: true }),
+    supabase
+      .from('user_permissions')
+      .select('id, user_id, permission_key')
+      .order('permission_key', { ascending: true }),
+    supabase
+      .from('events')
+      .select('id, event_key, name, event_date, status')
+      .order('event_date', { ascending: false }),
+    supabase
+      .from('event_user_permissions')
+      .select('id, event_id, user_id, can_view, can_add_finance, can_edit_finance, can_view_scrum, can_edit_scrum, can_validate_tickets'),
+  ]);
+
+  if (usersError || permissionsError || eventsError || eventPermissionsError) {
+    const error = usersError || permissionsError || eventsError || eventPermissionsError;
+    console.error('[HR] renderErpPermissions:', error);
+    if (isSessionStaleError(error)) markSessionStale(error.message || 'permissions fetch');
+    return sectionShell('ERP', 'Permisos', 'title-erp-permissions', `
+      <p class="db-empty db-empty--error">Error al cargar usuarios y permisos.</p>
+    `);
+  }
+
+  state.data.permissionUsers = users ?? [];
+  state.data.userPermissions = permissions ?? [];
+  state.data.permissionEvents = events ?? [];
+  state.data.eventUserPermissions = eventPermissions ?? [];
+
+  const suspiciousAdminEmpty = hasRole('admin') && (users ?? []).length === 0;
+  if (suspiciousAdminEmpty) markSessionStale('erp permissions users returned 0 rows');
+
+  const rows = (users ?? []).length
+    ? users.map(renderPermissionUserRow).join('')
+    : `<tr class="db-table__empty-row hr-table-empty"><td colspan="6" class="db-empty hr-table-empty">${suspiciousAdminEmpty ? 'No se pudieron validar tus permisos. Actualiza sesión.' : 'Sin usuarios registrados.'}</td></tr>`;
+  const permissionSearch = tableSearchFor('js-permissions-table-body');
+
+  return sectionShell('ERP', 'Permisos', 'title-erp-permissions', `
+    <div class="db-toolbar hr-table-toolbar">
+      <label class="db-field db-field--compact db-field--search">
+        <span>Buscar</span>
+        <input data-table-search data-table-target="js-permissions-table-body" data-table-count="js-permissions-table-count" placeholder="Buscar por nombre, usuario, rol o permiso" value="${escapeAttr(permissionSearch)}" />
+        <small id="js-permissions-table-count" class="db-field__hint">${(users ?? []).length} filas visibles</small>
+      </label>
+    </div>
+    <div class="db-table-wrap hr-table-wrap">
+      <table class="db-table hr-table hr-table-editable db-table--permissions" aria-label="Administracion de roles y permisos">
+        <thead>
+          <tr>
+            <th scope="col">Nombre</th>
+            <th scope="col">Username</th>
+            <th scope="col">User ID</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Permisos</th>
+            <th scope="col">Agregar</th>
+          </tr>
+        </thead>
+        <tbody id="js-permissions-table-body">${rows}</tbody>
+      </table>
+    </div>
+  `);
+}
+
+async function renderErpAuthAudit() {
+  if (!hasRole('admin')) {
+    return sectionShell('ERP', 'Auth / Registros', 'title-erp-auth-audit', `
+      <p class="db-empty db-empty--error">Acceso no autorizado.</p>
+    `);
+  }
+
+  let audit;
+  try {
+    const { data, error } = await supabase.functions.invoke('admin-auth-audit', {
+      body: { limit: 25 },
+    });
+
+    if (error || data?.success === false) {
+      throw error || new Error(data?.error || 'No se pudo cargar Auth.');
+    }
+
+    audit = data;
+  } catch (err) {
+    console.error('[HR] renderErpAuthAudit:', err);
+    return sectionShell('ERP', 'Auth / Registros', 'title-erp-auth-audit', `
+      <p class="db-empty db-empty--error">No se pudo cargar la auditoría de Auth. Revisa que la Edge Function admin-auth-audit esté desplegada.</p>
+    `);
+  }
+
+  const totals = audit?.totals ?? {};
+  const generatedAt = audit?.generated_at ? formatDateTime(audit.generated_at) : '-';
+  const alerts =
+    Number(totals.auth_without_public_profile ?? 0)
+    + Number(totals.public_profiles_without_auth ?? 0)
+    + Number(totals.duplicate_emails ?? 0)
+    + Number(totals.duplicate_whatsapp ?? 0)
+    + Number(totals.duplicate_user_ids ?? 0);
+
+  return sectionShell('ERP', 'Auth / Registros', 'title-erp-auth-audit', `
+    ${renderAuthAuditFilterBar(persistedDataValue('authAuditFilter', 'all'))}
+    <div class="db-grid hr-grid hr-grid-3 db-grid--3col">
+      ${renderStatCard('Auth users', String(totals.auth_users ?? 0))}
+      ${renderStatCard('Perfiles public.users', String(totals.public_profiles ?? 0))}
+      ${renderStatCard('Alertas de coincidencia', String(alerts))}
+    </div>
+    <p class="db-note">Las coincidencias por email o WhatsApp solo se reportan para revisión administrativa. No se fusionan automáticamente.</p>
+    <p class="db-empty">Generado: ${escapeHTML(generatedAt)}</p>
+    ${renderAuthUsersTable('Últimos usuarios logueados', audit?.recent_logins ?? [], 'last_sign_in_at', ['auth'], 'js-auth-logins')}
+    ${renderAuthUsersTable('Últimos usuarios creados en Auth', audit?.recent_created ?? [], 'created_at', ['auth'], 'js-auth-created')}
+    ${renderAuthUsersTable('Auth sin perfil public.users', audit?.possible_merges?.auth_without_public_profile ?? [], 'created_at', ['auth', 'alerts', 'missing-profile'], 'js-auth-missing-profile')}
+    ${renderPublicProfilesTable('public.users sin Auth', audit?.possible_merges?.public_profiles_without_auth ?? [], ['public', 'alerts'], 'js-public-without-auth')}
+    ${renderDuplicateEmailAudit(audit?.possible_merges?.duplicate_emails ?? [], ['alerts'], 'js-duplicate-emails')}
+    ${renderDuplicateWhatsappAudit(audit?.possible_merges?.duplicate_whatsapp ?? [], ['alerts'], 'js-duplicate-whatsapp')}
+    ${renderDuplicateUserIdAudit(audit?.possible_merges?.duplicate_user_ids ?? [], ['alerts'], 'js-duplicate-user-ids')}
+  `);
+}
+
+function renderAuthAuditFilterBar(activeFilter = 'all') {
+  return `
+    <div class="db-toolbar hr-table-toolbar">
+      <label class="db-field db-field--compact">
+        <span>Filtro</span>
+        <select data-action="auth-audit-filter" aria-label="Filtrar auditoría de Auth">
+          ${[
+            ['all', 'Todos'],
+            ['auth', 'Auth users'],
+            ['public', 'Perfiles public.users'],
+            ['alerts', 'Alertas de coincidencia'],
+            ['missing-profile', 'Sin perfil'],
+          ].map(([value, label]) => optionHTML(value, label, activeFilter)).join('')}
+        </select>
+      </label>
+    </div>
+  `;
+}
+
+function authAuditBlockAttrs(groups = []) {
+  const groupText = groups.join(' ');
+  const activeFilter = persistedDataValue('authAuditFilter', 'all');
+  const hidden = activeFilter !== 'all' && !groups.includes(activeFilter);
+  return `data-auth-audit-groups="${escapeAttr(groupText)}"${hidden ? ' hidden' : ''}`;
+}
+
+function renderAuditTableSearch(tableId, rowCount, label = 'Buscar') {
+  const searchQuery = tableSearchFor(tableId);
+  return `
+    <label class="db-field db-field--compact db-field--search">
+      <span>${escapeHTML(label)}</span>
+      <input data-table-search data-table-target="${escapeAttr(tableId)}" data-table-count="${escapeAttr(`${tableId}-count`)}" placeholder="Buscar por email, User ID, perfil o estado" value="${escapeAttr(searchQuery)}" />
+      <small id="${escapeAttr(`${tableId}-count`)}" class="db-field__hint">${rowCount} filas visibles</small>
+    </label>
+  `;
+}
+
+function renderAuthUsersTable(title, users = [], dateField = 'created_at', groups = ['auth'], tableId = 'js-auth-users') {
+  const rows = users.length
+    ? users.map((user) => {
+      const profile = user.profile ?? {};
+      const searchText = [
+        user?.[dateField],
+        user.email,
+        user.id,
+        profile.user_id,
+        profile.display_name,
+        profile.username,
+        user.needs_profile_merge ? 'Sin perfil' : 'OK',
+      ].filter(Boolean).join(' ');
+      return `
+        <tr data-search-row data-search-text="${escapeAttr(searchText)}">
+          <td>${escapeHTML(formatDateTime(user?.[dateField]))}</td>
+          <td>${escapeHTML(user.email ?? '-')}</td>
+          <td><code>${escapeHTML(user.id ?? '-')}</code></td>
+          <td>${escapeHTML(profile.user_id ?? '-')}</td>
+          <td>${escapeHTML(profile.display_name ?? profile.username ?? '-')}</td>
+          <td>${user.needs_profile_merge ? '<span class="db-auth-audit__flag">Sin perfil</span>' : '<span class="db-auth-audit__ok">OK</span>'}</td>
+        </tr>
+      `;
+    }).join('')
+    : '<tr class="db-table__empty-row hr-table-empty"><td colspan="6" class="db-empty hr-table-empty">Sin registros.</td></tr>';
+
+  return `
+    <article class="db-auth-audit-block" ${authAuditBlockAttrs(groups)}>
+      <h2 class="db-auth-audit-block__title">${escapeHTML(title)}</h2>
+      ${renderAuditTableSearch(tableId, users.length)}
+      <div class="db-table-wrap hr-table-wrap">
+        <table class="db-table hr-table hr-table-readable" aria-label="${escapeAttr(title)}">
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Email Auth</th>
+              <th scope="col">Auth ID</th>
+              <th scope="col">User ID</th>
+              <th scope="col">Perfil</th>
+              <th scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody id="${escapeAttr(tableId)}">${rows}</tbody>
+        </table>
+      </div>
+    </article>
+  `;
+}
+
+function renderPublicProfilesTable(title, profiles = [], groups = ['public'], tableId = 'js-public-profiles') {
+  const rows = profiles.length
+    ? profiles.map((profile) => {
+      const searchText = [
+        profile.email,
+        profile.id,
+        profile.user_id,
+        profile.display_name,
+        profile.username,
+        profile.roles,
+      ].filter(Boolean).join(' ');
+      return `
+        <tr data-search-row data-search-text="${escapeAttr(searchText)}">
+          <td>${escapeHTML(profile.email ?? '-')}</td>
+          <td><code>${escapeHTML(profile.id ?? '-')}</code></td>
+          <td>${escapeHTML(profile.user_id ?? '-')}</td>
+          <td>${escapeHTML(profile.display_name ?? profile.username ?? '-')}</td>
+          <td>${escapeHTML(profile.roles ?? '-')}</td>
+        </tr>
+      `;
+    }).join('')
+    : '<tr class="db-table__empty-row hr-table-empty"><td colspan="5" class="db-empty hr-table-empty">Sin registros.</td></tr>';
+
+  return `
+    <article class="db-auth-audit-block" ${authAuditBlockAttrs(groups)}>
+      <h2 class="db-auth-audit-block__title">${escapeHTML(title)}</h2>
+      ${renderAuditTableSearch(tableId, profiles.length)}
+      <div class="db-table-wrap hr-table-wrap">
+        <table class="db-table hr-table hr-table-readable" aria-label="${escapeAttr(title)}">
+          <thead>
+            <tr>
+              <th scope="col">Email public.users</th>
+              <th scope="col">Public ID</th>
+              <th scope="col">User ID</th>
+              <th scope="col">Perfil</th>
+              <th scope="col">Rol</th>
+            </tr>
+          </thead>
+          <tbody id="${escapeAttr(tableId)}">${rows}</tbody>
+        </table>
+      </div>
+    </article>
+  `;
+}
+
+function renderDuplicateEmailAudit(emailGroups = [], groups = ['alerts'], tableId = 'js-duplicate-emails') {
+  const rows = emailGroups.length
+    ? emailGroups.map((group) => {
+      const possibleProfiles = (group.public_profiles ?? []).map((profile) => profile.user_id || profile.display_name || profile.id).join(', ') || '-';
+      const searchText = [
+        group.email,
+        possibleProfiles,
+        ...(group.auth_users ?? []).map((user) => user.email || user.id),
+      ].filter(Boolean).join(' ');
+      return `
+        <tr data-search-row data-search-text="${escapeAttr(searchText)}">
+          <td>${escapeHTML(group.email ?? '-')}</td>
+          <td>${escapeHTML(String(group.auth_users?.length ?? 0))}</td>
+          <td>${escapeHTML(String(group.public_profiles?.length ?? 0))}</td>
+          <td>${escapeHTML(possibleProfiles)}</td>
+        </tr>
+      `;
+    }).join('')
+    : '<tr class="db-table__empty-row hr-table-empty"><td colspan="4" class="db-empty hr-table-empty">Sin emails duplicados.</td></tr>';
+
+  return `
+    <article class="db-auth-audit-block" ${authAuditBlockAttrs(groups)}>
+      <h2 class="db-auth-audit-block__title">Emails duplicados</h2>
+      ${renderAuditTableSearch(tableId, emailGroups.length)}
+      <div class="db-table-wrap hr-table-wrap">
+        <table class="db-table hr-table hr-table-readable" aria-label="Emails duplicados">
+          <thead>
+            <tr>
+              <th scope="col">Email</th>
+              <th scope="col">Auth</th>
+              <th scope="col">public.users</th>
+              <th scope="col">Perfiles posibles</th>
+            </tr>
+          </thead>
+          <tbody id="${escapeAttr(tableId)}">${rows}</tbody>
+        </table>
+      </div>
+    </article>
+  `;
+}
+
+function renderDuplicateUserIdAudit(userIdGroups = [], groups = ['alerts'], tableId = 'js-duplicate-user-ids') {
+  const rows = userIdGroups.length
+    ? userIdGroups.map((group) => {
+      const possibleEmails = (group.public_profiles ?? []).map((profile) => profile.email || profile.display_name || profile.id).join(', ') || '-';
+      const searchText = [
+        group.user_id,
+        possibleEmails,
+      ].filter(Boolean).join(' ');
+      return `
+        <tr data-search-row data-search-text="${escapeAttr(searchText)}">
+          <td>${escapeHTML(group.user_id ?? '-')}</td>
+          <td>${escapeHTML(String(group.public_profiles?.length ?? 0))}</td>
+          <td>${escapeHTML(possibleEmails)}</td>
+        </tr>
+      `;
+    }).join('')
+    : '<tr class="db-table__empty-row hr-table-empty"><td colspan="3" class="db-empty hr-table-empty">Sin User ID duplicados.</td></tr>';
+
+  return `
+    <article class="db-auth-audit-block" ${authAuditBlockAttrs(groups)}>
+      <h2 class="db-auth-audit-block__title">User ID duplicados</h2>
+      ${renderAuditTableSearch(tableId, userIdGroups.length)}
+      <div class="db-table-wrap hr-table-wrap">
+        <table class="db-table hr-table hr-table-readable" aria-label="User ID duplicados">
+          <thead>
+            <tr>
+              <th scope="col">User ID</th>
+              <th scope="col">Perfiles</th>
+              <th scope="col">Emails posibles</th>
+            </tr>
+          </thead>
+          <tbody id="${escapeAttr(tableId)}">${rows}</tbody>
+        </table>
+      </div>
+    </article>
+  `;
+}
+
+function renderDuplicateWhatsappAudit(whatsappGroups = [], groups = ['alerts'], tableId = 'js-duplicate-whatsapp') {
+  const rows = whatsappGroups.length
+    ? whatsappGroups.map((group) => {
+      const possibleProfiles = (group.public_profiles ?? []).map((profile) => profile.user_id || profile.display_name || profile.id).join(', ') || '-';
+      const searchText = [
+        group.whatsapp,
+        possibleProfiles,
+        ...(group.auth_users ?? []).map((user) => user.phone || user.id),
+      ].filter(Boolean).join(' ');
+      return `
+        <tr data-search-row data-search-text="${escapeAttr(searchText)}">
+          <td>${escapeHTML(group.whatsapp ?? '-')}</td>
+          <td>${escapeHTML(String(group.auth_users?.length ?? 0))}</td>
+          <td>${escapeHTML(String(group.public_profiles?.length ?? 0))}</td>
+          <td>${escapeHTML(possibleProfiles)}</td>
+        </tr>
+      `;
+    }).join('')
+    : '<tr class="db-table__empty-row hr-table-empty"><td colspan="4" class="db-empty hr-table-empty">Sin WhatsApps duplicados.</td></tr>';
+
+  return `
+    <article class="db-auth-audit-block" ${authAuditBlockAttrs(groups)}>
+      <h2 class="db-auth-audit-block__title">WhatsApps duplicados</h2>
+      ${renderAuditTableSearch(tableId, whatsappGroups.length)}
+      <div class="db-table-wrap hr-table-wrap">
+        <table class="db-table hr-table hr-table-readable" aria-label="WhatsApps duplicados">
+          <thead>
+            <tr>
+              <th scope="col">WhatsApp</th>
+              <th scope="col">Auth</th>
+              <th scope="col">public.users</th>
+              <th scope="col">Perfiles posibles</th>
+            </tr>
+          </thead>
+          <tbody id="${escapeAttr(tableId)}">${rows}</tbody>
+        </table>
+      </div>
+    </article>
+  `;
+}
+
+function renderPermissionUserRow(user) {
+  const permissions = (state.data.userPermissions ?? [])
+    .filter((permission) => String(permission.user_id) === String(user.id));
+
+  const permissionList = permissions.length
+    ? permissions.map((permission) => `
+      <span class="db-permission-chip">
+        ${escapeHTML(permission.permission_key)}
+        <button type="button" data-action="permission-remove" data-permission-id="${escapeHTML(String(permission.id))}" aria-label="Quitar ${escapeAttr(permission.permission_key)}">x</button>
+      </span>
+    `).join('')
+    : '<span class="db-empty">Sin permisos.</span>';
+  const searchText = [
+    user.display_name,
+    user.email,
+    user.username,
+    user.user_id,
+    user.roles,
+    ...permissions.map((permission) => permission.permission_key),
+  ]
+    .filter((value) => value !== null && value !== undefined)
+    .join(' ')
+    .toLowerCase();
+
+  return `
+    <tr data-search-row data-search-text="${escapeAttr(searchText)}" data-user-uuid="${escapeHTML(String(user.id))}">
+      <td>${escapeHTML(user.display_name ?? user.email ?? 'Sin nombre')}</td>
+      <td>${escapeHTML(usernameLabel(user))}</td>
+      <td>${escapeHTML(String(user.user_id ?? ''))}</td>
+      <td>
+        <select data-action="role-change" data-user-uuid="${escapeHTML(String(user.id))}" aria-label="Cambiar rol de ${escapeAttr(user.display_name ?? user.email ?? user.user_id ?? 'usuario')}">
+          ${AVAILABLE_ROLES.map((role) => optionHTML(role, role, user.roles ?? 'client')).join('')}
+        </select>
+      </td>
+      <td><div class="db-permission-list">${permissionList}</div></td>
+      <td>
+        <form class="db-inline-form" data-form="permission-add">
+          <input type="hidden" name="user_uuid" value="${escapeAttr(user.id)}" />
+          <select name="permission_key" aria-label="Agregar permiso">
+            ${SUGGESTED_PERMISSIONS.map((permission) => optionHTML(permission, permission, '')).join('')}
+          </select>
+          <button class="db-btn-secondary" type="submit">Agregar</button>
+        </form>
+        <button class="db-btn-secondary" type="button" style="margin-top:4px" data-action="admin-user-edit" data-user-uuid="${escapeHTML(String(user.id))}">Editar usuario</button>
+      </td>
+    </tr>
+  `;
+}
+
+async function renderAdminTableEditor() {
+  if (!hasRole('admin')) {
+    return sectionShell('ERP', 'BB.DD', 'title-admin-table-editor', `
+      <p class="db-empty db-empty--error">Acceso no autorizado.</p>
+    `);
+  }
+
+  const tableName = state.data.adminTableName || setAdminTableName(readStoredAdminTableName());
+  const config = TABLE_EDITOR_CONFIG[tableName] || TABLE_EDITOR_CONFIG.users;
+  let data = [];
+  let searchQuery = adminTableSearchFor(tableName);
+
+  try {
+    data = tableName === 'membership_dashboard'
+      ? await fetchComputedMembershipDashboardRows(searchQuery)
+      : await fetchAllTableEditorRows(tableName, config.select, config.defaultSort, {
+        maxRows: ADMIN_TABLE_INITIAL_ROW_LIMIT,
+        searchQuery,
+        config,
+      });
+    if (tableName === 'membership_dashboard') {
+      const selectedUserId = state.data.membershipDashboardSelectedUserId ?? '';
+      if (selectedUserId !== searchQuery) {
+        searchQuery = selectedUserId;
+        setAdminTableSearch(tableName, selectedUserId);
+      }
+    }
+  } catch (error) {
+    console.error('[HR] renderAdminTableEditor:', error);
+    if (isSessionStaleError(error)) markSessionStale(error.message || 'admin table fetch');
+    return sectionShell('ERP', 'BB.DD', 'title-admin-table-editor', `
+      <p class="db-empty db-empty--error">No se pudo cargar ${escapeHTML(config.label)}. Revisa RLS/permisos.</p>
+    `);
+  }
+
+  if (typeof config.rowFilter === 'function') {
+    data = (data ?? []).filter(config.rowFilter);
+  }
+
+  state.data.adminTableRows = data ?? [];
+
+  const columns = [...config.lockedFields, ...config.editableFields]
+    .filter((field, index, arr) => arr.indexOf(field) === index);
+  const visibleColumns = columns.filter((field) => !(config.hiddenColumns ?? []).includes(field));
+  const showAllColumns = persistedDataValue(`adminTableShowAll:${tableName}`, '0') === '1';
+  const summaryColumns = getAdminTableSummaryColumns(visibleColumns, config);
+  const displayedColumns = showAllColumns ? visibleColumns : summaryColumns;
+  const canToggleColumns = tableName !== 'membership_dashboard' && visibleColumns.length > summaryColumns.length;
+  const tableId = `admin-${tableName}`;
+  const defaultSort = config.defaultSort ?? { field: '', direction: 'asc' };
+  const activeSort = getTableSort(tableId, defaultSort.field, defaultSort.direction);
+  const sortField = visibleColumns.includes(activeSort.field) ? activeSort.field : '';
+  const sortedData = sortRowsByColumn(data ?? [], sortField, activeSort.direction);
+  const visibleData = sortedData.filter((row) => rowMatchesSearch(row, columns, searchQuery));
+  const membershipDashboardContext = tableName === 'membership_dashboard'
+    ? renderAdminMembershipDashboardContext(visibleData, searchQuery)
+    : '';
+  const isMembershipDashboard = tableName === 'membership_dashboard';
+  const membershipDashboardHasUser = isMembershipDashboard && Boolean(searchQuery);
+  const isDownloadsUserView = tableName === 'downloads';
+  const searchControl = isMembershipDashboard
+    ? renderMembershipDashboardUserPicker(searchQuery)
+    : `
+      <label class="db-field db-field--compact db-field--search">
+        <span>Buscar</span>
+        <input data-table-search data-admin-table-name="${escapeAttr(tableName)}" data-table-target="js-admin-table-body" data-table-count="js-admin-table-count" placeholder="Buscar por nombre, email, user_id..." value="${escapeAttr(searchQuery)}" />
+        <small id="js-admin-table-count" class="db-field__hint">${searchQuery ? `${visibleData.length} resultado${visibleData.length === 1 ? '' : 's'}` : `${visibleData.length} filas cargadas`}</small>
+      </label>
+    `;
+
+  const suspiciousAdminEmpty = hasRole('admin') && tableName === 'users' && !searchQuery && (data ?? []).length === 0;
+  if (suspiciousAdminEmpty) markSessionStale('admin users table returned 0 rows');
+
+  const rowsToRender = (searchQuery ? visibleData : sortedData).slice(0, ADMIN_TABLE_RENDER_LIMIT);
+  const rows = rowsToRender.length
+    ? rowsToRender.map((row, index) => renderAdminTableEditorRow(tableName, config, row, index, {
+      hidden: false,
+      visibleColumns: displayedColumns,
+    })).join('')
+    : `<tr class="db-table__empty-row hr-table-empty"><td colspan="99" class="db-empty hr-table-empty">${suspiciousAdminEmpty ? 'No se pudieron validar tus permisos. Actualiza sesión.' : 'Sin filas disponibles.'}</td></tr>`;
+  const membershipDashboardTable = isMembershipDashboard
+    ? renderMembershipDashboardTable(visibleData, { canEditMaterialDelivery: true, showScheduledDelivery: true })
+    : '';
+  const downloadsUserTable = isDownloadsUserView
+    ? renderAdminDownloadsUserViewTable(rowsToRender)
+    : '';
+
+  return sectionShell('ERP', 'BB.DD', 'title-admin-table-editor', `
+    <div class="db-toolbar hr-table-toolbar">
+      <label class="db-field db-field--compact">
+        <span>Tabla</span>
+        <select data-action="table-editor-table" aria-label="Seleccionar tabla">
+          ${Object.entries(TABLE_EDITOR_CONFIG).filter(([, item]) => !item.hidden).map(([key, item]) => optionHTML(key, item.label, tableName)).join('')}
+        </select>
+      </label>
+      ${searchControl}
+      ${canToggleColumns ? `
+      <label class="db-column-toggle">
+        <input type="checkbox" data-action="admin-table-toggle-columns" data-table-name="${escapeAttr(tableName)}" ${showAllColumns ? 'checked' : ''} />
+        <span>${showAllColumns ? 'Ocultar columnas' : 'Mostrar todas las columnas'}</span>
+      </label>
+      ` : ''}
+      ${config.readOnly && !isMembershipDashboard ? '' : '<button class="db-btn-secondary" type="button" data-action="admin-table-save-all">GUARDAR</button>'}
+      ${isMembershipDashboard ? '' : `<button class="db-btn-secondary" type="button" data-action="export-admin-pdf" data-table-label="${escapeAttr(config.label)}">Exportar PDF</button>`}
+    </div>
+    ${tableName === 'users' ? '<p class="db-empty">El campo email se guarda a través de Auth (Edge Function). El cambio se aplica al confirmar el correo.</p>' : ''}
+    ${membershipDashboardContext}
+    ${isMembershipDashboard && !membershipDashboardHasUser ? '<p class="db-empty">Selecciona un usuario para consultar su dashboard de membresía.</p>' : `
+    ${isMembershipDashboard ? membershipDashboardTable : isDownloadsUserView ? downloadsUserTable : `
+    <div class="db-table-wrap hr-table-wrap">
+      <table class="db-table hr-table hr-table-editable db-table--editor" aria-label="Editor de ${escapeAttr(config.label)}">
+        <thead>
+          <tr>
+            ${displayedColumns.map((field) => renderSortableHeader(tableId, field, adminFieldLabel(config, field), activeSort)).join('')}
+            ${config.readOnly ? '' : '<th scope="col">Acciones</th>'}
+          </tr>
+        </thead>
+        <tbody id="js-admin-table-body">${rows}</tbody>
+      </table>
+    </div>
+    `}
+    ${isMembershipDashboard ? renderMembershipSyncFooter() : ''}
+    `}
+  `);
+}
+
+function renderAdminDownloadsUserViewTable(rows = []) {
+  const body = rows.length
+    ? rows.map((item) => {
+      const original = encodeURIComponent(JSON.stringify(item));
+      const cells = [
+        escapeHTML(item.user_id ?? '-'),
+        escapeHTML(item.name ?? '-'),
+        escapeHTML(item.type ?? '-'),
+        escapeHTML(downloadReleaseLabel(item)),
+        escapeHTML(item.notes ?? '-'),
+        renderDownloadAction(item),
+        '<button class="db-btn-danger db-download-admin-remove" type="button" data-action="admin-table-delete" data-table-name="downloads" data-row-original="' + escapeAttr(original) + '" title="Desasigna esta descarga del usuario; el archivo en Cloud se conserva">Quitar descarga</button>',
+      ];
+      return '<tr>' + cells.map((cell) => '<td>' + cell + '</td>').join('') + '</tr>';
+    }).join('')
+    : '<tr class="db-table__empty-row hr-table-empty"><td colspan="7" class="db-empty hr-table-empty">Sin descargas disponibles.</td></tr>';
+
+  return '<div class="db-table-wrap hr-table-wrap">' +
+    '<table class="db-table hr-table hr-table-readable" aria-label="Descargas como las ve el usuario">' +
+    '<thead><tr>' +
+    '<th scope="col">Usuario</th>' +
+    '<th scope="col">Producto</th>' +
+    '<th scope="col">Formato</th>' +
+    '<th scope="col">Origen</th>' +
+    '<th scope="col">Notas</th>' +
+    '<th scope="col">Descarga</th>' +
+    '<th scope="col">Acciones</th>' +
+    '</tr></thead>' +
+    '<tbody id="js-admin-table-body">' + body + '</tbody>' +
+    '</table></div>';
+}
+function renderAdminMembershipDashboardContext(rows = [], searchQuery = '') {
+  if (!searchQuery || !rows.length) return '';
+
+  const users = new Set(rows.map((row) => String(row.user_id ?? '')).filter(Boolean));
+  if (users.size !== 1) {
+    return `<p class="db-empty">Filtra hasta un solo usuario para ver los avisos de su membresía.</p>`;
+  }
+
+  return `
+    ${renderMembershipNotices(rows)}
+    ${renderMembershipSummary(rows)}
+  `;
+}
+
+function renderMembershipDashboardUserPicker(selectedUserId = '') {
+  const users = uniqueUsers(state.data.membershipDashboardUsers ?? []);
+
+
+
+
+
+  const picker = renderUserPicker('membership_user_id', 'Buscar usuario', selectedUserId, {
+    placeholder: 'Buscar usuario',
+    users,
+    emptyLabel: 'Sin usuarios encontrados.',
+  }).replace('class="db-field db-user-picker"', 'class="db-field db-field--compact db-field--search db-user-picker" data-membership-user-picker="true"');
+
+
+  return picker;
+}
+
+function getAdminTableSummaryColumns(visibleColumns = [], config = {}) {
+  if (Array.isArray(config.summaryFields) && config.summaryFields.length) {
+    return config.summaryFields.filter((field) => visibleColumns.includes(field));
+  }
+
+  const selected = [];
+  const available = new Set(visibleColumns);
+
+  ADMIN_TABLE_SUMMARY_COLUMN_GROUPS.forEach((group) => {
+    group.forEach((field) => {
+      if (available.has(field) && !selected.includes(field)) selected.push(field);
+    });
+  });
+
+  return selected.length ? selected : visibleColumns.slice(0, 5);
+}
+
+function isAdminTableBooleanField(tableName, field) {
+  return tableName === 'services' && ['show_in_finance', 'show_in_session'].includes(field);
+}
+
+function renderAdminTableBooleanCell(tableName, field, value, formId, cellToneClass = '') {
+  const checked = parseBooleanField(value);
+  const label = field === 'show_in_finance' ? 'Finanzas' : 'Sesión';
+
+  return `
+    <td class="db-table-cell--editable hr-cell-editable${escapeAttr(cellToneClass)}">
+      <input type="hidden" form="${escapeAttr(formId)}" name="${escapeAttr(field)}" value="false" />
+      <label class="db-check db-check--compact">
+        <input form="${escapeAttr(formId)}" name="${escapeAttr(field)}" type="checkbox" value="true" ${checked ? 'checked' : ''} />
+        <span>${escapeHTML(label)}</span>
+      </label>
+    </td>
+  `;
+}
+
+function renderAdminTableEditorRow(tableName, config, row, index, options = {}) {
+  const columns = [...config.lockedFields, ...config.editableFields]
+    .filter((field, fieldIndex, arr) => arr.indexOf(field) === fieldIndex);
+  const visibleColumns = options.visibleColumns
+    ?? columns.filter((field) => !(config.hiddenColumns ?? []).includes(field));
+
+  const original = encodeURIComponent(JSON.stringify(row));
+  const searchText = columns
+    .map((field) => row[field])
+    .filter((value) => value !== null && value !== undefined)
+    .join(' ')
+    .toLowerCase();
+
+  const rowClass = tableName === 'membership_dashboard'
+    ? ` class="db-membership-row db-membership-row--${escapeAttr(membershipRowTone(row))}"`
+    : '';
+
+  return `
+    <tr${rowClass} data-search-row data-search-text="${escapeAttr(searchText)}"${options.hidden ? ' hidden' : ''}>
+      ${visibleColumns.map((field) => {
+        const value = adminTableCellValue(tableName, field, row);
+        const isEditable = config.editableFields.includes(field);
+        const cellToneClass = tableName === 'membership_dashboard' ? membershipCellClass(field, row) : '';
+        if (config.lockedFields.includes(field) && !isEditable) {
+          return `<td class="db-table-cell--readonly${escapeAttr(cellToneClass)}"><code class="${field === 'temp_password' ? 'db-readonly-secret' : ''}">${escapeHTML(String(value))}</code></td>`;
+        }
+
+        const formId = `admin-table-form-${index}`;
+        if (isAdminTableBooleanField(tableName, field)) {
+          return renderAdminTableBooleanCell(tableName, field, value, formId, cellToneClass);
+        }
+
+        return `
+          <td class="db-table-cell--editable hr-cell-editable${escapeAttr(cellToneClass)}">
+            <input
+              class="db-table-input hr-input"
+              form="${escapeAttr(formId)}"
+              name="${escapeAttr(field)}"
+              value="${escapeAttr(value)}"
+            />
+          </td>
+        `;
+      }).join('')}
+      ${config.readOnly ? '' : `
+      <td class="db-table-cell--actions">
+        <form class="db-inline-form" id="admin-table-form-${index}" data-form="admin-table-update" data-stay-section="${escapeAttr(options.staySection || 'admin-table-editor')}">
+          <input type="hidden" name="table_name" value="${escapeAttr(tableName)}" />
+          <input type="hidden" name="original" value="${escapeAttr(original)}" />
+          <button class="db-btn-secondary" type="submit">Guardar</button>
+        </form>
+        ${renderAdminTableRowExtraActions(tableName, row, original)}
+        <button class="db-btn-danger" type="button" data-action="admin-table-delete" data-table-name="${escapeAttr(tableName)}" data-row-original="${escapeAttr(original)}">Eliminar</button>
+        ${tableName === 'users' && row.temp_password ? `<button class="db-btn-secondary" type="button" data-action="share-login" data-user-row="${escapeAttr(original)}">Compartir</button>` : ''}
+      </td>
+      `}
+    </tr>
+  `;
+}
+
+function renderAdminTableRowExtraActions(tableName, row, original) {
+  const actions = [];
+
+  if (adminTableRowSupportsReceipt(tableName)) {
+    actions.push('<button class="db-btn-secondary" type="button" data-action="admin-operation-receipt-share" data-table-name="' + escapeAttr(tableName) + '" data-row-original="' + escapeAttr(original) + '">Compartir PDF</button>');
+  }
+
+  if (tableName === 'memberships') {
+    const status = String(row?.status ?? '').toLowerCase();
+    const canCancel = !['cancelled', 'expired'].includes(status);
+    const canFinish = status !== 'expired';
+
+    if (canCancel) {
+      actions.push('<button class="db-btn-secondary" type="button" data-action="membership-cancel-row" data-row-original="' + escapeAttr(original) + '">Cancelar</button>');
+    }
+    if (canFinish) {
+      actions.push('<button class="db-btn-secondary" type="button" data-action="membership-finish-row" data-row-original="' + escapeAttr(original) + '">Finalizar</button>');
+    }
+  }
+
+  return actions.join('');
+}
+
+function adminTableRowSupportsReceipt(tableName) {
+  return ['transactions', 'sessions', 'downloads', 'contracts'].includes(tableName);
+}
+function adminTableCellValue(tableName, field, row) {
+  if (tableName === 'membership_dashboard') {
+    if (field === 'saldo') return formatMembershipRowBalance(row);
+    if (field === 'fecha_esperada' || field === 'fecha_de_sesion' || field === 'fecha_de_saldo') return formatDisplayDateOnly(row[field]);
+    if (field === 'sesiones_usadas') return formatMembershipSessionDates(row) || '-';
+    if (field === 'periodo') return row.periodo || '-';
+  }
+
+  if (tableName === 'users' && field === 'occupations') return displayOccupationsValue(row[field]);
+  if (tableName === 'users' && field === 'passline_tracking') return displayPasslineTrackingValue(row[field]);
+
+  return row[field] ?? '';
+}
+
+function membershipRowTone(row) {
+  const saldo = Number(row?.saldo ?? 0);
+  if (row?.saldo_tipo === 'pendiente') return 'neutral';
+  if (saldo < 0 || (row?.estado === 'ATRASADO' && !row?.fecha_de_saldo)) return 'debt';
+  if (saldo > 0) return 'credit';
+  return 'neutral';
+}
+
+function membershipFieldTone(field, row) {
+  const value = String(row?.[field] ?? '').toUpperCase();
+  if (field === 'estado') {
+    if (value === 'ATRASADO') return 'danger';
+    if (value === 'ADELANTADO' || value === 'CORRIENTE') return 'success';
+    if (value === 'PENDIENTE') return 'warning';
+  }
+  if (field === 'estado_operativo') {
+    if (value === 'ACTIVE') return 'success';
+    if (value === 'PAUSED') return 'warning';
+    if (value === 'CANCELLED' || value === 'EXPIRED') return 'danger';
+  }
+  if (field === 'saldo') {
+    const saldo = Number(row?.saldo ?? 0);
+    if (row?.saldo_tipo === 'pendiente') return 'warning';
+    if (saldo < 0) return 'danger';
+    if (saldo > 0) return 'success';
+  }
+  return 'neutral';
+}
+
+function membershipCellClass(field, row) {
+  const tone = membershipFieldTone(field, row);
+  return tone === 'neutral' ? '' : ` db-membership-cell--${tone}`;
+}
+
+function renderMembershipDashboardTable(rows = [], options = {}) {
+  const deliveryByWeek = membershipDeliveryByWeek(rows);
+  const showScheduledDelivery = Boolean(options.showScheduledDelivery);
+  const body = rows.length
+    ? rows.map((row) => renderMembershipDashboardRow(row, deliveryByWeek.get(Number(row.semana ?? 0)), options)).join('')
+    : `
+      <tr class="db-table__empty-row hr-table-empty">
+        <td colspan="${showScheduledDelivery ? '8' : '7'}" class="db-empty hr-table-empty">Sin datos de membresía.</td>
+      </tr>
+    `;
+
+  return `
+    <div class="db-table-wrap hr-table-wrap db-table-wrap--membership">
+      <table class="db-table hr-table hr-table-editable" aria-label="Membresía">
+        <thead>
+          <tr>
+            <th scope="col">Semana</th>
+            <th scope="col">Fecha de sesión</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Saldo</th>
+            <th scope="col">Fecha de saldo</th>
+            ${showScheduledDelivery ? '<th scope="col">Fecha de entrega programada</th>' : ''}
+            <th scope="col">Fecha de entrega</th>
+            <th scope="col">Notas</th>
+          </tr>
+        </thead>
+        <tbody id="js-admin-table-body">${body}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function formatMembershipSessionDates(row) {
+  if (Array.isArray(row?.sesiones_usadas_lista) && row.sesiones_usadas_lista.length) {
+    return formatDisplayDateList(row.sesiones_usadas_lista);
+  }
+
+  return formatDisplayDateList(
+    String(row?.sesiones_usadas ?? '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean)
+  , 'db-section--client-downloads');
+}
+
+function renderMembershipDashboardRow(row, delivery = null, options = {}) {
+  const sessionDates = formatMembershipSessionDates(row);
+  const displayNotes = row.notas && row.notas !== '-' ? row.notas : '-';
+  const deliveryFormId = membershipDeliveryFormId(row);
+  const sessionNotesFormId = membershipSessionNotesFormId(row);
+  const cycleNumber = Math.floor((Number(row.semana ?? 1) - 1) / 4) + 1;
+  const computedDelivery = delivery ?? (row.material_estimated_delivery ? {
+    estimatedDelivery: row.material_estimated_delivery,
+    deliveryDelayWeeks: row.material_delivery_delay_weeks,
+    delayApplied: row.material_delivery_delay_label,
+    deliveredAt: row.material_delivered_at,
+  } : null);
+  const deliveredAtText = computedDelivery?.deliveredAt
+    ? formatDisplayDateOnly(computedDelivery.deliveredAt)
+    : 'No entregado';
+
+  return `
+    <tr class="db-membership-row db-membership-row--${escapeAttr(membershipRowTone(row))}">
+      <td>${escapeHTML(String(row.semana ?? '-'))}</td>
+      <td>${escapeHTML(sessionDates || 'Sin sesión registrada')}</td>
+      <td class="${escapeAttr(membershipCellClass('estado', row).trim())}">${escapeHTML(row.estado ?? '-')}</td>
+      <td class="${escapeAttr(membershipCellClass('saldo', row).trim())}">${formatMembershipRowBalance(row)}</td>
+      <td>${escapeHTML(formatDisplayDateOnly(row.fecha_de_saldo))}</td>
+      ${options.showScheduledDelivery ? `<td>${escapeHTML(formatDisplayDateOnly(computedDelivery?.estimatedDelivery))}</td>` : ''}
+      <td class="${computedDelivery?.deliveredAt ? "db-membership-delivery-date--delivered" : ""}">${options.canEditMaterialDelivery ? renderMembershipDeliveryDateInput(row, computedDelivery, deliveryFormId, cycleNumber, deliveredAtText) : escapeHTML(deliveredAtText)}</td>
+      <td>${options.canEditMaterialDelivery ? renderMembershipSessionNotesInput(row, sessionNotesFormId) : escapeHTML(displayNotes || '-')}</td>
+    </tr>
+  `;
+}
+
+function membershipDeliveryFormId(row) {
+  return [
+    'membership-delivery',
+    row.membership_id ?? 'legacy',
+    row.user_id ?? 'user',
+    row.semana ?? '0',
+  ]
+    .map((part) => String(part).replace(/[^a-zA-Z0-9_-]/g, '-'))
+    .join('-');
+}
+
+function membershipSessionNotesFormId(row) {
+  return [
+    'membership-session-notes',
+    row.session_id ?? 'none',
+    row.membership_id ?? 'legacy',
+    row.semana ?? '0',
+  ]
+    .map((part) => String(part).replace(/[^a-zA-Z0-9_-]/g, '-'))
+    .join('-');
+}
+
+function renderMembershipDeliveryDateInput(row, delivery, formId, cycleNumber, deliveredAtText) {
+  const isDelivered = Boolean(delivery?.deliveredAt);
+  return `
+    <form class="db-membership-delivery-form" id="${formId}" data-form="membership-delivery" data-stay-section="admin-table-editor">
+      <input type="hidden" name="membership_id" value="${escapeAttr(row.membership_id ?? '')}" />
+      <input type="hidden" name="user_id" value="${escapeAttr(row.user_id ?? '')}" />
+      <input type="hidden" name="cycle_number" value="${escapeAttr(String(cycleNumber))}" />
+      <input type="hidden" name="delivered_at_original" value="${escapeAttr(delivery?.deliveredAt ?? '')}" />
+      <span class="db-membership-delivery-status db-membership-delivery-status--${isDelivered ? 'done' : 'pending'}">${escapeHTML(deliveredAtText)}</span>
+      <input class="db-table-input hr-input hr-cell-editable db-table-input--compact db-membership-editable-cell" name="delivered_at" type="date" value="${escapeAttr(delivery?.deliveredAt ?? '')}" aria-label="Fecha real de entrega" />
+    </form>
+  `;
+}
+
+function renderMembershipSessionNotesInput(row, formId) {
+  const sessionId = row.session_id ? String(row.session_id) : '';
+  const notes = row.session_notes ?? '';
+  if (!sessionId) return '-';
+
+  return `
+    <div class="db-membership-delivery-edit">
+      <form id="${formId}" data-form="membership-session-notes" data-stay-section="admin-table-editor">
+        <input type="hidden" name="session_id" value="${escapeAttr(sessionId)}" />
+        <input type="hidden" name="notes_original" value="${escapeAttr(notes || '')}" />
+        <textarea class="db-table-input hr-input hr-cell-editable db-table-input--notes db-membership-editable-cell" name="notes" rows="3" aria-label="Notas de sesión">${escapeHTML(notes || '')}</textarea>
+      </form>
+    </div>
+  `;
+}
+
+/* -- RENDER HELPER ------------------------------------------ */
+/**
+ * Generic section shell to reduce boilerplate.
+ * @param {string} label
+ * @param {string} title
+ * @param {string} titleId
+ * @param {string} bodyHTML
+ */
+function renderPortalSectionHeader(label, title, titleId, summary = '') {
+  return `
+    <header class="db-section__header hr-portal-section__header">
+      <p class="section-label">${escapeHTML(label)}</p>
+      <h1 class="db-section__title hr-portal-section__title" id="${escapeHTML(titleId)}">${escapeHTML(title)}</h1>
+      ${summary ? `<p class="db-section__summary hr-portal-section__summary">${escapeHTML(summary)}</p>` : ''}
+    </header>
+  `;
+}
+
+function sectionShell(label, title, titleId, bodyHTML, modifier = '') {
+  return `
+    <section class="db-section hr-portal-section ${escapeAttr(modifier)}" aria-labelledby="${escapeHTML(titleId)}">
+      ${renderPortalSectionHeader(label, title, titleId)}
+      ${bodyHTML}
+    </section>
+  `;
+}
+async function ensureUsersLoaded() {
+  if (state.data.users?.length) return state.data.users;
+
+  try {
+    const users = await fetchAllTableEditorRows(
+      'users',
+      'id, user_id, display_name, username, email, passline_tracking',
+      { field: 'display_name', direction: 'asc' }
+    );
+    state.data.users = uniqueUsers(users);
+    return state.data.users;
+  } catch (error) {
+    console.error('[HR] ensureUsersLoaded:', error);
+    showToast('No se pudieron cargar usuarios.', 'error');
+    state.data.users = [];
+    return [];
+  }
+}
+
+async function handleViewAsSubmit(form) {
+  if (state.viewAs?.active || !hasRole('admin')) {
+    showToast('Regresa a tu vista de administrador para cambiar de usuario.', 'error');
+    return;
+  }
+
+  const userId = form.querySelector('input[type="hidden"][name="view_as_user_id"]')?.value || '';
+  if (!userId) {
+    showToast('Selecciona un usuario.', 'error');
+    return;
+  }
+
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit) {
+    submit.disabled = true;
+    submit.textContent = 'Cargando vista...';
+  }
+
+  try {
+    await window.HiddenRoomViewAs?.activate?.(userId);
+    if (submit) {
+      submit.textContent = 'Vista cargada';
+      submit.dataset.state = 'success';
+      submit.setAttribute('aria-live', 'polite');
+    }
+    try {
+      sessionStorage.removeItem('hr_view_as_return');
+    } catch (error) {
+      console.info('[HR] view-as return path unavailable:', error?.message || error);
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 500));
+    window.location.href = '/';
+  } catch (error) {
+    console.error('[HR] view-as activate:', error);
+    if (submit) {
+      submit.disabled = false;
+      submit.textContent = 'Cargar vista';
+    }
+    showToast(error?.message || 'No se pudo cargar la vista del usuario.', 'error');
+  }
+}
+
+function parseBooleanField(value) {
+  if (typeof value === 'boolean') return value;
+  const normalized = String(value ?? '').trim().toLowerCase();
+  return ['true', '1', 'yes', 'si', 'sí', 'on', 'active'].includes(normalized);
+}
+
+function formValues(form) {
+  const values = Object.fromEntries(new FormData(form).entries());
+  for (const key of Object.keys(values)) {
+    if (values[key] === '') values[key] = null;
+  }
+  return values;
+}
+
+function withTargetUsername(payload) {
+  const user = (state.data.users ?? []).find((u) => String(u.user_id) === String(payload.user_id));
+  return {
+    ...payload,
+    username: user?.username ?? user?.display_name ?? user?.email ?? null,
+  };
+}
+
+function buildWhatsAppLink(phone, message) {
+  const cleanPhone = String(phone || '').replace(/\D/g, '');
+  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+}
+
+function money(value) {
+  return new Intl.NumberFormat('es-MX', {
+    style: 'currency',
+    currency: 'MXN',
+    maximumFractionDigits: 2,
+  }).format(Number(value || 0));
+}
+
+function todayDateInputValue() {
+  const now = new Date();
+  const offsetMs = now.getTimezoneOffset() * 60_000;
+  return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
+}
+
+function sessionTypeConfig(value) {
+  const rawValue = String(value ?? '').trim();
+  const services = visibleSessionServices(state.data.services ?? []);
+  const exactService = services.find((service) => String(service.name) === rawValue);
+  if (exactService) return serviceSessionConfig(exactService);
+
+  const canonicalValue = canonicalSessionTypeValue(value);
+  const canonicalService = services.find((service) => canonicalSessionTypeValue(service.name) === canonicalValue || String(service.name) === canonicalValue);
+  if (canonicalService) return serviceSessionConfig(canonicalService);
+
+  return SESSION_TYPE_OPTIONS.find((item) => item.value === canonicalValue) ?? SESSION_TYPE_OPTIONS[0];
+}
+
+function addMinutesToTime(time, minutes) {
+  if (!time || !Number.isFinite(minutes)) return '';
+  const [hours, mins] = String(time).split(':').map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(mins)) return '';
+  const total = ((hours * 60 + mins + minutes) % 1440 + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function updateSessionDerivedFields(form) {
+  if (!form || form.dataset.form !== 'session-create') return;
+
+  const typeSelect = form.querySelector('[data-session-type]');
+  const startInput = form.querySelector('[data-session-start]');
+  const endInput = form.querySelector('[data-session-end]');
+  const costInput = form.querySelector('[data-session-cost]');
+  const conceptInput = form.querySelector('[data-session-concept]');
+  const config = sessionTypeConfig(typeSelect?.value);
+  const isMembership = isMembershipValue(typeSelect?.value);
+
+  if (costInput) costInput.value = config?.cost ?? '';
+  if (endInput) endInput.value = addMinutesToTime(startInput?.value, config?.minutes);
+  if (conceptInput && isMembership) {
+    conceptInput.value = MEMBERSHIP_CANONICAL;
+    conceptInput.readOnly = true;
+  } else if (conceptInput) {
+    conceptInput.readOnly = false;
+  }
+}
+
+function updateTransactionConceptFields(form) {
+  if (!form || form.dataset.form !== 'transaction-create') return;
+
+  const serviceSelect = form.querySelector('[data-transaction-service]');
+  const conceptSelect = form.querySelector('[data-transaction-concept]');
+  const customWrap = form.querySelector('[data-custom-concept-wrap]');
+  const customInput = form.querySelector('[data-custom-concept]');
+
+  if (serviceSelect && isMembershipValue(serviceSelect.value)) {
+    serviceSelect.value = MEMBERSHIP_CANONICAL;
+    if (conceptSelect && (!conceptSelect.value || conceptSelect.value === 'PERSONALIZADO')) {
+      conceptSelect.value = MEMBERSHIP_CANONICAL;
+    }
+  }
+
+  const custom = conceptSelect?.value === 'PERSONALIZADO';
+  if (customWrap) customWrap.hidden = !custom;
+  if (customInput) {
+    customInput.disabled = !custom;
+    customInput.required = custom;
+    if (!custom) customInput.value = '';
+  }
+}
+
+const downloadCloudPickerRecords = new Set();
+
+function getDownloadCloudPicker(form) {
+  if (!form) return null;
+  for (const record of [...downloadCloudPickerRecords]) {
+    if (!document.body.contains(record.form)) {
+      record.picker.destroy();
+      downloadCloudPickerRecords.delete(record);
+    }
+    if (record.form === form) return record.picker;
+  }
+  const button = form.querySelector('[data-download-cloud]');
+  if (!button) return null;
+  const picker = createCloudSourcePicker({
+    button,
+    supabase,
+    cloudOrigin: CLOUD_HIDDENROOM_URL,
+    allowFolders: true,
+    title: 'Seleccionar entrega desde Cloud',
+    onSelect: ({ sourceFile, source }) => {
+      form.__hrCloudSource = source;
+      form.__hrCloudFile = sourceFile || null;
+      form.__hrDownloadFiles = [];
+      form.__hrDownloadFolderName = '';
+      const input = form.querySelector('[data-download-file]');
+      const folderInput = form.querySelector('[data-download-folder]');
+      if (sourceFile && input) {
+        const transfer = new DataTransfer();
+        transfer.items.add(sourceFile);
+        input.files = transfer.files;
+      } else if (input) {
+        input.value = '';
+      }
+      if (folderInput) folderInput.value = '';
+      const label = form.querySelector('[data-download-source]');
+      if (label) label.textContent = (source.kind === 'folder' ? 'Carpeta' : 'Archivo') + ' seleccionado desde Cloud: ' + source.name;
+      updateDownloadMembershipFields(form);
+    },
+    onError: (error) => showToast(error?.message || 'No se pudo seleccionar contenido de Cloud.', 'error'),
+  });
+  if (picker) downloadCloudPickerRecords.add({ form, picker });
+  return picker;
+}
+const beatSaleCloudPickerRecords = new Set();
+
+function openCloudPickerFromButton(button) {
+  const form = button?.closest('form');
+  if (!form) return;
+  if (button.matches('[data-beat-sale-cloud]')) {
+    getBeatSaleCloudPicker(form)?.open();
+    return;
+  }
+  getDownloadCloudPicker(form)?.open();
+}
+
+function getBeatSaleCloudPicker(form) {
+  if (!form) return null;
+  for (const record of [...beatSaleCloudPickerRecords]) {
+    if (!document.body.contains(record.form)) {
+      record.picker.destroy();
+      beatSaleCloudPickerRecords.delete(record);
+    }
+    if (record.form === form) return record.picker;
+  }
+  const button = form.querySelector('[data-beat-sale-cloud]');
+  if (!button) return null;
+  const picker = createCloudSourcePicker({
+    button,
+    supabase,
+    cloudOrigin: CLOUD_HIDDENROOM_URL,
+    allowFolders: false,
+    title: 'Seleccionar beat desde Cloud',
+    onSelect: ({ sourceFile, source }) => {
+      if (!sourceFile) throw new Error('Beat Store solo permite archivos individuales.');
+      form.__hrCloudSource = source;
+      form.__hrCloudFile = sourceFile;
+      const input = form.querySelector('[name="beat_file"]');
+      if (input) {
+        const transfer = new DataTransfer();
+        transfer.items.add(sourceFile);
+        input.files = transfer.files;
+      }
+      const label = form.querySelector('[data-beat-sale-source]');
+      if (label) label.textContent = 'Seleccionado desde Cloud: ' + source.name;
+    },
+    onError: (error) => showToast(error?.message || 'No se pudo seleccionar el beat desde Cloud.', 'error'),
+  });
+  if (picker) beatSaleCloudPickerRecords.add({ form, picker });
+  return picker;
+}
+function updateDownloadMembershipFields(form) {
+  if (!form || form.dataset.form !== 'download-create') return;
+  const releaseMode = form.querySelector('[data-download-release-mode]')?.value || 'immediate';
+  const sourceType = form.querySelector('[data-download-source-type]')?.value || 'link';
+  const linkField = form.querySelector('[data-download-link-field]');
+  const fileField = form.querySelector('[data-download-file-field]');
+  const storageInput = form.querySelector('[data-download-storage-path]');
+  const fileInput = form.querySelector('[data-download-file]');
+  const membershipFields = form.querySelector('[data-download-membership-fields]');
+  const membershipInput = form.querySelector('[data-download-membership-id]');
+  const cycleInput = form.querySelector('[data-download-cycle-number]');
+  const linked = releaseMode === 'membership_delivery';
+  const fileMode = sourceType === 'file';
+
+  if (linkField) linkField.hidden = fileMode;
+  if (fileField) fileField.hidden = !fileMode;
+  if (storageInput) {
+    storageInput.required = !fileMode;
+    if (fileMode) storageInput.value = '';
+  }
+  if (fileInput) fileInput.required = fileMode && !form.__hrCloudSource && !selectedDownloadFolderFiles(form).length;
+
+  if (membershipFields) membershipFields.hidden = !linked;
+  if (membershipInput) {
+    membershipInput.required = linked;
+    if (!linked) membershipInput.value = '';
+  }
+  if (cycleInput) {
+    cycleInput.required = linked;
+    if (!linked) cycleInput.value = '';
+  }
+
+  if (linked) {
+    const userId = form.querySelector('.db-user-picker input[type="hidden"][name="user_id"]')?.value || '';
+    updateDownloadMembershipOptions(form, userId);
+  }
+}
+
+function resolveOperationalUserId(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "";
+  const user = (state.data.users ?? []).find((item) => (
+    String(item.user_id ?? "") === raw
+    || String(item.id ?? "") === raw
+  ));
+  if (user) return String(user.user_id ?? "").trim();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(raw)) return "";
+  return raw;
+}
+
+function getUserDownloadCloudPath(userId) {
+  const operationalUserId = resolveOperationalUserId(userId);
+  if (!operationalUserId) return "";
+  const user = (state.data.users ?? []).find((item) => String(item.user_id) === operationalUserId);
+  const slugSource = user?.username || user?.display_name || user?.email || operationalUserId;
   return `/users/${sanitizeCloudSegment(operationalUserId)}__${sanitizeCloudSegment(slugSource)}/downloads`;
 }
 
@@ -10222,4 +15203,3 @@ export {
   hasPermission,
   hasAnyPermission,
 };
-
