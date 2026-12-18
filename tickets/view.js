@@ -19,6 +19,7 @@ const state = {
   currentEventKey: "",
   canEdit: false,
   selectedBatchKey: "",
+  renderLimit: 20,
 };
 
 const els = {
@@ -38,6 +39,7 @@ const els = {
   ticketsSection: document.getElementById("tickets-section"),
   ticketsTitle: document.getElementById("tickets-title"),
   ticketsList: document.getElementById("tickets-list"),
+  moreTicketsButton: document.getElementById("tickets-more-button"),
   ticketsEmpty: document.getElementById("tickets-empty"),
 };
 
@@ -119,6 +121,10 @@ function bindEvents() {
   });
 
   els.refreshButton.addEventListener("click", loadTickets);
+  els.moreTicketsButton?.addEventListener("click", () => {
+    state.renderLimit += 20;
+    renderTickets();
+  });
   els.printBatchButton.addEventListener("click", printBatch);
   els.downloadPdfButton?.addEventListener("click", downloadBatchPDF);
   els.ticketsList.addEventListener("click", handleTicketAction);
@@ -182,6 +188,7 @@ async function loadTickets() {
   }
 
   state.tickets = data || [];
+  state.renderLimit = 20;
   state.batches = groupTicketBatches(state.tickets);
   state.selectedBatchKey = state.batches.some((batch) => batch.key === state.selectedBatchKey)
     ? state.selectedBatchKey
@@ -248,6 +255,8 @@ function updateBatchActions() {
 function renderTickets() {
   const hasEvent = Boolean(state.currentEventKey);
   const hasTickets = state.tickets.length > 0;
+  const visibleTickets = state.tickets.slice(0, state.renderLimit);
+  const remainingTickets = Math.max(0, state.tickets.length - visibleTickets.length);
 
   els.refreshButton.disabled = !hasEvent;
   updateBatchActions();
@@ -255,13 +264,19 @@ function renderTickets() {
   els.viewSummary.hidden = !hasEvent;
   els.ticketsEmpty.hidden = hasTickets;
   els.ticketsList.hidden = !hasTickets;
+  if (els.moreTicketsButton) {
+    els.moreTicketsButton.hidden = remainingTickets === 0;
+    els.moreTicketsButton.textContent = remainingTickets > 20
+      ? "Mostrar 20 más (" + remainingTickets + " restantes)"
+      : "Mostrar " + remainingTickets + " más";
+  }
   els.ticketsTitle.textContent = state.currentEventKey
     ? `Tickets · ${state.currentEventKey}`
     : "Tickets";
 
   renderSummary();
-  els.ticketsList.innerHTML = state.tickets.map(ticketCardHTML).join("");
-  state.tickets.forEach(renderQR);
+  els.ticketsList.innerHTML = visibleTickets.map(ticketCardHTML).join("");
+  visibleTickets.forEach(renderQR);
 }
 
 function renderSummary() {
