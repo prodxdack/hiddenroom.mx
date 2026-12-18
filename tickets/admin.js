@@ -23,6 +23,7 @@ const validatorState = {
   events: [],
   assignments: [],
 };
+let validatorLookupTimer = 0;
 
 advancedToggle?.addEventListener("click", () => {
   if (!settingsGrid) return;
@@ -118,6 +119,15 @@ function userSearchText(user) {
     .toLocaleLowerCase("es");
 }
 
+function mergeValidatorUsers(users = []) {
+  const byKey = new Map();
+  users.forEach((user) => {
+    const key = String(user?.id || user?.user_id || "").trim();
+    if (key) byKey.set(key, user);
+  });
+  return [...byKey.values()];
+}
+
 function renderValidatorUserOptions(query = "") {
   if (!validatorUserMenu) return;
   const normalizedQuery = String(query || "").trim().toLocaleLowerCase("es");
@@ -134,10 +144,49 @@ function renderValidatorUserOptions(query = "") {
           data-user-value="${escapeHTML(user.user_id)}"
           data-user-display="${escapeHTML(userLabel(user))}">
           <span>${escapeHTML(user.display_name || user.email || "Usuario")}</span>
-          <small>${escapeHTML([user.username ? `@${user.username}` : "", user.email, user.user_id].filter(Boolean).join(" · "))}</small>
+          <small>${escapeHTML([user.username ? `@${user.username}` : "", user.email, `User ID: ${user.user_id}`, user.id ? `Auth ID: ${user.id}` : ""].filter(Boolean).join(" · "))}</small>
         </button>
       `).join("")
     : '<div class="db-user-picker__empty">No se encontraron usuarios.</div>';
+}
+
+function scheduleValidatorUserLookup(query) {
+  window.clearTimeout(validatorLookupTimer);
+  const normalizedQuery = String(query || "").trim();
+  if (normalizedQuery.length < 3) return;
+
+  validatorLookupTimer = window.setTimeout(async () => {
+    if (String(validatorUserSearch?.value || "").trim() !== normalizedQuery) return;
+    try {
+      const requests = [
+        supabase
+          .from("users")
+          .select("id,user_id,display_name,username,email,roles")
+          .ilike("user_id", `%${normalizedQuery}%`)
+          .limit(20),
+      ];
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(normalizedQuery)) {
+        requests.push(
+          supabase
+            .from("users")
+            .select("id,user_id,display_name,username,email,roles")
+            .eq("id", normalizedQuery)
+            .limit(1)
+        );
+      }
+      const results = await Promise.all(requests);
+      const found = results.flatMap((result) => result.data || []);
+      if (results.some((result) => result.error)) return;
+      if (found.length) {
+        validatorState.users = mergeValidatorUsers([...validatorState.users, ...found]);
+        if (String(validatorUserSearch?.value || "").trim() === normalizedQuery) {
+          renderValidatorUserOptions(normalizedQuery);
+        }
+      }
+    } catch (error) {
+      console.warn("[Tickets] No se pudo completar la búsqueda por User ID:", error);
+    }
+  }, 180);
 }
 
 function eventLabel(event) {
@@ -172,6 +221,7 @@ validatorUserSearch?.addEventListener("input", () => {
   if (validatorUser) validatorUser.value = "";
   renderValidatorUserOptions(validatorUserSearch.value);
   if (validatorUserMenu) validatorUserMenu.hidden = false;
+  scheduleValidatorUserLookup(validatorUserSearch.value);
 });
 
 validatorUserSearch?.addEventListener("focus", () => {
