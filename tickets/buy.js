@@ -36,6 +36,22 @@ const safeErrorText = (error) => String(error?.message || error || "Error descon
   .replace(/\b(?:\d[ -]?){12,19}\b/g, "[datos de tarjeta ocultos]")
   .replace(/(token|cvv|security.?code|card.?number)\s*[:=]\s*[^\s,;]+/gi, "$1: [oculto]")
   .slice(0, 500);
+async function getCheckoutSession() {
+  let timeoutId = null;
+  try {
+    return await Promise.race([
+      supabase.auth.getSession(),
+      new Promise((_, reject) => {
+        timeoutId = window.setTimeout(() => reject(new Error("La sesión tardó demasiado en responder.")), 4000);
+      }),
+    ]);
+  } catch {
+    // La compra pública no depende de Auth: continúa como invitado si Safari/Instagram bloquea storage.
+    return { data: { session: null } };
+  } finally {
+    if (timeoutId) window.clearTimeout(timeoutId);
+  }
+}
 const validCustomerEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
 
 function validateCustomerFields() {
@@ -256,7 +272,7 @@ async function startStripeCheckout() {
   const quantity = Number(els.quantity.value);
   if (!selected || !Number.isInteger(quantity) || quantity < 1 || quantity > Math.min(10, selected.available)) throw new Error("Selecciona una cantidad disponible.");
   if (!validateCustomerFields()) throw new Error("Completa los datos de contacto para continuar.");
-  const { data } = await supabase.auth.getSession();
+  const { data } = await getCheckoutSession();
   currentSession = data.session;
   enterPaymentStep({ form: els.form, paymentPanel: els.payment, button: els.continue, titleElement: els.paymentTitle, title: "Pago con Stripe", status: els.paymentStatus });
   const controller = new AbortController();
