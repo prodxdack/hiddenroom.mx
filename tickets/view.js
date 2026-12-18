@@ -15,8 +15,10 @@ const state = {
   profile: null,
   permissions: [],
   tickets: [],
+  batches: [],
   currentEventKey: "",
   canEdit: false,
+  selectedBatchKey: "",
 };
 
 const els = {
@@ -24,6 +26,7 @@ const els = {
   pageMessage: document.getElementById("page-message"),
   viewPanel: document.getElementById("view-panel"),
   eventKey: document.getElementById("event-key"),
+  batchSelect: document.getElementById("ticket-batch"),
   refreshButton: document.getElementById("refresh-button"),
   printBatchButton: document.getElementById("print-batch-button"),
   downloadPdfButton: document.getElementById("download-pdf-button"),
@@ -105,8 +108,14 @@ async function requireViewSession() {
 function bindEvents() {
   els.eventKey.addEventListener("change", async () => {
     state.currentEventKey = normalizeEventKey(els.eventKey.value);
+    state.selectedBatchKey = "";
     syncEventInURL(state.currentEventKey);
     await loadTickets();
+  });
+
+  els.batchSelect?.addEventListener("change", () => {
+    state.selectedBatchKey = els.batchSelect.value;
+    updateBatchActions();
   });
 
   els.refreshButton.addEventListener("click", loadTickets);
@@ -151,6 +160,9 @@ async function loadTickets() {
 
   if (!state.currentEventKey) {
     state.tickets = [];
+    state.batches = [];
+    state.selectedBatchKey = "";
+    renderBatchOptions();
     renderTickets();
     return;
   }
@@ -170,7 +182,67 @@ async function loadTickets() {
   }
 
   state.tickets = data || [];
+  state.batches = groupTicketBatches(state.tickets);
+  state.selectedBatchKey = state.batches.some((batch) => batch.key === state.selectedBatchKey)
+    ? state.selectedBatchKey
+    : state.batches[0]?.key || "";
+  renderBatchOptions();
   renderTickets();
+}
+
+function groupTicketBatches(tickets) {
+  const groups = new Map();
+  tickets.forEach((ticket) => {
+    const createdAt = String(ticket.created_at || "").trim();
+    const key = createdAt || `legacy:${ticket.ticket_type || ""}:${ticket.ticket_name || ""}`;
+    if (!groups.has(key)) groups.set(key, { key, createdAt, tickets: [] });
+    groups.get(key).tickets.push(ticket);
+  });
+
+  return [...groups.values()]
+    .map((batch) => {
+      const orderedTickets = [...batch.tickets].sort((left, right) => String(left.folio || "").localeCompare(String(right.folio || ""), undefined, { numeric: true }));
+      return { ...batch, tickets: orderedTickets, first: orderedTickets[0], last: orderedTickets.at(-1) };
+    })
+    .sort((left, right) => {
+      const createdOrder = String(right.createdAt).localeCompare(String(left.createdAt));
+      return createdOrder || String(right.first?.folio || "").localeCompare(String(left.first?.folio || ""), undefined, { numeric: true });
+    });
+}
+
+function batchLabel(batch, index) {
+  const count = batch.tickets.length;
+  const name = publicTicketName(batch.first);
+  const range = batch.first?.folio && batch.last?.folio && batch.first.folio !== batch.last.folio
+    ? `${batch.first.folio} → ${batch.last.folio}`
+    : batch.first?.folio || "sin folio";
+  const date = batch.createdAt ? ` · ${formatDate(batch.createdAt)}` : "";
+  return `Lote ${index + 1} · ${count} ticket${count === 1 ? "" : "s"} · ${name}${date} · ${range}`;
+}
+
+function renderBatchOptions() {
+  if (!els.batchSelect) return;
+  if (!state.batches.length) {
+    els.batchSelect.innerHTML = `<option value="">${state.currentEventKey ? "Sin lotes disponibles" : "Selecciona un evento"}</option>`;
+    els.batchSelect.disabled = true;
+    return;
+  }
+
+  els.batchSelect.innerHTML = state.batches
+    .map((batch, index) => `<option value="${escapeHTML(batch.key)}">${escapeHTML(batchLabel(batch, index))}</option>`)
+    .join("");
+  els.batchSelect.value = state.selectedBatchKey;
+  els.batchSelect.disabled = false;
+}
+
+function selectedBatchTickets() {
+  return state.batches.find((batch) => batch.key === state.selectedBatchKey)?.tickets || [];
+}
+
+function updateBatchActions() {
+  const hasBatch = selectedBatchTickets().length > 0;
+  els.printBatchButton.disabled = !hasBatch;
+  if (els.downloadPdfButton) els.downloadPdfButton.disabled = !hasBatch;
 }
 
 function renderTickets() {
@@ -178,8 +250,7 @@ function renderTickets() {
   const hasTickets = state.tickets.length > 0;
 
   els.refreshButton.disabled = !hasEvent;
-  els.printBatchButton.disabled = !hasTickets;
-  if (els.downloadPdfButton) els.downloadPdfButton.disabled = !hasTickets;
+  updateBatchActions();
   els.ticketsSection.hidden = !hasEvent;
   els.viewSummary.hidden = !hasEvent;
   els.ticketsEmpty.hidden = hasTickets;
@@ -382,8 +453,13 @@ function printSingle(folio) {
 }
 
 function printBatch() {
+  const batchTickets = selectedBatchTickets();
+  if (!batchTickets.length) {
+    showMessage("Selecciona el lote que quieres imprimir.", "error");
+    return;
+  }
   clearPrintState();
-  preparePrintPages(state.tickets);
+  preparePrintPages(batchTickets);
   printPreparedDocument(printFileName("tickets"));
 }
 
@@ -394,15 +470,19 @@ async function downloadBatchPDF() {
     showMessage("No fue posible cargar el generador de PDF. Intenta de nuevo.", "error");
     return;
   }
-  if (!state.tickets.length) return;
+  const batchTickets = selectedBatchTickets();
+  if (!batchTickets.length) {
+    showMessage("Selecciona el lote que quieres descargar.", "error");
+    return;
+  }
 
   clearPrintState();
-  preparePrintPages(state.tickets);
+  preparePrintPages(batchTickets);
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
   setBusy(els.downloadPdfButton, true, "Preparando PDF...");
   try {
-    const doc = buildTicketsPDF(jsPDF, state.tickets);
+    const doc = buildTicketsPDF(jsPDF, batchTickets);
     doc.save(printFileName("tickets") + ".pdf");
   } catch (error) {
     console.error("[Tickets] No fue posible generar el PDF:", error);

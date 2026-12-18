@@ -965,7 +965,7 @@
 .ticket-view-toolbar {
   padding: 20px;
   display: grid;
-  grid-template-columns: minmax(240px, 1fr) auto;
+  grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.2fr) auto;
   gap: 18px;
   align-items: end;
   border: 1px solid var(--hr-border);
