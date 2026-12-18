@@ -556,7 +556,7 @@ async function downloadBatchPDF() {
 
 function buildTicketsPDF(jsPDF, tickets) {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
-  const page = { width: 215.9, height: 279.4, margin: 4, header: 12, columns: 4, rows: 10, ticketWidth: 48 };
+  const page = { width: 215.9, height: 279.4, margin: 4, header: 12, columns: 2, rows: 5, ticketWidth: 102 };
   const gridHeight = page.height - (page.margin * 2) - page.header;
   const rowHeight = gridHeight / page.rows;
   const gridWidth = page.columns * page.ticketWidth;
