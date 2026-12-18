@@ -15,6 +15,7 @@ let eventData = null;
 let currentSession = null;
 let paymentProviders = { stripe: false };
 let inventoryRequestId = 0;
+let activeInventoryController = null;
 
 const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
 const money = (value) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(value) || 0);
@@ -27,13 +28,35 @@ const eventTime = (value) => {
   const match = String(value || '').match(/^(\d{2}):(\d{2})/);
   return match ? `${match[1]}:${match[2]}` : 'Hora por confirmar';
 };
-const setStatus = (message, error = false) => { els.status.textContent = message; els.status.dataset.state = error ? "error" : ""; };\nconst isAbortError = (error) => error?.name === "AbortError" || String(error?.message || error).trim().toLowerCase() === "fetch is aborted";
+const setStatus = (message, error = false) => { els.status.textContent = message; els.status.dataset.state = error ? "error" : ""; };
+const isAbortError = (error) => error?.name === "AbortError" || String(error?.message || error).trim().toLowerCase() === "fetch is aborted";
 const roundMoney = (value) => Math.round((Number(value) || 0) * 100) / 100;
 const serviceFeeRate = () => Number(eventData?.service_fee_rate) > 0 ? Number(eventData.service_fee_rate) : SERVICE_FEE_RATE;
 const safeErrorText = (error) => String(error?.message || error || "Error desconocido.")
   .replace(/\b(?:\d[ -]?){12,19}\b/g, "[datos de tarjeta ocultos]")
   .replace(/(token|cvv|security.?code|card.?number)\s*[:=]\s*[^\s,;]+/gi, "$1: [oculto]")
   .slice(0, 500);
+const validCustomerEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
+
+function validateCustomerFields() {
+  const fields = [
+    ["customer-name", "Escribe tu nombre."],
+    ["customer-email", "Escribe un correo válido."],
+    ["customer-phone", "Escribe tu teléfono."],
+  ];
+  for (const [id, message] of fields) {
+    const input = document.getElementById(id);
+    const value = input?.value.trim() || "";
+    const valid = id === "customer-email" ? validCustomerEmail(value) : Boolean(value);
+    if (!valid) {
+      input?.focus({ preventScroll: false });
+      setStatus(message, true);
+      showErrorToast(new Error(message), "checkout");
+      return false;
+    }
+  }
+  return true;
+}
 function showErrorToast(error, context = "checkout") {
   if (!els.toastRegion) return;
   const message = safeErrorText(error);
@@ -160,13 +183,30 @@ async function loadOptionalSession() {
 async function loadInventory() {
   if (!eventKey) throw new Error("Falta seleccionar el evento.");
   const requestId = ++inventoryRequestId;
+  activeInventoryController?.abort();
+  const controller = new AbortController();
+  let timedOut = false;
+  activeInventoryController = controller;
+  const timeoutId = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, 12000);
   els.continue.disabled = true;
   els.type.disabled = true;
   els.quantity.disabled = true;
   const promoCode = normalizePromoCode(els.promoCode?.value);
   const inventoryParams = new URLSearchParams({ event_key: eventKey });
   if (promoCode) inventoryParams.set("promo_code", promoCode);
-  const response = await fetch(SUPABASE_URL + "/functions/v1/ticket-inventory?" + inventoryParams.toString(), { headers: { apikey: SUPABASE_ANON_KEY } });
+  let response;
+  try {
+    response = await fetch(SUPABASE_URL + "/functions/v1/ticket-inventory?" + inventoryParams.toString(), { headers: { apikey: SUPABASE_ANON_KEY }, signal: controller.signal });
+  } catch (error) {
+    if (timedOut) throw new Error("La disponibilidad tardó demasiado. Revisa tu conexión e inténtalo de nuevo.");
+    throw error;
+  } finally {
+    window.clearTimeout(timeoutId);
+    if (activeInventoryController === controller) activeInventoryController = null;
+  }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || "No se pudo cargar la disponibilidad.");
   if (requestId !== inventoryRequestId) return;
@@ -215,12 +255,18 @@ async function startStripeCheckout() {
   const selected = selectedInventory();
   const quantity = Number(els.quantity.value);
   if (!selected || !Number.isInteger(quantity) || quantity < 1 || quantity > Math.min(10, selected.available)) throw new Error("Selecciona una cantidad disponible.");
+  if (!validateCustomerFields()) throw new Error("Completa los datos de contacto para continuar.");
   const { data } = await supabase.auth.getSession();
   currentSession = data.session;
   enterPaymentStep({ form: els.form, paymentPanel: els.payment, button: els.continue, titleElement: els.paymentTitle, title: "Pago con Stripe", status: els.paymentStatus });
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/create-ticket-stripe-session`, {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+  let response;
+  try {
+    response = await fetch(`${SUPABASE_URL}/functions/v1/create-ticket-stripe-session`, {
     method: "POST",
     headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, ...(currentSession?.access_token ? { Authorization: `Bearer ${currentSession.access_token}` } : {}) },
+    signal: controller.signal,
     body: JSON.stringify({
       event_key: eventKey,
       ticket_type: selected.ticket_type,
@@ -236,14 +282,34 @@ async function startStripeCheckout() {
         phone: document.getElementById("customer-phone").value.trim(),
       },
     }),
-  });
+    });
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error("Stripe tardó demasiado en responder. No se realizó ningún cargo; inténtalo de nuevo.");
+    throw error;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || !payload.url) throw new Error(payload.error || "Stripe no está disponible.");
   els.paymentStatus.textContent = "Redirigiendo a Stripe…";
   window.location.assign(payload.url);
 }
 
-els.form.addEventListener("submit", async (event) => { event.preventDefault(); try { els.continue.disabled = true; setStatus(""); await startStripeCheckout(); } catch (error) { const message = safeErrorText(error); els.payment.hidden = true; els.form.hidden = false; setStatus(message, true); showErrorToast(message, "checkout"); } finally { els.continue.disabled = false; } });
+els.form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    els.continue.disabled = true;
+    setStatus("");
+    await startStripeCheckout();
+  } catch (error) {
+    const message = safeErrorText(error);
+    returnToDetailsStep({ form: els.form, paymentPanel: els.payment, button: els.continue, buttonLabel: "Continuar al pago" });
+    setStatus(message, true);
+    showErrorToast(message, "checkout");
+  } finally {
+    els.continue.disabled = false;
+  }
+});
 els.back.addEventListener("click", () => returnToDetailsStep({ form: els.form, paymentPanel: els.payment, button: els.continue, buttonLabel: "Continuar al pago" }));
 els.type.addEventListener("change", updateSummary); els.quantity.addEventListener("input", updateSummary);
 els.typePickerOptions?.addEventListener("click", (event) => {
@@ -302,4 +368,5 @@ async function loadInventoryWithRetry() {
 }
 
 loadInventoryWithRetry();
+
 
