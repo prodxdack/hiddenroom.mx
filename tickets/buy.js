@@ -160,6 +160,9 @@ async function loadOptionalSession() {
 async function loadInventory() {
   if (!eventKey) throw new Error("Falta seleccionar el evento.");
   const requestId = ++inventoryRequestId;
+  els.continue.disabled = true;
+  els.type.disabled = true;
+  els.quantity.disabled = true;
   const promoCode = normalizePromoCode(els.promoCode?.value);
   const inventoryParams = new URLSearchParams({ event_key: eventKey });
   if (promoCode) inventoryParams.set("promo_code", promoCode);
