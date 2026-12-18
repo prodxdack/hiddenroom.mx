@@ -36,6 +36,14 @@ function hasAdminRole(rawRoles: unknown) {
     .some((role) => role.trim().toLowerCase() === "admin");
 }
 
+function parseSourceLotKey(value: unknown) {
+  const parts = cleanText(value, 240).split("::");
+  if (parts.length < 4) return null;
+  const [eventKey, createdAt, ticketType, ...nameParts] = parts;
+  if (!eventKey || !createdAt || !ticketType || !nameParts.length) return null;
+  return { eventKey, createdAt, ticketType, ticketName: nameParts.join("::") };
+}
+
 async function findRecipientProfile(admin: ReturnType<typeof createClient>, lookup: string) {
   const value = cleanText(lookup, 254);
   const email = normalizeEmail(value);
@@ -185,12 +193,16 @@ Deno.serve(async (req) => {
     if (!hasAdminRole(actor?.roles)) return json({ error: "No tienes permiso para asignar tickets." }, 403);
     if (!actor?.user_id) return json({ error: "El perfil administrador aún no está listo." }, 409);
 
-    const ticketIds = Array.isArray(body.ticket_ids)
-      ? [...new Set(body.ticket_ids.map((value) => cleanText(value, 80)).filter(Boolean))]
+    const rawTicketIds = Array.isArray(body.ticket_ids)
+      ? body.ticket_ids.map((value) => cleanText(value, 80)).filter(Boolean)
       : [];
+    const ticketIds = rawTicketIds;
     const recipientLookup = cleanText(body.recipient_lookup || body.recipient_email, 254);
-    if (!ticketIds.length || ticketIds.length > 10 || recipientLookup.length < 2) {
-      return json({ error: "Selecciona entre 1 y 10 tickets y captura un user ID, correo o WhatsApp." }, 400);
+    const sourceLotKey = cleanText(body.source_lot_key, 240);
+    const idempotencyKey = cleanText(body.idempotency_key, 240);
+    const sourceLot = parseSourceLotKey(sourceLotKey);
+    if (!ticketIds.length || ticketIds.length > 10 || new Set(ticketIds).size !== ticketIds.length || recipientLookup.length < 2 || !sourceLot || !idempotencyKey) {
+      return json({ error: "La selección, el lote de origen o la clave de idempotencia no son válidos." }, 400);
     }
 
     let recipient = await findRecipientProfile(admin, recipientLookup);
@@ -199,6 +211,24 @@ Deno.serve(async (req) => {
       return json({ error: "No encontramos esa cuenta. Captura un correo completo para crearla e invitarla." }, 404);
     }
     if (recipient?.id === authUser.id) return json({ error: "No puedes asignarte el ticket a ti mismo." }, 400);
+
+    const { data: selectedTickets, error: selectedTicketsError } = await admin
+      .from("event_tickets")
+      .select("id,event_key,folio,ticket_name,ticket_type,price,created_at")
+      .in("id", ticketIds);
+    if (selectedTicketsError || !selectedTickets?.length || selectedTickets.length !== ticketIds.length) {
+      return json({ error: "No se pudieron preparar los datos de los tickets." }, 500);
+    }
+
+    const sameSourceLot = selectedTickets.every((ticket) => (
+      String(ticket.event_key || "") === sourceLot.eventKey
+      && String(ticket.created_at || "") === sourceLot.createdAt
+      && String(ticket.ticket_type || "") === sourceLot.ticketType
+      && (String(ticket.ticket_name || "Ticket").trim() || "Ticket") === sourceLot.ticketName
+    ));
+    if (!sameSourceLot) {
+      return json({ error: "Los tickets seleccionados no pertenecen al lote elegido." }, 409);
+    }
 
     let recipientCreated = false;
     if (!recipient?.id || !recipient.user_id) {
@@ -218,14 +248,6 @@ Deno.serve(async (req) => {
       return json({ error: "La cuenta receptora se creó, pero su perfil aún no está listo." }, 503);
     }
 
-    const { data: selectedTickets, error: selectedTicketsError } = await admin
-      .from("event_tickets")
-      .select("id,event_key,folio,ticket_name,price")
-      .in("id", ticketIds);
-    if (selectedTicketsError || !selectedTickets?.length) {
-      return json({ error: "No se pudieron preparar los datos de los tickets." }, 500);
-    }
-
     const { data: assignment, error: assignmentError } = await admin.rpc("admin_assign_event_tickets", {
       p_ticket_ids: ticketIds,
       p_actor_user_id: actor.user_id,
@@ -235,10 +257,24 @@ Deno.serve(async (req) => {
       p_to_auth_user_id: recipient.id,
       p_to_email: recipientEmail,
       p_to_name: recipient.display_name || recipient.username || recipient.email || recipientEmail,
+      p_source_lot_key: sourceLotKey,
+      p_idempotency_key: idempotencyKey,
     });
     if (assignmentError) {
       console.error("Admin ticket assignment error", assignmentError.message);
       return json({ error: assignmentError.message || "No se pudieron asignar los tickets." }, 409);
+    }
+    if (assignment?.idempotent) {
+      return json({
+        ...assignment,
+        ticket_count: ticketIds.length,
+        recipient_email: recipientEmail,
+        recipient_created: false,
+        email_sent: false,
+        email_skipped: true,
+        source_lot_key: sourceLotKey,
+        idempotency_key: idempotencyKey,
+      });
     }
     const emailResult = await sendTransferEmails(
       admin,
@@ -255,6 +291,8 @@ Deno.serve(async (req) => {
       recipient_created: recipientCreated,
       email_sent: emailResult.sent,
       email_skipped: emailResult.skipped,
+      source_lot_key: sourceLotKey || null,
+      idempotency_key: idempotencyKey,
     });
   }
 
@@ -294,7 +332,7 @@ Deno.serve(async (req) => {
   if (tickets.some((ticket) => ["COVER", "TEST"].includes(String(ticket.ticket_type || "").toUpperCase()))) {
     return json({ error: "Los boletos de cover y test no se pueden transferir." }, 409);
   }
-  if (tickets.some((ticket) => ticket.status !== "valid" || ticket.used_at || !ticket.sold_at)) {
+  if (tickets.some((ticket) => ticket.status !== "valid" || ticket.used_at)) {
     return json({ error: "Sólo puedes transferir tickets válidos que aún no hayan sido usados." }, 409);
   }
 
@@ -351,4 +389,5 @@ Deno.serve(async (req) => {
     email_skipped: emailResult.skipped,
   });
 });
+
 
