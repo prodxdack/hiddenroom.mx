@@ -11,8 +11,8 @@
   <title>Admin de Tickets | Hidden Room</title>
   <link rel="icon" type="image/webp" href="/assets/img/orange_logo.webp">
   <link rel="stylesheet" href="../assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
-  <link rel="stylesheet" href="../styles-20260809.css?v=20261215-mode-switch-v1">
-  <link rel="stylesheet" href="tickets.css?v=20261217-event-validator-v1">
+  <link rel="stylesheet" href="../styles-20260809.css?v=20261213-no-emoji-icons-v1">
+  <link rel="stylesheet" href="tickets.css?v=20261218-admin-cards-user-picker-v1">
   <link rel="stylesheet" href="/styles-uiux-night.css?v=20261215-responsive-nav-cta-v4" data-hr-uiux-night>
 </head>
 <body class="tickets-page hr-page" data-hr-chrome data-hr-context="tickets">
@@ -68,7 +68,8 @@
       </a>
     </section>
 
-<section id="ticket-validator-permissions" class="ticket-admin-settings ticket-admin-validator hr-card" hidden aria-labelledby="ticket-validator-permissions-title">
+    <div id="ticket-admin-settings-grid" class="ticket-admin-settings-grid" hidden>
+    <section id="ticket-validator-permissions" class="ticket-admin-settings ticket-admin-validator hr-card" hidden aria-labelledby="ticket-validator-permissions-title">
       <div class="ticket-admin-settings__header">
         <div>
           <p class="tickets-kicker hr-kicker">Acceso de puerta</p>
@@ -79,13 +80,13 @@
       </div>
 
       <form id="ticket-validator-permissions-form" class="ticket-admin-settings__form ticket-admin-validator__form" novalidate>
-        <label class="ticket-admin-settings__field">
-          <span>Colaborador</span>
-          <select id="ticket-validator-user" name="user_id" required>
-            <option value="">Selecciona un usuario</option>
-          </select>
-          <small>Solo aparecen usuarios con User ID operativo para validar.</small>
-        </label>
+        <div class="ticket-admin-settings__field ticket-user-picker db-user-picker" data-user-picker-limit="20">
+          <label for="ticket-validator-user-search">Colaborador</label>
+          <input id="ticket-validator-user-search" class="hr-input" data-user-search type="search" autocomplete="off" placeholder="Buscar por nombre, correo o User ID">
+          <input id="ticket-validator-user" type="hidden" name="user_id" value="">
+          <div id="ticket-validator-user-menu" class="db-user-picker__menu" role="listbox" hidden></div>
+          <small>Busca y selecciona un usuario con User ID operativo para validar.</small>
+        </div>
         <label class="ticket-admin-settings__field">
           <span>Evento autorizado</span>
           <select id="ticket-validator-event" name="event_id" required>
@@ -141,9 +142,11 @@
         </div>
       </form>
     </section>
+    </div>
   </main>
-  <script src="../site.js?v=20261215-mode-switch-v1"></script>
-  <script type="module" src="./admin.js?v=20261217-event-validator-v1"></script>
+  <script src="../site.js?v=20261215-responsive-nav-cta-v4"></script>
+  <script type="module" src="./admin.js?v=20261218-admin-cards-user-picker-v1"></script>
 </body>
 </html>
+
 
