@@ -11,7 +11,7 @@
   <link rel="icon" type="image/webp" href="/assets/img/orange_logo.webp">
   <link rel="stylesheet" href="../assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
   <link rel="stylesheet" href="../styles-20260809.css?v=20261213-no-emoji-icons-v1">
-  <link rel="stylesheet" href="tickets.css?v=20261218-admin-cards-user-picker-v2">
+  <link rel="stylesheet" href="tickets.css?v=20261218-bulk-ticket-send-v1">
   <link rel="stylesheet" href="/styles-uiux-night.css?v=20261215-responsive-nav-cta-v4" data-hr-uiux-night>
 </head>
 <body class="tickets-page hr-page" data-hr-chrome data-hr-context="tickets">
@@ -31,15 +31,18 @@
         <section class="ticket-panel hr-card hr-panel hr-stack">
           <div class="ticket-panel__heading">
             <div>
-              <p class="tickets-kicker hr-kicker">Inventario disponible</p>
+              <p class="tickets-kicker hr-kicker">1 · Selecciona el lote</p>
               <h2>Tickets sin dueño</h2>
             </div>
             <button id="ticket-send-refresh" class="ticket-btn ticket-btn--ghost hr-btn hr-btn-outline" type="button"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Actualizar</button>
           </div>
-          <label class="ticket-field hr-field" for="ticket-send-filter">
-            <span>Buscar evento, folio o nombre</span>
-            <input id="ticket-send-filter" class="hr-input" type="search" autocomplete="off" placeholder="HRCDMX18-21 o HRCDMX18-21-0001">
+          <label class="ticket-field hr-field" for="ticket-send-batch">
+            <span>Lote de origen</span>
+            <select id="ticket-send-batch" class="hr-select">
+              <option value="">Cargando lotes…</option>
+            </select>
           </label>
+          <p id="ticket-send-batch-summary" class="ticket-help" aria-live="polite"></p>
           <p id="ticket-send-count" class="ticket-help" aria-live="polite"></p>
           <div id="ticket-send-list" class="ticket-available-list" aria-live="polite"></div>
         </section>
@@ -47,25 +50,31 @@
 
       <aside class="ticket-send-sidebar ticket-panel hr-card hr-panel hr-stack">
         <div>
-          <p class="tickets-kicker hr-kicker">Destinatario</p>
-          <h2>Asignar a una persona</h2>
-          <p class="ticket-help">Busca por correo, user ID o WhatsApp. Si no existe, captura un correo completo para crear la cuenta y enviarle una invitación.</p>
+          <p class="tickets-kicker hr-kicker">2 · Destinatarios</p>
+          <h2>Envío individual o masivo</h2>
+          <p class="ticket-help">Pega uno o varios correos. Separa con espacios, saltos de línea o tabulaciones. Si una persona no tiene cuenta, se crea y recibe una invitación.</p>
         </div>
-        <div class="ticket-recipient-field db-user-picker db-ticket-recipient-picker" data-user-picker-limit="20" data-ticket-recipient-picker="true">
-          <label class="ticket-field hr-field" for="ticket-recipient-search">
-            <span>Correo, user ID o WhatsApp</span>
-            <input id="ticket-recipient-search" class="hr-input" data-user-search type="search" autocomplete="off" placeholder="Buscar por nombre, correo, User ID o WhatsApp">
-          </label>
-          <input id="ticket-recipient-email" type="hidden" name="recipient_email" value="">
-          <div id="ticket-recipient-menu" class="db-user-picker__menu" role="listbox" hidden></div>
+        <label class="ticket-field hr-field" for="ticket-recipient-bulk">
+          <span>Correos de destinatarios</span>
+          <textarea id="ticket-recipient-bulk" class="hr-input ticket-send-recipient-input" rows="7" autocomplete="off" spellcheck="false" placeholder="persona@correo.com&#10;otra@correo.com"></textarea>
+        </label>
+        <p id="ticket-send-recipient-feedback" class="ticket-help" aria-live="polite">Aún no hay destinatarios.</p>
+        <div class="ticket-send-summary hr-card" aria-live="polite">
+          <p class="tickets-kicker hr-kicker">Resumen</p>
+          <div id="ticket-send-summary" class="ticket-send-summary__stats">
+            <span><strong data-summary-recipients>0</strong> destinatarios</span>
+            <span><strong data-summary-tickets>0</strong> tickets por enviar</span>
+            <span><strong data-summary-remaining>0</strong> disponibles después</span>
+          </div>
         </div>
-        <p id="ticket-send-selection" class="ticket-help">0 tickets seleccionados</p>
-        <button id="ticket-send-submit" class="ticket-btn ticket-btn--primary hr-btn hr-btn-primary hr-btn-block" type="button" disabled><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Enviar seleccionados</button>
+        <div id="ticket-send-recipient-rows" class="ticket-send-recipient-rows" aria-live="polite"></div>
+        <p id="ticket-send-results" class="ticket-send-results" role="status" aria-live="polite" hidden></p>
+        <button id="ticket-send-submit" class="ticket-btn ticket-btn--primary hr-btn hr-btn-primary hr-btn-block" type="button" disabled><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Confirmar y enviar</button>
       </aside>
     </section>
   </main>
   <script src="../site.js?v=20261215-responsive-nav-cta-v4"></script>
-  <script type="module" src="./send.js?v=20261218-admin-cards-user-picker-v1"></script>
+  <script type="module" src="./send-bulk.js?v=20261218-bulk-ticket-send-v1"></script>
 </body>
 </html>
 
