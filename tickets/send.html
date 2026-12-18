@@ -10,8 +10,8 @@
   <title>Enviar tickets | Hidden Room</title>
   <link rel="icon" type="image/webp" href="/assets/img/orange_logo.webp">
   <link rel="stylesheet" href="../assets/vendor/phosphor/phosphor.css?v=20261210-icon-audit-v1">
-  <link rel="stylesheet" href="../styles-20260809.css?v=20261215-mode-switch-v1">
-  <link rel="stylesheet" href="tickets.css?v=20261214-admin-ticket-send-v1">
+  <link rel="stylesheet" href="../styles-20260809.css?v=20261213-no-emoji-icons-v1">
+  <link rel="stylesheet" href="tickets.css?v=20261218-admin-cards-user-picker-v1">
   <link rel="stylesheet" href="/styles-uiux-night.css?v=20261215-responsive-nav-cta-v4" data-hr-uiux-night>
 </head>
 <body class="tickets-page hr-page" data-hr-chrome data-hr-context="tickets">
@@ -51,19 +51,21 @@
           <h2>Asignar a una persona</h2>
           <p class="ticket-help">Busca por correo, user ID o WhatsApp. Si no existe, captura un correo completo para crear la cuenta y enviarle una invitación.</p>
         </div>
-        <div class="ticket-recipient-field">
+        <div class="ticket-recipient-field db-user-picker db-ticket-recipient-picker" data-user-picker-limit="20" data-ticket-recipient-picker="true">
           <label class="ticket-field hr-field" for="ticket-recipient-search">
             <span>Correo, user ID o WhatsApp</span>
-            <input id="ticket-recipient-search" class="hr-input" type="text" autocomplete="off" placeholder="persona@correo.com">
+            <input id="ticket-recipient-search" class="hr-input" data-user-search type="search" autocomplete="off" placeholder="Buscar por nombre, correo, User ID o WhatsApp">
           </label>
-          <div id="ticket-recipient-menu" class="ticket-recipient-menu" role="listbox" hidden></div>
+          <input id="ticket-recipient-email" type="hidden" name="recipient_email" value="">
+          <div id="ticket-recipient-menu" class="db-user-picker__menu" role="listbox" hidden></div>
         </div>
         <p id="ticket-send-selection" class="ticket-help">0 tickets seleccionados</p>
         <button id="ticket-send-submit" class="ticket-btn ticket-btn--primary hr-btn hr-btn-primary hr-btn-block" type="button" disabled><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Enviar seleccionados</button>
       </aside>
     </section>
   </main>
-  <script src="../site.js?v=20261215-mode-switch-v1"></script>
-  <script type="module" src="./send.js?v=20261215-public-ticket-names-v1"></script>
+  <script src="../site.js?v=20261215-responsive-nav-cta-v4"></script>
+  <script type="module" src="./send.js?v=20261218-admin-cards-user-picker-v1"></script>
 </body>
 </html>
+
