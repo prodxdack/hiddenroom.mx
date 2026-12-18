@@ -56,8 +56,8 @@
       </form>
       <section id="payment-panel" class="payment-panel checkout-payment-panel hr-stack" hidden>
         <div class="hr-cluster checkout-payment-panel__heading"><h2 id="payment-title" class="hr-title">Pago con Stripe</h2><button id="payment-back" class="secondary-button hr-btn" type="button">Editar datos</button></div>
+        <p id="payment-status" class="checkout-redirect-status" role="status" aria-live="polite">Redirigiendo a Stripe…</p>
         <p class="hr-help checkout-secure-note"><i class="ph ph-shield-check" aria-hidden="true"></i> Stripe procesa el pago; Hidden Room no recibe ni almacena los datos de tu tarjeta.</p>
-        <p id="payment-status" class="hr-help" role="status" aria-live="polite"></p>
       </section>
     </section>
     <section id="ticket-result" class="checkout-result hr-card hr-panel hr-stack" hidden></section>
@@ -65,7 +65,7 @@
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="../site.js?v=20261215-responsive-nav-cta-v4"></script>
-  <script type="module" src="buy.js?v=20261218-checkout-recovery-v2"></script>
+  <script type="module" src="buy.js?v=20261218-checkout-recovery-v3"></script>
 </body>
 </html>
 

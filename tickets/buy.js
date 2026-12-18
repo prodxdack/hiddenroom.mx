@@ -275,6 +275,10 @@ async function startStripeCheckout() {
   const { data } = await getCheckoutSession();
   currentSession = data.session;
   enterPaymentStep({ form: els.form, paymentPanel: els.payment, button: els.continue, titleElement: els.paymentTitle, title: "Pago con Stripe", status: els.paymentStatus });
+  els.paymentStatus.textContent = "Redirigiendo a Stripe…";
+  window.requestAnimationFrame(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), 15000);
   let response;
