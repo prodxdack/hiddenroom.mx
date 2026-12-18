@@ -14,6 +14,10 @@ function json(body: Record<string, unknown>, status = 200) {
   });
 }
 
+function errorJson(message: string, category: "validation" | "operational" | "technical", code: string, status: number) {
+  return json({ error: message, category, code }, status);
+}
+
 function cleanText(value: unknown, maxLength: number) {
   return String(value ?? "").trim().slice(0, maxLength);
 }
@@ -46,15 +50,15 @@ async function isAdminRequest(req: Request, admin: ReturnType<typeof createClien
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "GET") return json({ error: "Method not allowed" }, 405);
+  if (req.method !== "GET") return errorJson("Método no permitido.", "validation", "method_not_allowed", 405);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceRoleKey) return json({ error: "Inventario no configurado." }, 500);
+  if (!supabaseUrl || !serviceRoleKey) return errorJson("La disponibilidad no está configurada.", "technical", "inventory_configuration_missing", 500);
 
   const eventKey = cleanText(new URL(req.url).searchParams.get("event_key"), 80).toUpperCase();
   const promoCode = normalizePromoCode(new URL(req.url).searchParams.get("promo_code"));
-  if (!eventKey) return json({ error: "Falta el evento." }, 400);
+  if (!eventKey) return errorJson("No se encontró el evento seleccionado.", "validation", "event_missing", 400);
 
   const admin = createClient(supabaseUrl, serviceRoleKey);
   const isAdmin = await isAdminRequest(req, admin);
@@ -75,8 +79,8 @@ Deno.serve(async (req) => {
     .eq("visibility", "public")
     .neq("status", "cancelled")
     .maybeSingle();
-  if (eventError) return json({ error: "No se pudo cargar el evento." }, 500);
-  if (!event) return json({ error: "Evento no disponible." }, 404);
+  if (eventError) return errorJson("No se pudo cargar el evento.", "technical", "event_lookup_failed", 500);
+  if (!event) return errorJson("Este evento no está disponible para compra.", "operational", "event_unavailable", 404);
 
   const ticketsQuery = admin
     .from("event_tickets")
@@ -86,7 +90,7 @@ Deno.serve(async (req) => {
     .neq("ticket_type", "COVER");
   if (!isAdmin) ticketsQuery.neq("ticket_type", "TEST");
   const { data: tickets, error: ticketsError } = await ticketsQuery;
-  if (ticketsError) return json({ error: "No se pudo cargar la disponibilidad." }, 500);
+  if (ticketsError) return errorJson("No se pudo cargar la disponibilidad.", "technical", "inventory_lookup_failed", 500);
 
   const now = Date.now();
   const groups = new Map<string, { ticket_type: string; ticket_name: string; price: number; promo_code: string | null; promo_artist: string | null; promo_enabled: boolean; promo_units: number; promo_price: number | null; physical_available: number }>();
@@ -132,4 +136,5 @@ Deno.serve(async (req) => {
   })).filter((group) => group.available > 0).map(({ physical_available, ...group }) => group);
   return json({ providers, service_fee_rate: SERVICE_FEE_RATE, event, promo_code: promoCode || null, promo_unlocked: promoUnlocked, inventory: inventory.sort((a, b) => a.price - b.price || a.ticket_type.localeCompare(b.ticket_type) || String(a.promo_artist || '').localeCompare(String(b.promo_artist || ''))) });
 });
+
 
