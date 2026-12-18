@@ -2,6 +2,7 @@ const supabase = await window.HiddenRoomSupabase.getClient();
 const message = document.getElementById("ticket-admin-message");
 const actions = document.getElementById("ticket-admin-actions");
 const settingsGrid = document.getElementById("ticket-admin-settings-grid");
+const advancedToggle = document.getElementById("ticket-admin-advanced-toggle");
 const emailSettings = document.getElementById("ticket-email-settings");
 const emailForm = document.getElementById("ticket-email-config-form");
 const emailStatus = document.getElementById("ticket-email-config-status");
@@ -22,6 +23,17 @@ const validatorState = {
   events: [],
   assignments: [],
 };
+
+advancedToggle?.addEventListener("click", () => {
+  if (!settingsGrid) return;
+  const opening = settingsGrid.hidden;
+  settingsGrid.hidden = !opening;
+  advancedToggle.setAttribute("aria-expanded", String(opening));
+  advancedToggle.classList.toggle("is-active", opening);
+  if (opening) {
+    settingsGrid.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+});
 
 function renderEmailConfigStatus(config) {
   if (!emailStatus) return;
@@ -306,7 +318,6 @@ try {
     } else {
       message.hidden = true;
       actions.hidden = false;
-      if (settingsGrid) settingsGrid.hidden = false;
       if (emailSettings) emailSettings.hidden = false;
       if (validatorSettings) validatorSettings.hidden = false;
       await Promise.all([loadEmailConfig(), loadValidatorPermissions()]);
