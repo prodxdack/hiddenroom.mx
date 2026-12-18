@@ -9,7 +9,7 @@ const supabase = await (window.HiddenRoomSupabase?.getClient
 const checkoutState = new URLSearchParams(window.location.search).get("checkout")?.trim().toLowerCase() || "";
 const eventKey = new URLSearchParams(window.location.search).get("event")?.trim().toUpperCase() || "";
 const SERVICE_FEE_RATE = 0.10;
-const els = { meta: document.getElementById("ticket-event-meta"), form: document.getElementById("ticket-buy-form"), panel: document.getElementById("ticket-buy-panel"), promoCode: document.getElementById("ticket-promo-code"), promoStatus: document.getElementById("ticket-promo-status"), type: document.getElementById("ticket-type"), typePicker: document.querySelector("[data-ticket-type-picker]"), typePickerDetails: document.querySelector(".ticket-type-picker__details"), typePickerSelected: document.querySelector("[data-ticket-type-selected]"), typePickerOptions: document.querySelector("[data-ticket-type-options]"), quantity: document.getElementById("ticket-quantity"), summary: document.getElementById("ticket-summary"), continue: document.getElementById("continue-payment"), payment: document.getElementById("payment-panel"), paymentTitle: document.getElementById("payment-title"), back: document.getElementById("payment-back"), status: document.getElementById("ticket-status"), paymentStatus: document.getElementById("payment-status"), result: document.getElementById("ticket-result"), toastRegion: document.getElementById("ticket-toast-region") };
+const els = { meta: document.getElementById("ticket-event-meta"), form: document.getElementById("ticket-buy-form"), panel: document.getElementById("ticket-buy-panel"), promoCode: document.getElementById("ticket-promo-code"), promoStatus: document.getElementById("ticket-promo-status"), type: document.getElementById("ticket-type"), typePicker: document.querySelector("[data-ticket-type-picker]"), typePickerDetails: document.querySelector(".ticket-type-picker__details"), typePickerSelected: document.querySelector("[data-ticket-type-selected]"), typePickerOptions: document.querySelector("[data-ticket-type-options]"), quantity: document.getElementById("ticket-quantity"), summary: document.getElementById("ticket-summary"), continue: document.getElementById("continue-payment"), payment: document.getElementById("payment-panel"), paymentTitle: document.getElementById("payment-title"), back: document.getElementById("payment-back"), status: document.getElementById("ticket-status"), paymentStatus: document.getElementById("payment-status"), result: document.getElementById("ticket-result"), toastRegion: document.getElementById("ticket-toast-region"), redirectModal: document.getElementById("ticket-redirect-modal") };
 let inventory = [];
 let eventData = null;
 let currentSession = null;
@@ -53,6 +53,16 @@ async function getCheckoutSession() {
   }
 }
 const validCustomerEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
+const showRedirectModal = () => {
+  if (!els.redirectModal) return;
+  els.redirectModal.hidden = false;
+  document.body.classList.add("ticket-redirect-open");
+};
+const hideRedirectModal = () => {
+  if (!els.redirectModal) return;
+  els.redirectModal.hidden = true;
+  document.body.classList.remove("ticket-redirect-open");
+};
 
 function validateCustomerFields() {
   const fields = [
@@ -276,6 +286,7 @@ async function startStripeCheckout() {
   currentSession = data.session;
   enterPaymentStep({ form: els.form, paymentPanel: els.payment, button: els.continue, titleElement: els.paymentTitle, title: "Pago con Stripe", status: els.paymentStatus });
   els.paymentStatus.textContent = "Redirigiendo a Stripe…";
+  showRedirectModal();
   window.requestAnimationFrame(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
@@ -323,6 +334,7 @@ els.form.addEventListener("submit", async (event) => {
     await startStripeCheckout();
   } catch (error) {
     const message = safeErrorText(error);
+    hideRedirectModal();
     returnToDetailsStep({ form: els.form, paymentPanel: els.payment, button: els.continue, buttonLabel: "Continuar al pago" });
     setStatus(message, true);
     showErrorToast(message, "checkout");
@@ -330,7 +342,7 @@ els.form.addEventListener("submit", async (event) => {
     els.continue.disabled = false;
   }
 });
-els.back.addEventListener("click", () => returnToDetailsStep({ form: els.form, paymentPanel: els.payment, button: els.continue, buttonLabel: "Continuar al pago" }));
+els.back.addEventListener("click", () => { hideRedirectModal(); returnToDetailsStep({ form: els.form, paymentPanel: els.payment, button: els.continue, buttonLabel: "Continuar al pago" }); });
 els.type.addEventListener("change", updateSummary); els.quantity.addEventListener("input", updateSummary);
 els.typePickerOptions?.addEventListener("click", (event) => {
   const option = event.target.closest("[data-ticket-option]");

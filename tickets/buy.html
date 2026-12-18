@@ -19,6 +19,14 @@
 <body class="tickets-page checkout-page hr-page" data-hr-chrome data-hr-context="tickets">
   <div id="hr-global-nav"></div>
   <div id="ticket-toast-region" class="ticket-toast-region" aria-live="assertive" aria-atomic="true"></div>
+  <div id="ticket-redirect-modal" class="ticket-redirect-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ticket-redirect-title">
+    <div class="ticket-redirect-modal__card">
+      <span class="ticket-redirect-modal__icon" aria-hidden="true"><i class="ph ph-shield-check"></i></span>
+      <p class="hr-eyebrow">Pago seguro</p>
+      <h2 id="ticket-redirect-title">Redirigiendo a pago seguro con Stripe</h2>
+      <p>Un momento, estamos preparando tu checkout.</p>
+    </div>
+  </div>
   <main class="hr-container hr-section hr-stack hr-stack-xl">
     <header class="tickets-buy-hero checkout-hero hr-stack">
       <p class="hr-eyebrow">Hidden Room / Tickets</p>

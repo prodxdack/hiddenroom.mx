@@ -1847,6 +1847,66 @@
     content: "";
   }
 
+  .tickets-page.ticket-redirect-open {
+    overflow: hidden;
+  }
+
+  .tickets-page .ticket-redirect-modal {
+    position: fixed;
+    inset: 0;
+    z-index: var(--hr-z-overlay, 1000);
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, .78);
+    backdrop-filter: blur(4px);
+  }
+
+  .tickets-page .ticket-redirect-modal[hidden] {
+    display: none;
+  }
+
+  .tickets-page .ticket-redirect-modal__card {
+    width: min(420px, 100%);
+    padding: clamp(28px, 8vw, 48px) clamp(22px, 6vw, 36px);
+    border: 1px solid color-mix(in srgb, var(--hr-red) 75%, transparent);
+    border-radius: 10px;
+    background: #111;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .04);
+    text-align: center;
+  }
+
+  .tickets-page .ticket-redirect-modal__icon {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 22px;
+    border: 1px solid var(--hr-red);
+    border-radius: 50%;
+    color: var(--hr-red);
+    font-size: 28px;
+  }
+
+  .tickets-page .ticket-redirect-modal__card .hr-eyebrow {
+    margin: 0 0 12px;
+    color: var(--hr-red);
+  }
+
+  .tickets-page .ticket-redirect-modal__card h2 {
+    margin: 0;
+    color: var(--hr-text);
+    font: 700 clamp(23px, 6vw, 34px)/1.05 var(--hr-font-display);
+    text-transform: uppercase;
+  }
+
+  .tickets-page .ticket-redirect-modal__card > p:last-child {
+    margin: 18px 0 0;
+    color: var(--hr-muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
   .tickets-home {
     min-height: auto;
     justify-content: flex-start;
