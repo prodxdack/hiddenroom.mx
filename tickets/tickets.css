@@ -1123,6 +1123,17 @@
   gap: 16px;
 }
 
+.tickets-list__more {
+  display: block;
+  margin: 4px auto 0;
+  min-height: 48px;
+  padding-inline: 24px;
+}
+
+.tickets-list__more[hidden] {
+  display: none;
+}
+
 .ticket-card {
   padding: 20px;
   display: grid;
