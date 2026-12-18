@@ -17,6 +17,17 @@ let paymentProviders = { stripe: false };
 let inventoryRequestId = 0;
 let activeInventoryController = null;
 
+class CheckoutError extends Error {
+  constructor(message, { category = "technical", code = "checkout_error", status = 0, cause = null } = {}) {
+    super(message);
+    this.name = "CheckoutError";
+    this.category = category;
+    this.code = code;
+    this.status = status;
+    this.cause = cause;
+  }
+}
+
 const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
 const money = (value) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(value) || 0);
 const eventDate = (value) => {
@@ -35,7 +46,85 @@ const serviceFeeRate = () => Number(eventData?.service_fee_rate) > 0 ? Number(ev
 const safeErrorText = (error) => String(error?.message || error || "Error desconocido.")
   .replace(/\b(?:\d[ -]?){12,19}\b/g, "[datos de tarjeta ocultos]")
   .replace(/(token|cvv|security.?code|card.?number)\s*[:=]\s*[^\s,;]+/gi, "$1: [oculto]")
+  .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, "[correo oculto]")
+  .replace(/\b(?:\+?\d[\s-]?){8,15}\b/g, "[teléfono oculto]")
   .slice(0, 500);
+
+function normalizeCheckoutError(error, fallback = "No se pudo completar la operación.") {
+  if (error instanceof CheckoutError) return error;
+  if (isAbortError(error)) {
+    return new CheckoutError("La solicitud tardó demasiado. Revisa tu conexión e inténtalo de nuevo.", {
+      category: "technical",
+      code: "request_timeout",
+      cause: error,
+    });
+  }
+  return new CheckoutError(safeErrorText(error || fallback), { cause: error });
+}
+
+function checkoutErrorFromPayload(payload, status, fallback) {
+  const category = ["validation", "operational", "technical"].includes(payload?.category)
+    ? payload.category
+    : "technical";
+  return new CheckoutError(safeErrorText(payload?.error || fallback), {
+    category,
+    code: String(payload?.code || "checkout_error").slice(0, 80),
+    status,
+  });
+}
+
+function setFieldError(fieldId, message = "") {
+  const input = document.getElementById(fieldId);
+  const field = input?.closest(".hr-field");
+  const visualControl = fieldId === "ticket-type" ? input?.closest(".ticket-type-picker") : input;
+  const error = field?.querySelector(`[data-field-error="${fieldId}"]`);
+  if (error) {
+    error.textContent = message;
+    error.hidden = !message;
+  }
+  if (input) {
+    input.setAttribute("aria-invalid", String(Boolean(message)));
+    visualControl?.setAttribute("aria-invalid", String(Boolean(message)));
+    if (message && error?.id) input.setAttribute("aria-describedby", error.id);
+    if (!message) input.removeAttribute("aria-describedby");
+  }
+}
+
+function clearFieldErrors() {
+  document.querySelectorAll("[data-field-error]").forEach((error) => {
+    error.textContent = "";
+    error.hidden = true;
+  });
+  document.querySelectorAll("#ticket-buy-form [aria-invalid]").forEach((input) => {
+    input.setAttribute("aria-invalid", "false");
+    input.removeAttribute("aria-describedby");
+  });
+}
+
+function showOperationalMessage(error, fallback = "No se pudo completar la operación.") {
+  const normalized = normalizeCheckoutError(error, fallback);
+  setStatus(normalized.message, true);
+  return normalized;
+}
+
+function showValidationMessage(error) {
+  const normalized = normalizeCheckoutError(error);
+  if (normalized.code === "customer_data_invalid") {
+    if (!validateCustomerFields()) return normalized;
+  } else if (normalized.code === "invalid_ticket_selection") {
+    setFieldError("ticket-type", "Vuelve a seleccionar un ticket disponible.");
+    els.typePickerDetails?.focus({ preventScroll: false });
+  }
+  setStatus(normalized.message, true);
+  return normalized;
+}
+
+function presentCheckoutError(error, context = "checkout") {
+  const normalized = normalizeCheckoutError(error);
+  if (normalized.category === "technical") return showTechnicalDiagnostic(normalized, context);
+  if (normalized.category === "validation") return showValidationMessage(normalized);
+  return showOperationalMessage(normalized);
+}
 async function getCheckoutSession() {
   let timeoutId = null;
   try {
@@ -65,6 +154,7 @@ const hideRedirectModal = () => {
 };
 
 function validateCustomerFields() {
+  clearFieldErrors();
   const fields = [
     ["customer-name", "Escribe tu nombre."],
     ["customer-email", "Escribe un correo válido."],
@@ -75,32 +165,33 @@ function validateCustomerFields() {
     const value = input?.value.trim() || "";
     const valid = id === "customer-email" ? validCustomerEmail(value) : Boolean(value);
     if (!valid) {
+      setFieldError(id, message);
       input?.focus({ preventScroll: false });
-      setStatus(message, true);
-      showErrorToast(new Error(message), "checkout");
+      setStatus("Revisa los datos marcados.", true);
       return false;
     }
   }
   return true;
 }
-function showErrorToast(error, context = "checkout") {
+function showTechnicalDiagnostic(error, context = "checkout") {
   if (!els.toastRegion) return;
-  const message = safeErrorText(error);
+  const normalized = normalizeCheckoutError(error);
+  const message = safeErrorText(normalized);
   const code = `HR-${context.toUpperCase()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-  const title = context === "incomplete" ? "Pago no completado" : context === "payment" ? "Pago rechazado" : "No se pudo completar la compra";
   const details = [
     "Hidden Room · reporte de checkout",
     `Código: ${code}`,
+    `Tipo: ${normalized.code}`,
     `Evento: ${eventKey || "sin evento"}`,
     `Mensaje: ${message}`,
-    `URL: ${window.location.href}`,
+    `Ruta: ${window.location.pathname}`,
     `Fecha: ${new Date().toISOString()}`,
   ].join("\n");
   const toast = document.createElement("article");
   toast.className = "hr-toast hr-toast--error hr-toast--visible ticket-toast";
   toast.setAttribute("role", "alert");
   toast.innerHTML = '<span class="hr-toast__dot" aria-hidden="true"></span><div class="ticket-toast__message"><strong data-error-title></strong><span></span><span class="ticket-toast__code"></span><div class="ticket-toast__actions"><button type="button" data-copy-error>Copiar diagnóstico</button><a target="_blank" rel="noopener noreferrer" data-report-error>Enviar por WhatsApp</a></div></div>';
-  toast.querySelector("[data-error-title]").textContent = title;
+  toast.querySelector("[data-error-title]").textContent = "Incidencia técnica";
   toast.querySelector(".ticket-toast__message span").textContent = message;
   toast.querySelector(".ticket-toast__code").textContent = `Referencia: ${code}`;
   toast.querySelector("[data-copy-error]").addEventListener("click", async () => {
@@ -207,7 +298,7 @@ async function loadOptionalSession() {
 }
 
 async function loadInventory() {
-  if (!eventKey) throw new Error("Falta seleccionar el evento.");
+  if (!eventKey) throw new CheckoutError("No se encontró el evento seleccionado.", { category: "operational", code: "event_missing" });
   const requestId = ++inventoryRequestId;
   activeInventoryController?.abort();
   const controller = new AbortController();
@@ -227,14 +318,14 @@ async function loadInventory() {
   try {
     response = await fetch(SUPABASE_URL + "/functions/v1/ticket-inventory?" + inventoryParams.toString(), { headers: { apikey: SUPABASE_ANON_KEY }, signal: controller.signal });
   } catch (error) {
-    if (timedOut) throw new Error("La disponibilidad tardó demasiado. Revisa tu conexión e inténtalo de nuevo.");
+    if (timedOut) throw new CheckoutError("La disponibilidad tardó demasiado. Revisa tu conexión e inténtalo de nuevo.", { category: "technical", code: "inventory_timeout", cause: error });
     throw error;
   } finally {
     window.clearTimeout(timeoutId);
     if (activeInventoryController === controller) activeInventoryController = null;
   }
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || "No se pudo cargar la disponibilidad.");
+  if (!response.ok) throw checkoutErrorFromPayload(payload, response.status, "No se pudo cargar la disponibilidad.");
   if (requestId !== inventoryRequestId) return;
   applyPaymentProviders(payload.providers);
   eventData = { ...(payload.event || {}), service_fee_rate: Number(payload.service_fee_rate) || SERVICE_FEE_RATE };
@@ -280,8 +371,20 @@ async function loadInventory() {
 async function startStripeCheckout() {
   const selected = selectedInventory();
   const quantity = Number(els.quantity.value);
-  if (!selected || !Number.isInteger(quantity) || quantity < 1 || quantity > Math.min(10, selected.available)) throw new Error("Selecciona una cantidad disponible.");
-  if (!validateCustomerFields()) throw new Error("Completa los datos de contacto para continuar.");
+  clearFieldErrors();
+  if (!selected) {
+    setFieldError("ticket-type", "Selecciona un ticket.");
+    els.typePickerDetails?.focus({ preventScroll: false });
+    setStatus("Selecciona un ticket para continuar.", true);
+    return;
+  }
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > Math.min(10, selected.available)) {
+    setFieldError("ticket-quantity", `Elige una cantidad entre 1 y ${Math.min(10, selected.available)}.`);
+    els.quantity.focus({ preventScroll: false });
+    setStatus("Revisa la cantidad seleccionada.", true);
+    return;
+  }
+  if (!validateCustomerFields()) return;
   const { data } = await getCheckoutSession();
   currentSession = data.session;
   enterPaymentStep({ form: els.form, paymentPanel: els.payment, button: els.continue, titleElement: els.paymentTitle, title: "Pago con Stripe", status: els.paymentStatus });
@@ -315,13 +418,14 @@ async function startStripeCheckout() {
     }),
     });
   } catch (error) {
-    if (controller.signal.aborted) throw new Error("Stripe tardó demasiado en responder. No se realizó ningún cargo; inténtalo de nuevo.");
+    if (controller.signal.aborted) throw new CheckoutError("Stripe tardó demasiado en responder. No se realizó ningún cargo; inténtalo de nuevo.", { category: "technical", code: "stripe_timeout", cause: error });
     throw error;
   } finally {
     window.clearTimeout(timeoutId);
   }
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok || !payload.url) throw new Error(payload.error || "Stripe no está disponible.");
+  if (!response.ok) throw checkoutErrorFromPayload(payload, response.status, "Stripe no está disponible.");
+  if (!payload.url) throw new CheckoutError("Stripe no devolvió una sesión de pago válida.", { category: "technical", code: "stripe_session_missing" });
   els.paymentStatus.textContent = "Redirigiendo a Stripe…";
   window.location.assign(payload.url);
 }
@@ -333,17 +437,20 @@ els.form.addEventListener("submit", async (event) => {
     setStatus("");
     await startStripeCheckout();
   } catch (error) {
-    const message = safeErrorText(error);
+    const normalized = normalizeCheckoutError(error);
     hideRedirectModal();
     returnToDetailsStep({ form: els.form, paymentPanel: els.payment, button: els.continue, buttonLabel: "Continuar al pago" });
-    setStatus(message, true);
-    showErrorToast(message, "checkout");
+    presentCheckoutError(normalized, "checkout");
   } finally {
     els.continue.disabled = false;
   }
 });
 els.back.addEventListener("click", () => { hideRedirectModal(); returnToDetailsStep({ form: els.form, paymentPanel: els.payment, button: els.continue, buttonLabel: "Continuar al pago" }); });
-els.type.addEventListener("change", updateSummary); els.quantity.addEventListener("input", updateSummary);
+els.type.addEventListener("change", () => { setFieldError("ticket-type", ""); updateSummary(); });
+els.quantity.addEventListener("input", () => { setFieldError("ticket-quantity", ""); updateSummary(); });
+["customer-name", "customer-email", "customer-phone"].forEach((fieldId) => {
+  document.getElementById(fieldId)?.addEventListener("input", () => setFieldError(fieldId, ""));
+});
 els.typePickerOptions?.addEventListener("click", (event) => {
   const option = event.target.closest("[data-ticket-option]");
   if (!option) return;
@@ -359,7 +466,14 @@ els.promoCode?.addEventListener("input", () => {
     els.promoStatus.dataset.state = "loading";
   }
   promoReloadTimer = window.setTimeout(() => loadInventory().catch((error) => {
-    if (!isAbortError(error)) showErrorToast(error, "promo");
+    if (isAbortError(error)) return;
+    const normalized = normalizeCheckoutError(error);
+    if (normalized.category === "technical") showTechnicalDiagnostic(normalized, "promo");
+    else if (normalized.category === "validation") showValidationMessage(normalized);
+    else if (els.promoStatus) {
+      els.promoStatus.textContent = normalized.message;
+      els.promoStatus.dataset.state = "error";
+    }
   }), 450);
 });
 
@@ -369,7 +483,6 @@ function showCheckoutReturnMessage() {
   els.payment.hidden = true;
   els.form.hidden = false;
   setStatus(message, true);
-  showErrorToast(message, "incomplete");
   const cleanUrl = new URL(window.location.href);
   cleanUrl.searchParams.delete("checkout");
   window.history.replaceState({}, "", cleanUrl);
@@ -385,16 +498,20 @@ async function loadInventoryWithRetry() {
     await loadInventory();
   } catch (error) {
     if (isAbortError(error)) return;
+    const firstError = normalizeCheckoutError(error, "No se pudo cargar el evento.");
+    if (firstError.category === "operational") {
+      els.panel.hidden = false;
+      showOperationalMessage(firstError, "No se pudo cargar el evento.");
+      return;
+    }
     await new Promise((resolve) => window.setTimeout(resolve, 700));
     try {
       await loadInventory();
     } catch (retryError) {
       if (isAbortError(retryError)) return;
-      if (!els.status.innerHTML) {
-        els.panel.hidden = true;
-        setStatus(retryError instanceof Error ? retryError.message : "No se pudo cargar el evento.", true);
-        showErrorToast(retryError, "inventory");
-      }
+      els.panel.hidden = false;
+      const normalized = normalizeCheckoutError(retryError, "No se pudo cargar el evento.");
+      presentCheckoutError(normalized, "inventory");
     }
   }
 }
