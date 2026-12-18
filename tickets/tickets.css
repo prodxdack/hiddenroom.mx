@@ -1506,6 +1506,119 @@
   opacity: 1;
 }
 
+.ticket-available-card--readonly {
+  grid-template-columns: minmax(0, 1fr) auto;
+  cursor: default;
+}
+
+.ticket-available-card--readonly:hover {
+  border-color: rgba(255,255,255,.12);
+  background: rgba(255,255,255,.035);
+}
+
+.ticket-send-summary {
+  padding: 16px;
+  border-color: rgba(255,255,255,.12);
+  background: rgba(255,255,255,.035);
+}
+
+.ticket-send-summary .tickets-kicker {
+  margin-bottom: 10px;
+}
+
+.ticket-send-summary__stats {
+  display: grid;
+  gap: 8px;
+  color: rgba(244,241,235,.72);
+  font-size: 13px;
+}
+
+.ticket-send-summary__stats span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ticket-send-summary__stats strong {
+  color: #f4f1eb;
+  font-size: 16px;
+}
+
+.ticket-send-recipient-input {
+  min-height: 150px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.ticket-send-recipient-rows {
+  display: grid;
+  gap: 7px;
+  max-height: 310px;
+  overflow: auto;
+  padding-right: 3px;
+}
+
+.ticket-send-recipient-rows__heading,
+.ticket-send-recipient-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 82px;
+  gap: 12px;
+  align-items: center;
+}
+
+.ticket-send-recipient-rows__heading {
+  padding: 0 3px 4px;
+  color: rgba(244,241,235,.5);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.ticket-send-recipient-row {
+  padding: 8px 10px;
+  border: 1px solid rgba(255,255,255,.1);
+  background: rgba(255,255,255,.025);
+}
+
+.ticket-send-recipient-row > span {
+  min-width: 0;
+  color: #f4f1eb;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticket-send-recipient-row .hr-input {
+  min-height: 38px;
+  padding: 7px 9px;
+  text-align: center;
+}
+
+.ticket-send-results {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--hr-turquoise, #26d6c7);
+  background: rgba(38,214,199,.08);
+  color: rgba(244,241,235,.78);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ticket-send-results strong {
+  color: var(--hr-turquoise, #26d6c7);
+}
+
+.ticket-send-results--partial {
+  border-left-color: var(--hr-red, #ef233c);
+  background: rgba(239,35,60,.08);
+}
+
+.ticket-send-results--partial strong {
+  color: #ff6478;
+}
+
 .ticket-recipient-field {
   position: relative;
 }
