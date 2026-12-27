@@ -91,7 +91,12 @@ Known domains:
 
 Use `hiddenroom-debian-server` for current live host details. Ask before assuming Cloudflare zone settings not visible from the Debian host, such as dashboard SSL mode, DNS records outside the tunnel, cache rules, WAF rules, Workers, or upload-size overrides.
 
+## Modularization Baseline
+
+The current directory map describes product areas; it does not prove that they can be deployed independently, rebranded by configuration, or isolated per customer. Before promising those properties, inspect the module's tables, RLS, Edge Functions, provider settings, storage, jobs, routes, and deployment requirements.
+
+Use `.codex/skills/hiddenroom-modularization` for cross-module reuse work. Its `references/module-catalog.md` is a concise navigation index and explicitly distinguishes verified current architecture from the future reusable-module goal.
+
 ## Existing Skills
 
-The project has area Skills under `.codex/skills`. Use them for implementation-specific guidance after this core Skill orients the task.
-
+The project has area Skills under `.codex/skills`. Use them for implementation-specific guidance after this core Skill orients Codex.

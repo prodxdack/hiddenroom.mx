@@ -16,6 +16,7 @@ Use this Skill to understand the whole project before using a specialized Skill 
 3. Ask the user when operational context is missing or ambiguous.
 4. Keep secrets out of source and responses.
 5. Use specialized Skills for implementation:
+   - `hiddenroom-modularization` for cross-module reuse, configuration boundaries, and small reusable slices.
    - `hiddenroom-frontend`
    - `hiddenroom-design-system`
    - `hiddenroom-dashboard`
@@ -62,5 +63,3 @@ Read these based on the question:
 - `references/ecosystem-map.md`: complete repo module map and known infrastructure.
 - `references/operational-context.md`: remaining business/ops items that must be asked instead of inferred.
 - `references/skill-routing.md`: which specialized Skill to invoke after core orientation.
-
-

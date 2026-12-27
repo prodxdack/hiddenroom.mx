@@ -1,0 +1,25 @@
+# Hidden Room Module Catalog
+
+This is a navigation index, not proof that modules are independently deployable or multi-tenant. Verify the current implementation before changing it.
+
+| Capability | Known entry points | Backend or provider boundary | Reuse note |
+|---|---|---|---|
+| Public site and shared chrome | `index.html`, `site.js`, `styles.css` | Static site; browser Supabase client is user-scoped/public | Brand, routes, and visual tokens are coupled to the current site. |
+| Portal and dashboard | `portal/`, `portal/dashboard.js` | Supabase Auth, RLS, RPCs, and dashboard sections | One SPA contains several business areas; section visibility is not authorization. |
+| Store and Beat Store | `store/` | Supabase tables/RPCs and payment-specific Edge Functions; Beat Store uses Mercado Pago, other products may use Stripe | Keep catalog/price authority, provider behavior, producer rules, and fulfillment intact. |
+| Tickets | `tickets/` | Supabase ticket/order data and checkout/webhook functions | Ticket kind, event scope, inventory, checkout, and delivery have distinct rules. |
+| Events and ERP | `portal/dashboard.js` and Supabase event/finance objects | Supabase permissions and finance records | Confirm event scoping and business rules before extracting shared components. |
+| Media | `media/` | Supabase CMS data and storage | Public display and admin editing have different access boundaries. |
+| Cloud | `cloud/`, Portal cloud manager, `mysauth-cloud-agent.js` | Supabase staging/jobs/Edge Functions, then Debian filesystem agent | Browser must not get filesystem access or service-role credentials. |
+| Kairen AI | `kairen/` | `supabase/functions/kairen-gemini` | Keep model credentials and privileged calls server-side. |
+| Other APIs and background services | `supabase/functions/`, `tools/`, and documented Debian services | Verify each function/service and its caller before reuse | Names and folders alone do not establish a stable public API contract. |
+
+## Configuration boundary to verify
+
+Before promising a deployable module for another business, inspect where its values live:
+
+- safe public settings: display name, public copy, logo/theme assets, and enabled presentation options;
+- private settings: payment/provider credentials and service-role secrets, held in Vault or server environment;
+- business data and access: tables, ownership, RLS, functions, storage paths, and jobs.
+
+The repository documents provider configuration for parts of Store, but this catalog does not establish a general tenant configuration model. Do not add tenant-wide configuration or market the system as multi-tenant until enforcement has been audited end to end.
