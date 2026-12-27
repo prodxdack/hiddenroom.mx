@@ -28,7 +28,11 @@ jobs:
           cat > "${test_root}/supabase/migrations/20260101000000_store_brand_fixture.sql" <<'SQL'
           create table public.users (
             id uuid primary key,
-            roles text not null default 'client'
+            display_name text,
+            email text,
+            username text,
+            roles text not null default 'client',
+            has_auth boolean not null default true
           );
           alter table public.users enable row level security;
           create or replace function public.is_admin(check_user_id uuid default auth.uid())
