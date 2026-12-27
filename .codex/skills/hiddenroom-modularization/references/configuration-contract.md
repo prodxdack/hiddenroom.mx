@@ -56,6 +56,10 @@ A shared project is a later option only if customer demand makes it necessary. I
 
 Current Vault RPCs use fixed project-wide provider secret names and accept no business identifier. Current Cloud uses one server root with user folders. Neither supports the shared-project model by itself. Do not add a partial tenant ID column and call the platform isolated.
 
-## 6. Keep the first version small
+## 6. Authorization gate
+
+Before adding any settings write, verify table grants, column privileges, RLS, and the source used to authorize administrators against Supabase Local. The existing provider-setting RPCs call `is_admin()`; repository security guidance treats role helpers as a compatibility path until the role source is proven protected. Do not add another privileged write by copying the UI's admin check. Test both authorized and denied callers, including one user attempting to change another business's settings.
+
+## 7. Keep the first version small
 
 Implement only the fields required by the first Store deployment. Prefer one setup screen that calls existing safe server functions over a new configuration framework. Do not bundle module marketplace, billing, role management redesign, deployment automation, or provider migration into the Store pilot.
