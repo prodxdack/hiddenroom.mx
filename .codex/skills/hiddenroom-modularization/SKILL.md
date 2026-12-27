@@ -11,7 +11,7 @@ Make validated Hidden Room capabilities reusable for another business through co
 
 ## Required workflow
 
-1. Read the repo's root `AGENTS.md`, `hiddenroom-mysauth-core`, and the area Skills that match the files involved. Read [module-catalog.md](references/module-catalog.md) before cross-module work.
+1. Read the repo's root `AGENTS.md`, `hiddenroom-mysauth-core`, and the area Skills that match the files involved. Read [module-catalog.md](references/module-catalog.md) before cross-module work and [edge-function-map.md](references/edge-function-map.md) before changing an Edge Function or shared API boundary.
 2. Inspect the actual implementation and its current callers, routes, database objects, Edge Functions, provider adapters, and tests. Treat the code as authoritative when docs disagree, and record the mismatch.
 3. State whether the request is:
    - **configuration**: values, credentials, copy, domain, or visual theme;

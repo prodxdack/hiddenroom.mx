@@ -46,6 +46,8 @@ Cloud already uses a Debian filesystem worker, and beat-audio analysis is docume
 
 ## Edge Function First-Pass Index
 
+Read [edge-function-map.md](edge-function-map.md) for the file-based first-pass inventory of callers, auth boundaries, data objects, RPCs, and secret names.
+
 The repo currently lists 22 function directories (plus `_shared`). This grouping comes from names and route layout; inspect each function before treating it as a complete API contract.
 
 - **Store/payments:** `create-checkout-session`, `create-order`, `mercadopago-webhook`, `stripe-webhook`.
