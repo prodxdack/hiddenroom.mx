@@ -1,12 +1,13 @@
 -- Store brand settings access contract. Synthetic identities only.
 begin;
-select plan(11);
+select plan(12);
 
 select has_table('public', 'store_brand_settings', 'brand settings table exists');
 select ok((select relrowsecurity from pg_class where oid = 'public.store_brand_settings'::regclass), 'brand settings RLS is enabled');
 select ok(has_table_privilege('anon', 'public.store_brand_settings', 'SELECT'), 'anon can read public brand settings');
 select ok(not has_table_privilege('anon', 'public.store_brand_settings', 'UPDATE'), 'anon cannot update brand settings');
 select ok(has_column_privilege('authenticated', 'public.store_brand_settings', 'store_name', 'UPDATE'), 'authenticated can reach the admin-guarded update policy');
+select ok(not has_column_privilege('authenticated', 'public.users', 'roles', 'UPDATE'), 'authenticated cannot change the role source used by the admin guard');
 select is((select store_name from public.store_brand_settings where id = 'default'), 'Hidden Room', 'Hidden Room brand is the safe default');
 select ok((select support_url ~ '^https://' from public.store_brand_settings where id = 'default'), 'default support URL uses HTTPS');
 
