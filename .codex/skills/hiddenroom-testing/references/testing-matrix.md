@@ -34,6 +34,7 @@ Look for overflow, overlapping nav, broken drawers, clipped buttons, unreadable 
 ## Module Flows
 
 - Store: catalog filter/search, product detail, cart quantity, checkout function, success page, orders page.
+- Store rebrand pilot: fresh local settings for a second brand, public name/logo/copy/theme render on all selected Store routes, saved provider credentials are status-only in the browser, unauthorized settings writes are denied, checkout prices/inventory/fees/fulfillment remain unchanged, and no real payment is made.
 - Media: public list, post detail, admin auth gate, create/edit draft, cover upload.
 - Tickets: event list, generation, folio ranges, QR validation, print/download.
 - Portal: login/register/recovery, section navigation, notifications, profile, membership and ERP tables.
