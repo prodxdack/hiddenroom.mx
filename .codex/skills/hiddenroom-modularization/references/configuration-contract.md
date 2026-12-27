@@ -60,6 +60,22 @@ Current Vault RPCs use fixed project-wide provider secret names and accept no bu
 
 Before adding any settings write, verify table grants, column privileges, RLS, and the source used to authorize administrators against Supabase Local. The existing provider-setting RPCs call `is_admin()`; repository security guidance treats role helpers as a compatibility path until the role source is proven protected. Do not add another privileged write by copying the UI's admin check. Test both authorized and denied callers, including one user attempting to change another business's settings.
 
-## 7. Keep the first version small
+## Future Debian path
+
+Keep a stable module-facing API and move one server-side capability at a time only after Debian operations meet agreed readiness criteria. The current Cloud agent already runs as a Debian filesystem worker, and beat-audio analysis is documented as a private Debian service behind an Edge Function; these are narrow server-side boundaries, not proof that the whole app is ready to self-host.
+
+Before moving a service, verify:
+
+- a documented API contract and a caller-authentication method that does not trust browser-supplied roles;
+- idempotent job handling and clear ownership of retries, timeouts, and durable state;
+- secret injection outside Git and browser bundles;
+- TLS/ingress, firewall and filesystem boundaries, supported OS/runtime updates;
+- service supervision, health checks, useful logs/alerts, capacity evidence, and a tested deploy/rollback path;
+- verified backups and a restore rehearsal for any state the service owns;
+- explicit availability and recovery targets agreed for that service.
+
+Keep Supabase Auth, database, RLS, and Storage in place initially unless their own migration is separately designed and tested. Do not move several coupled services in one cut or call the Debian host production-ready from a successful health check alone.
+
+## 8. Keep the first version small
 
 Implement only the fields required by the first Store deployment. Prefer one setup screen that calls existing safe server functions over a new configuration framework. Do not bundle module marketplace, billing, role management redesign, deployment automation, or provider migration into the Store pilot.

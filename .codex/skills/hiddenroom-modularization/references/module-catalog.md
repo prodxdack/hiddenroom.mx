@@ -40,6 +40,10 @@ Before promising a deployable module for another business, inspect where its val
 The repository documents provider configuration for parts of Store, but this catalog does not establish a general tenant configuration model. Do not add tenant-wide configuration or market the system as multi-tenant until enforcement has been audited end to end.
 
 
+## Debian Hosting Path
+
+Cloud already uses a Debian filesystem worker, and beat-audio analysis is documented behind a private Debian service called by an Edge Function. Those are narrow boundaries. Supabase Auth, RLS, Storage, and the remaining Edge Functions are still separate dependencies and need independent migration plans.
+
 ## Edge Function First-Pass Index
 
 The repo currently lists 22 function directories (plus `_shared`). This grouping comes from names and route layout; inspect each function before treating it as a complete API contract.

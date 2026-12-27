@@ -21,7 +21,8 @@ Make validated Hidden Room capabilities reusable for another business through co
 5. Make the change in place. Keep routes and public behavior stable. Avoid mass renames, framework migrations, generic abstraction layers, and duplicate implementations.
 6. Keep secrets server-side. Treat client configuration as public. Preserve provider-specific payment flows and authorization boundaries. Do not claim multi-tenant isolation unless the database, authorization, storage, jobs, and functions enforce it.
 7. Update the smallest applicable repo Skills and references using `hiddenroom-skill-maintenance`. Update the module catalog only when verified architecture facts change.
-8. Run only the targeted local checks needed for the changed layer. Never deploy, mutate production, or expose credentials as part of modularization.
+8. Keep module contracts independent of a specific hosting provider where practical. Use the current Supabase boundary now; preserve a route to host selected APIs/jobs on Debian later without changing the module's customer-facing contract.
+9. Run only the targeted local checks needed for the changed layer. Never deploy, mutate production, or expose credentials as part of modularization.
 
 ## Module contract
 
