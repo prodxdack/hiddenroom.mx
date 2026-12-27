@@ -8,9 +8,9 @@ This is a navigation index, not proof that modules are independently deployable 
 | Portal and dashboard | `portal/`, `portal/dashboard.js` | Supabase Auth, RLS, RPCs, and dashboard sections | One SPA contains several business areas; section visibility is not authorization. |
 | Store and Beat Store | `store/` | Supabase tables/RPCs and payment-specific Edge Functions; Beat Store uses Mercado Pago, other products may use Stripe | Keep catalog/price authority, provider behavior, producer rules, and fulfillment intact. |
 | Tickets | `tickets/` | Supabase ticket/order data and checkout/webhook functions | Ticket kind, event scope, inventory, checkout, and delivery have distinct rules. |
-| Events and ERP | `portal/dashboard.js` and Supabase event/finance objects | Supabase permissions and finance records | Confirm event scoping and business rules before extracting shared components. |
+| Events and ERP | `portal/dashboard.js`, `events`, `hr_transactions`, and `event_user_permissions` | Finance and operations are scoped by per-event permissions; these are event permissions, not a documented business-tenant boundary. | Confirm business ownership and event scoping before extracting shared components. |
 | Media | `media/` | Supabase CMS data and storage | Public display and admin editing have different access boundaries. |
-| Cloud | `cloud/`, Portal cloud manager, `mysauth-cloud-agent.js` | Supabase staging/jobs/Edge Functions, then Debian filesystem agent | Browser must not get filesystem access or service-role credentials. |
+| Cloud | Portal cloud manager, `cloud/`, `cloud_jobs`, `cloud-staging`, `cloud-* ` Edge Functions, and Debian agent | Staging is keyed by authenticated user; the Debian agent writes under one `CLOUD_HIDDENROOM_ROOT` with a user-folder convention. | Browser must not get filesystem access or service-role credentials. The current root is project/server configuration, not a business-tenant boundary. |
 | Kairen AI | `kairen/` | `supabase/functions/kairen-gemini` | Keep model credentials and privileged calls server-side. |
 | Other APIs and background services | `supabase/functions/`, `tools/`, and documented Debian services | Verify each function/service and its caller before reuse | Names and folders alone do not establish a stable public API contract. |
 
@@ -33,9 +33,9 @@ This snapshot reflects repository source and documentation reviewed for the firs
 | Capability | Verified status | Smallest next slice |
 |---|---|---|
 | Store | `store/admin.html` manages product records. Payment setup appears in Beat Store admin; provider credentials use fixed project-wide Vault names and RPCs with no business identifier. Store titles, copy, support links, and some colors are also embedded in HTML/CSS. | Confirm separate-project versus shared-tenant deployment. Then prototype scoped public brand settings for one Store route; keep payment credentials server-side. |
-| Tickets | Checkout has provider-specific functions and reuses Store order/inventory records. | Inventory event-scoped assumptions and list required settings before extracting configuration. |
-| Events/ERP | Several ERP and event finance views live in the Portal dashboard SPA and use event permission data. | Identify one view and its data boundary; do not move the dashboard wholesale. |
-| Cloud | Frontend, Supabase staging/jobs/Edge Functions, and a Debian filesystem agent form a documented boundary. | Audit per-customer storage root and authorization before promising reusable hosting. |
+| Tickets | Checkout uses provider-specific functions and shared Store order/reservation records. Ticket validation is assigned per event through `event_user_permissions.can_validate_tickets`. Provider Vault entries are project-wide. | Map event/business ownership and settings; keep checkout shared and add no tenant assumptions in the UI alone. |
+| Events/ERP | Event finance and operation views live in the Portal dashboard SPA; access is represented by per-event permission flags. | Map whether one business can own multiple events and where that ownership is enforced before adding business-level setup. |
+| Cloud | Upload staging is under authenticated user paths; one server `CLOUD_HIDDENROOM_ROOT` contains the user-folder layout. The service-role agent is a separate server boundary. | Decide per-project versus shared tenant deployment, then verify the filesystem mapping and agent auth. Do not treat user folders as tenant isolation. |
 | Media and Kairen | Each has a frontend area and Supabase-backed server/data boundary. | Record exact API, settings, and permission requirements from implementation when selected. |
 | APIs and Edge Functions | Functions are organized by operation under `supabase/functions/`; callers and contracts vary. | Build a caller-to-function index before adding a generic API layer. |
 
