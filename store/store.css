@@ -1,12 +1,6 @@
 html { color-scheme: dark; }
 
 .store-page {
-  --store-accent: #db0100;
-  --hr-accent: var(--store-accent);
-  --hr-red-hover: var(--store-accent);
-  --red: var(--store-accent);
-  --red-dim: color-mix(in srgb, var(--store-accent) 42%, transparent);
-  --red-ghost: color-mix(in srgb, var(--store-accent) 10%, transparent);
   background:
     radial-gradient(circle at 80% 10%, rgba(219, 1, 0, .15), transparent 28rem),
     var(--hr-bg);

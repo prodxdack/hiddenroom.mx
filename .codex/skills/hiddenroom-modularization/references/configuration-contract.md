@@ -90,3 +90,19 @@ Implement only the fields required by the first Store deployment. Prefer one set
 ## Store Brand Pilot
 
 The first Store configuration slice is scoped to the main catalog route: business name, catalog title and description, accent color, and HTTPS support URL. Public reads use `store_brand_settings`; browser updates are limited by table grants and RLS to administrators. Payment credentials and checkout rules are outside this table. The migration must be applied and tested per independent business project before enabling the editor there. This pilot does not configure Beat Store, checkout, tickets, or other modules.
+
+
+## New Business Implementation Flow
+
+Use one shared codebase and one Supabase project per business for the first version.
+
+1. **Describe the implementation in one prompt.** Capture business name, domain, desired modules, brand assets/colors, currency, sales/fulfillment model, providers, and required admin roles. Codex produces a short implementation manifest: selected modules, dependencies, required settings/secrets, affected routes, deployment target, and acceptance checks.
+2. **Create the isolated installation.** Provision the business's Supabase project and static hosting/domain. Keep its project reference, public browser config, provider secrets, data, and current release recorded separately. Do not create a customer-specific code fork.
+3. **Prepare and verify the release.** Start from a tagged shared release, apply versioned migrations in Supabase Local, run authorization and module-flow checks with synthetic data, and publish one immutable frontend artifact. Keep provider secrets out of the artifact.
+4. **Configure through the business admin.** Enter public name, copy, theme, support details, and module settings. Enter provider credentials through their authorized server-side settings flow and verify configured status without reading saved secrets back.
+5. **Validate the installation.** Check the public routes, admin permissions, a sandbox or harmless provider connection, and one end-to-end test flow. Use a synthetic order; do not charge a real card as a setup test.
+6. **Activate and register it.** Point the domain to the installation after the checks pass. Record the installed release and migration version in the rollout inventory so later shared releases can update it by canary, cohort, then remaining installations.
+
+A future setup prompt can generate the manifest and configuration checklist. It cannot yet create projects, domains, secrets, or deploy the app automatically. The current branch adds only the first Store catalog settings slice (name, catalog title and description, accent color, support URL). Payment-provider setup, logo upload, module activation, project provisioning, and rollout automation remain separate work.
+
+When a later shared design or feature update is ready, change it in the shared codebase, validate once, then distribute the same release to registered installations. Keep each business's saved configuration and project data intact; use the staged rollout in [update-distribution.md](update-distribution.md).

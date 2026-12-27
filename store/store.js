@@ -1,6 +1,5 @@
 import { enterPaymentStep, returnToDetailsStep } from "../checkout/checkout-ui.js?v=20261214-unified-checkout-v1";
 import { beatCardMarkup } from "./beat_store/beat-card.js?v=20261019-beat-card-component-v2";
-import { applyStoreBrandSettings, loadStoreBrandSettings } from "./brand-config.js?v=20261227-store-brand-config-v1";
 
 export const SUPABASE_URL = "https://rpcunbkstadgngqrjafp.supabase.co";
 export const SUPABASE_ANON_KEY = "sb_publishable_7v_FIgTjWjJgtT1YHIAYSw_bRBmQjZO";
@@ -216,8 +215,6 @@ async function validatedCart() {
 
 async function initializeCatalog() {
   const grid = document.getElementById("product-grid");
-  const brandSettings = await loadStoreBrandSettings(supabase);
-  applyStoreBrandSettings(brandSettings);
 
   try {
     await fetchProducts();
