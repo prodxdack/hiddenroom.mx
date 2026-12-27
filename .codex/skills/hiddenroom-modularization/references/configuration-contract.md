@@ -48,10 +48,11 @@ A second Store brand should be able to change its public name, logo, theme, copy
 
 ## 5. Deployment model gate
 
-Before choosing persistence or writing a migration, decide between:
+For the first customer-facing version, use **one Supabase project per business with one shared codebase deployed to each project**. Keep business settings and provider secrets inside that business's project. This matches the current fixed project-wide Vault keys and avoids a repository-wide tenant migration.
 
-- **separate project per business**: settings and provider secrets belong to that project; public site configuration still needs a safe setup path; or
-- **shared project**: every business-owned row, order, storage object, job, secret reference, and function must be scoped to a tenant and tested against cross-tenant access.
+The tradeoff is operational: each project needs setup, backups, and module upgrades. Automate provisioning and upgrades after the Store setup flow works; do not fork the module source for each customer.
+
+A shared project is a later option only if customer demand makes it necessary. In that model every business-owned row, order, storage object, job, secret reference, and function must be tenant-scoped and tested against cross-tenant access.
 
 Current Vault RPCs use fixed project-wide provider secret names and accept no business identifier. Current Cloud uses one server root with user folders. Neither supports the shared-project model by itself. Do not add a partial tenant ID column and call the platform isolated.
 
