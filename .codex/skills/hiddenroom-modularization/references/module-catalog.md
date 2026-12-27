@@ -40,6 +40,12 @@ Before promising a deployable module for another business, inspect where its val
 The repository documents provider configuration for parts of Store, but this catalog does not establish a general tenant configuration model. Do not add tenant-wide configuration or market the system as multi-tenant until enforcement has been audited end to end.
 
 
+## Mass Update Path
+
+Each business installation should keep its own configuration, provider secrets, data, project reference, current app version, and migration version. Distribute the same immutable module release across installations through an operator-controlled staged rollout; do not copy local customer config into source or use a UI styling change as a reason to overwrite data.
+
+Read `references/update-distribution.md` for the proposed release registry, rollout gates, migration compatibility, and rollback behavior. No release orchestrator is implemented yet.
+
 ## Debian Hosting Path
 
 Cloud already uses a Debian filesystem worker, and beat-audio analysis is documented behind a private Debian service called by an Edge Function. Those are narrow boundaries. Supabase Auth, RLS, Storage, and the remaining Edge Functions are still separate dependencies and need independent migration plans.

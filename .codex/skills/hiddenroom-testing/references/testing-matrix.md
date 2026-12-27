@@ -31,6 +31,10 @@ Look for overflow, overlapping nav, broken drawers, clipped buttons, unreadable 
 - Invoke Edge Functions locally for unauthenticated, unauthorized, cross-user, and authorized cases, especially before service-role access.
 - Keep fixtures synthetic and deterministic; do not point automated tests at project `rpcunbkstadgngqrjafp`.
 
+## Multi-Installation Releases
+
+For a release across customer implementations, verify the exact artifact/version and target inventory, run one internal/canary deployment first, track per-install migration and health status, and stop the rollout on a failed gate. Confirm customer settings and secret references survive deployment. Exercise rollback on a non-production installation before mass rollout; production rollout still follows AGENTS.md approval and backup rules.
+
 ## Module Flows
 
 - Store: catalog filter/search, product detail, cart quantity, checkout function, success page, orders page.
