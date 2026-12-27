@@ -1,6 +1,13 @@
 name: Supabase Store brand check
 
 on:
+  push:
+    branches:
+      - "codex/hiddenroom-modularization-v1"
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-store-brand-check.yml"
+      - "store/**"
   pull_request:
     paths:
       - "supabase/**"
