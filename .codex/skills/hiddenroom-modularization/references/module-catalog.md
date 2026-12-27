@@ -14,6 +14,19 @@ This is a navigation index, not proof that modules are independently deployable 
 | Kairen AI | `kairen/` | `supabase/functions/kairen-gemini` | Keep model credentials and privileged calls server-side. |
 | Other APIs and background services | `supabase/functions/`, `tools/`, and documented Debian services | Verify each function/service and its caller before reuse | Names and folders alone do not establish a stable public API contract. |
 
+## Current readiness snapshot
+
+| Capability | Verified status | Smallest next slice |
+|---|---|---|
+| Store | `store/admin.html` is a product CRUD screen. Payment setup is surfaced in Beat Store admin; Stripe and Mercado Pago credentials use fixed project-wide Vault names through admin RPCs. This is not per-business provider configuration. | Choose whether client installs get separate Supabase projects or share a tenant-aware project; then prototype public brand settings in one Store page. |
+| Tickets | Checkout has provider-specific functions and uses Store order/inventory records. | Inventory event-scoped assumptions and list its required settings before extracting configuration. |
+| Events/ERP | Several ERP and event finance views live in the Portal dashboard SPA and use event permission data. | Identify one event view and its data boundary; avoid moving the dashboard wholesale. |
+| Cloud | Frontend, Supabase staging/jobs/Edge Functions, and a Debian filesystem agent form a documented boundary. | Audit per-customer storage root and authorization before promising reusable hosting. |
+| Media and Kairen | Each has a frontend area and Supabase-backed server/data boundary. | Record exact API, settings, and permission requirements from implementation when selected for reuse. |
+| APIs and Edge Functions | Functions are organized by operation under `supabase/functions/`; callers and contracts vary. | Build a caller-to-function index before creating a generic API layer. |
+
+This snapshot reflects repository source and documentation reviewed for the first audit. It is an initial inventory, not an exhaustive security review or a claim that any module is deployable for another business.
+
 ## Configuration boundary to verify
 
 Before promising a deployable module for another business, inspect where its values live:
