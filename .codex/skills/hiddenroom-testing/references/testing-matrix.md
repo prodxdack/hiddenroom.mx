@@ -55,3 +55,8 @@ For a release across customer implementations, verify the exact artifact/version
 
 Provider sandboxes and authenticated integrations may require credentials. Keep secrets out of output and state clearly what was not exercised; never replace local authorization tests with production writes.
 
+
+
+## Fresh Database Bootstrap
+
+A module-specific CI fixture may isolate the module migration and supply only its verified prerequisites. Report its scope clearly. Do not treat that test as proof that the full repository can initialize a new Supabase project. Require a clean `supabase db reset --local` from checked-in migrations before calling new-business provisioning reproducible.

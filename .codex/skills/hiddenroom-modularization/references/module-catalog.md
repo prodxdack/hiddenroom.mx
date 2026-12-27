@@ -63,3 +63,8 @@ The repo currently lists 22 function directories (plus `_shared`). This grouping
 - **Other domain services:** `analyze-beat-audio`, `ig-analyze-comments`, `ig-list-media`, `kairen-gemini`, `server-status`.
 
 Next small audit: record for each route its frontend/server caller, caller auth, secrets required (names only), tables/RPCs touched, and local check. Do not consolidate functions only because their names look similar.
+
+
+## Fresh-Install Readiness
+
+A clean local migration replay currently stops at the first migration because `public.users` is not created in the checked-in migration history. The Store brand access workflow validates only its new migration against a small synthetic fixture; it is not a full-repository bootstrap test. Provisioning a new business project from the repo remains blocked until the actual base schema and required roles/functions are versioned and a clean reset passes.

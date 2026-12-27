@@ -85,3 +85,8 @@ Keep Supabase Auth, database, RLS, and Storage in place initially unless their o
 ## 8. Keep the first version small
 
 Implement only the fields required by the first Store deployment. Prefer one setup screen that calls existing safe server functions over a new configuration framework. Do not bundle module marketplace, billing, role management redesign, deployment automation, or provider migration into the Store pilot.
+
+
+## Fresh-Install Blocker
+
+A clean Supabase Local reset currently fails on the first checked-in migration because the required `public.users` table is absent from the migration history. The Store brand CI check uses an isolated synthetic prerequisite fixture, so it can verify this feature's migration and RLS without pretending the full product schema can be bootstrapped. Treat versioning the actual base schema as a prerequisite to repeatable new-business provisioning.
