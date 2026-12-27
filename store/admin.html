@@ -24,6 +24,17 @@
       <h1 class="hr-title-xl">Productos</h1>
     </div>
 
+    <form id="store-brand-form" class="checkout-form admin-form hr-card hr-panel hr-stack" aria-labelledby="store-brand-heading">
+      <h2 id="store-brand-heading" class="hr-section-title">Marca de la tienda</h2>
+      <div class="field hr-field"><label class="hr-label" for="store-brand-name">Nombre del negocio</label><input class="hr-input" id="store-brand-name" required maxlength="100"></div>
+      <div class="field hr-field"><label class="hr-label" for="store-brand-title">Título del catálogo</label><input class="hr-input" id="store-brand-title" required maxlength="100"></div>
+      <div class="field hr-field"><label class="hr-label" for="store-brand-description">Descripción pública</label><textarea class="hr-textarea" id="store-brand-description" required maxlength="240" rows="3"></textarea></div>
+      <div class="field hr-field"><label class="hr-label" for="store-brand-accent">Color principal</label><input class="hr-input" id="store-brand-accent" type="color" required></div>
+      <div class="field hr-field"><label class="hr-label" for="store-brand-support">URL de soporte (HTTPS)</label><input class="hr-input" id="store-brand-support" type="url" pattern="https://.*" required maxlength="500"></div>
+      <p id="store-brand-status" class="account-notice" role="status">Cargando configuración…</p>
+      <button class="primary-button hr-btn hr-btn-primary" type="submit">Guardar marca</button>
+    </form>
+
     <div class="admin-layout hr-grid">
       <form id="product-form" class="checkout-form admin-form hr-card hr-panel hr-stack">
         <input id="product-id" type="hidden">

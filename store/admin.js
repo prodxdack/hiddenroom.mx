@@ -1,5 +1,6 @@
 import { supabase } from "./store.js?v=20261019-producer-links-toast-v1";
 import { fillProductForm, getEditingProductId, getProductFormPayload, productAdminMarkup, resetProductForm } from "./admin-components.js?v=20261019-producer-links-v1";
+import { DEFAULT_STORE_BRAND_SETTINGS } from "./brand-config.js?v=20261227-store-brand-config-v1";
 
 const shell = document.getElementById("admin-shell");
 const denied = document.getElementById("admin-denied");
@@ -9,6 +10,8 @@ const list = document.getElementById("admin-products");
 const statusElement = document.getElementById("admin-status");
 const errorElement = document.getElementById("admin-form-error");
 const cancelButton = document.getElementById("cancel-edit");
+const brandForm = document.getElementById("store-brand-form");
+const brandStatus = document.getElementById("store-brand-status");
 let adminProducts = [];
 
 initializeAdmin();
@@ -45,6 +48,7 @@ async function initializeAdmin() {
 
   denied.hidden = true;
   shell.hidden = false;
+  await loadBrandSettings();
   await loadProducts();
 }
 
@@ -62,6 +66,38 @@ async function loadProducts() {
   adminProducts = data ?? [];
   statusElement.textContent = adminProducts.length + " producto" + (adminProducts.length === 1 ? "" : "s") + ".";
   list.innerHTML = adminProducts.map(productAdminMarkup).join("");
+}
+
+brandForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  brandStatus.textContent = "Guardando configuración…";
+  const payload = {
+    store_name: document.getElementById("store-brand-name").value.trim(),
+    catalog_title: document.getElementById("store-brand-title").value.trim(),
+    catalog_description: document.getElementById("store-brand-description").value.trim(),
+    accent_color: document.getElementById("store-brand-accent").value,
+    support_url: document.getElementById("store-brand-support").value.trim(),
+  };
+  const { error } = await supabase.from("store_brand_settings").update(payload).eq("id", "default");
+  brandStatus.textContent = error ? "No se guardó: " + error.message : "Marca guardada. Recarga la tienda para verla.";
+});
+
+async function loadBrandSettings() {
+  if (!brandForm) return;
+  const { data, error } = await supabase.from("store_brand_settings")
+    .select("store_name,catalog_title,catalog_description,accent_color,support_url")
+    .eq("id", "default").maybeSingle();
+  if (error) {
+    brandStatus.textContent = "No se pudo cargar. Falta instalar la migración de marca de Store.";
+    return;
+  }
+  const settings = { ...DEFAULT_STORE_BRAND_SETTINGS, ...(data ?? {}) };
+  document.getElementById("store-brand-name").value = settings.store_name;
+  document.getElementById("store-brand-title").value = settings.catalog_title;
+  document.getElementById("store-brand-description").value = settings.catalog_description;
+  document.getElementById("store-brand-accent").value = settings.accent_color;
+  document.getElementById("store-brand-support").value = settings.support_url;
+  brandStatus.textContent = "Configura datos públicos de la tienda. Los pagos se ajustan por separado.";
 }
 
 form.addEventListener("submit", async (event) => {

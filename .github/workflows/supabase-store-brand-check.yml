@@ -1,0 +1,60 @@
+name: Supabase Store brand check
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-store-brand-check.yml"
+      - "store/**"
+
+permissions:
+  contents: read
+
+jobs:
+  store-brand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+      - name: Create isolated migration fixture
+        shell: bash
+        run: |
+          test_root="${RUNNER_TEMP}/store-brand-supabase"
+          mkdir -p "${test_root}/supabase/migrations" "${test_root}/supabase/tests"
+          printf 'project_id = "hiddenroom-store-brand-test"\n' > "${test_root}/supabase/config.toml"
+          cat > "${test_root}/supabase/migrations/20260101000000_store_brand_fixture.sql" <<'SQL'
+          create table public.users (
+            id uuid primary key,
+            roles text not null default 'client'
+          );
+          alter table public.users enable row level security;
+          create or replace function public.is_admin(check_user_id uuid default auth.uid())
+          returns boolean
+          language sql
+          stable
+          security definer
+          set search_path = public
+          as $$
+            select exists (
+              select 1 from public.users
+              where id = check_user_id
+                and lower(coalesce(roles, '')) like '%admin%'
+            );
+          $$;
+          revoke all on function public.is_admin(uuid) from public;
+          grant execute on function public.is_admin(uuid) to authenticated;
+          SQL
+          cp supabase/migrations/20261227190000_store_brand_settings.sql "${test_root}/supabase/migrations/"
+          cp supabase/tests/store_brand_settings.sql "${test_root}/supabase/tests/"
+      - name: Start isolated Supabase
+        working-directory: ${{ runner.temp }}/store-brand-supabase
+        run: supabase start --exclude realtime,storage-api,imgproxy,kong,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor,mailpit
+      - name: Rebuild local database from migrations
+        working-directory: ${{ runner.temp }}/store-brand-supabase
+        run: supabase db reset --local --no-seed
+      - name: Test Store brand access
+        working-directory: ${{ runner.temp }}/store-brand-supabase
+        run: supabase test db supabase/tests/store_brand_settings.sql --local
