@@ -1,0 +1,27 @@
+name: Supabase Store brand check
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-store-brand-check.yml"
+      - "store/**"
+
+permissions:
+  contents: read
+
+jobs:
+  store-brand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+      - name: Start isolated Supabase
+        run: supabase start
+      - name: Rebuild local database from migrations
+        run: supabase db reset --local --no-seed
+      - name: Test Store brand access
+        run: supabase test db supabase/tests/store_brand_settings.sql --local
