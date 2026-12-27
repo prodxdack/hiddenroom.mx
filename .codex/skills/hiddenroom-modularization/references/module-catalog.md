@@ -12,7 +12,7 @@ This is a navigation index, not proof that modules are independently deployable 
 | Media | `media/` | Supabase CMS data and storage | Public display and admin editing have different access boundaries. |
 | Cloud | Portal cloud manager, `cloud/`, `cloud_jobs`, `cloud-staging`, `cloud-* ` Edge Functions, and Debian agent | Staging is keyed by authenticated user; the Debian agent writes under one `CLOUD_HIDDENROOM_ROOT` with a user-folder convention. | Browser must not get filesystem access or service-role credentials. The current root is project/server configuration, not a business-tenant boundary. |
 | Kairen AI | `kairen/` | `supabase/functions/kairen-gemini` | Keep model credentials and privileged calls server-side. |
-| Other APIs and background services | `supabase/functions/`, `tools/`, and documented Debian services | Verify each function/service and its caller before reuse | Names and folders alone do not establish a stable public API contract. |
+| APIs and Edge Functions | 22 Edge Functions plus `_shared` under `supabase/functions/`; domains include Store/payments, Tickets, Cloud, Admin, Kairen, Instagram analysis, and beat analysis | Function URLs and callers are feature-specific; some share checkout/webhook or staging/job records | Build a compact caller, auth, config/secret, and data-contract index before extracting common API adapters. |
 
 ## Current readiness snapshot
 
@@ -52,3 +52,16 @@ Before promising a deployable module for another business, inspect where its val
 - business data and access: tables, ownership, RLS, functions, storage paths, and jobs.
 
 The repository documents provider configuration for parts of Store, but this catalog does not establish a general tenant configuration model. Do not add tenant-wide configuration or market the system as multi-tenant until enforcement has been audited end to end.
+
+
+## Edge Function First-Pass Index
+
+The repo currently lists 22 function directories (plus `_shared`). This grouping comes from names and route layout; inspect each function before treating it as a complete API contract.
+
+- **Store/payments:** `create-checkout-session`, `create-order`, `mercadopago-webhook`, `stripe-webhook`.
+- **Tickets:** `claim-ticket-orders`, `create-ticket-order`, `create-ticket-stripe-session`, `request-ticket-access`, `ticket-inventory`, `transfer-ticket`; ticket fulfillment also uses `stripe-webhook`.
+- **Cloud:** `cloud-list`, `cloud-upload`, `cloud-folder`, `cloud-delete`.
+- **Admin:** `admin-auth-audit`, `admin-create-user`, `admin-delete-user`.
+- **Other domain services:** `analyze-beat-audio`, `ig-analyze-comments`, `ig-list-media`, `kairen-gemini`, `server-status`.
+
+Next small audit: record for each route its frontend/server caller, caller auth, secrets required (names only), tables/RPCs touched, and local check. Do not consolidate functions only because their names look similar.
