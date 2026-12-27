@@ -76,6 +76,12 @@ Before moving a service, verify:
 
 Keep Supabase Auth, database, RLS, and Storage in place initially unless their own migration is separately designed and tested. Do not move several coupled services in one cut or call the Debian host production-ready from a successful health check alone.
 
+## Store pilot in three short cuts
+
+1. **Secure settings boundary:** inspect current local grants/RLS and the protected admin source. Add a project-local brand settings record and public read/admin write boundary only after authorized and denied pgTAP cases pass. If the admin source is not protected, stop at that prerequisite.
+2. **Existing admin UI:** add the smallest identity/theme form to the current Store administration, keep the Hidden Room defaults as fallback, and apply settings only to selected Store routes. Leave provider secrets in server-side configuration.
+3. **Second-brand QA:** use synthetic settings to verify save/load, public rendering, denied admin writes, no secret leakage, and unchanged price, stock, fee, checkout and fulfillment behavior. No real payments.
+
 ## 8. Keep the first version small
 
 Implement only the fields required by the first Store deployment. Prefer one setup screen that calls existing safe server functions over a new configuration framework. Do not bundle module marketplace, billing, role management redesign, deployment automation, or provider migration into the Store pilot.
