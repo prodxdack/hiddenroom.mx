@@ -44,6 +44,10 @@ A task is a good one-prompt slice when it has one outcome, a known set of files,
 
 Split the task when it crosses independent domains, needs a new authorization/data model, changes production deployment, or cannot be verified locally. Report the split plainly; do not hide a rebuild inside a "quick modularization."
 
+## Configuration contract
+
+Read [configuration-contract.md](references/configuration-contract.md) before designing a setup screen, brand configuration, provider settings, or module activation flow. Treat it as a proposed interface contract until an implementation and deployment model are selected.
+
 ## Completion report
 
 List the change, files, behavior preserved, local checks actually run, remaining dependency, and next smallest slice. Never claim a check passed unless it ran.

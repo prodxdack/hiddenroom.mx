@@ -1,0 +1,60 @@
+# Module Configuration Contract
+
+Status: proposed contract for implementation. These fields are not asserted to exist in the current database or admin UI.
+
+## 1. Module manifest
+
+Each reusable capability should declare:
+
+- `id` and `version`;
+- routes and entry points;
+- dependencies on other modules;
+- required public settings;
+- secret names/references required on the server;
+- tables, storage, Edge Functions, APIs, or external services used;
+- permissions and ownership rules;
+- an activation check and local verification steps.
+
+Use manifests to explain and assemble existing capabilities. Do not add a registry runtime or generic plugin engine unless a real use case requires it.
+
+## 2. Business setup
+
+The admin setup flow should collect values from these separate groups:
+
+| Group | Examples | Exposure |
+|---|---|---|
+| Business identity | display name, logo, domain, support details | Public after activation |
+| Theme | semantic color tokens, font choice, optional layout variant | Public |
+| Module selection | enabled modules and their dependencies | Admin only |
+| Module settings | currency, fulfillment mode, event behavior, public API identifiers | Public or admin-only according to use |
+| Provider credentials | payment secret, webhook secret, private API keys | Write-only input; store in server-side secret storage |
+| Authorization | owners, collaborators, module permissions, data ownership | Private; enforced by backend/database |
+
+Show credential status such as configured/missing. Never read a saved secret back into the browser.
+
+## 3. Activation sequence
+
+1. Select a module and show dependencies and required setup.
+2. Save business identity and theme values.
+3. Validate module-specific public settings.
+4. Save credentials through an authorized server-side boundary.
+5. Run a provider/API connection check that does not perform a real payment or destructive action.
+6. Preview the public route and settings.
+7. Enable the module only when required settings and access checks pass.
+
+## 4. Store pilot acceptance
+
+A second Store brand should be able to change its public name, logo, theme, copy, support details, and domain without editing checkout logic. Provider credentials must be writable through the setup UI and stay server-side. Checkout must continue to validate price, inventory, fees, payment status, fulfillment, and authorization using the existing trusted boundaries.
+
+## 5. Deployment model gate
+
+Before choosing persistence or writing a migration, decide between:
+
+- **separate project per business**: settings and provider secrets belong to that project; public site configuration still needs a safe setup path; or
+- **shared project**: every business-owned row, order, storage object, job, secret reference, and function must be scoped to a tenant and tested against cross-tenant access.
+
+Current Vault RPCs use fixed project-wide provider secret names and accept no business identifier. Current Cloud uses one server root with user folders. Neither supports the shared-project model by itself. Do not add a partial tenant ID column and call the platform isolated.
+
+## 6. Keep the first version small
+
+Implement only the fields required by the first Store deployment. Prefer one setup screen that calls existing safe server functions over a new configuration framework. Do not bundle module marketplace, billing, role management redesign, deployment automation, or provider migration into the Store pilot.
