@@ -15,6 +15,12 @@
 - Spacing: `--space-*`, `--hr-space-*`, `--hr-section-space`, `--hr-page-gutter`.
 - Layering: `--hr-z-nav`, `--hr-z-overlay`, `--hr-z-drawer`, `--hr-z-popover`, `--hr-z-toast`.
 
+## Reusable Module Themes
+
+- Keep Hidden Room's current `:root` token values as the default brand.
+- Scope per-client overrides to a module root instead of changing global tokens.
+- A theme is not configurable until the target route's hard-coded brand colors, labels, logos, page metadata, and support links have been accounted for.
+
 ## Cautions
 
 - Do not remove `db-*` aliases casually; dynamic dashboard markup still uses them.

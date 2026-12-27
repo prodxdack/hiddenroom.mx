@@ -27,6 +27,22 @@ This is a navigation index, not proof that modules are independently deployable 
 
 This snapshot reflects repository source and documentation reviewed for the first audit. It is an initial inventory, not an exhaustive security review or a claim that any module is deployable for another business.
 
+
+## Current readiness snapshot
+
+| Capability | Verified status | Smallest next slice |
+|---|---|---|
+| Store | `store/admin.html` manages product records. Payment setup appears in Beat Store admin; provider credentials use fixed project-wide Vault names and RPCs with no business identifier. Store titles, copy, support links, and some colors are also embedded in HTML/CSS. | Confirm separate-project versus shared-tenant deployment. Then prototype scoped public brand settings for one Store route; keep payment credentials server-side. |
+| Tickets | Checkout has provider-specific functions and reuses Store order/inventory records. | Inventory event-scoped assumptions and list required settings before extracting configuration. |
+| Events/ERP | Several ERP and event finance views live in the Portal dashboard SPA and use event permission data. | Identify one view and its data boundary; do not move the dashboard wholesale. |
+| Cloud | Frontend, Supabase staging/jobs/Edge Functions, and a Debian filesystem agent form a documented boundary. | Audit per-customer storage root and authorization before promising reusable hosting. |
+| Media and Kairen | Each has a frontend area and Supabase-backed server/data boundary. | Record exact API, settings, and permission requirements from implementation when selected. |
+| APIs and Edge Functions | Functions are organized by operation under `supabase/functions/`; callers and contracts vary. | Build a caller-to-function index before adding a generic API layer. |
+
+The Store already has a token-based styling foundation, but that is not a customer theme editor. The public Store page contains Hidden Room-specific page metadata and copy; module CSS also includes literal brand colors. Do not claim a new business can be set up by changing theme values alone.
+
+This snapshot reflects the first source review, not an exhaustive security review or a claim that a module is deployable for another business.
+
 ## Configuration boundary to verify
 
 Before promising a deployable module for another business, inspect where its values live:
