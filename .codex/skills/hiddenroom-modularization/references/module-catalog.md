@@ -10,23 +10,9 @@ This is a navigation index, not proof that modules are independently deployable 
 | Tickets | `tickets/` | Supabase ticket/order data and checkout/webhook functions | Ticket kind, event scope, inventory, checkout, and delivery have distinct rules. |
 | Events and ERP | `portal/dashboard.js`, `events`, `hr_transactions`, and `event_user_permissions` | Finance and operations are scoped by per-event permissions; these are event permissions, not a documented business-tenant boundary. | Confirm business ownership and event scoping before extracting shared components. |
 | Media | `media/` | Supabase CMS data and storage | Public display and admin editing have different access boundaries. |
-| Cloud | Portal cloud manager, `cloud/`, `cloud_jobs`, `cloud-staging`, `cloud-* ` Edge Functions, and Debian agent | Staging is keyed by authenticated user; the Debian agent writes under one `CLOUD_HIDDENROOM_ROOT` with a user-folder convention. | Browser must not get filesystem access or service-role credentials. The current root is project/server configuration, not a business-tenant boundary. |
+| Cloud | Portal cloud manager, `cloud/`, `cloud_jobs`, `cloud-staging`, `cloud-*` Edge Functions, and Debian agent | Staging is keyed by authenticated user; the Debian agent writes under one `CLOUD_HIDDENROOM_ROOT` with a user-folder convention. | Browser must not get filesystem access or service-role credentials. The current root is project/server configuration, not a business-tenant boundary. |
 | Kairen AI | `kairen/` | `supabase/functions/kairen-gemini` | Keep model credentials and privileged calls server-side. |
 | APIs and Edge Functions | 22 Edge Functions plus `_shared` under `supabase/functions/`; domains include Store/payments, Tickets, Cloud, Admin, Kairen, Instagram analysis, and beat analysis | Function URLs and callers are feature-specific; some share checkout/webhook or staging/job records | Build a compact caller, auth, config/secret, and data-contract index before extracting common API adapters. |
-
-## Current readiness snapshot
-
-| Capability | Verified status | Smallest next slice |
-|---|---|---|
-| Store | `store/admin.html` is a product CRUD screen. Payment setup is surfaced in Beat Store admin; Stripe and Mercado Pago credentials use fixed project-wide Vault names through admin RPCs. This is not per-business provider configuration. | Choose whether client installs get separate Supabase projects or share a tenant-aware project; then prototype public brand settings in one Store page. |
-| Tickets | Checkout has provider-specific functions and uses Store order/inventory records. | Inventory event-scoped assumptions and list its required settings before extracting configuration. |
-| Events/ERP | Several ERP and event finance views live in the Portal dashboard SPA and use event permission data. | Identify one event view and its data boundary; avoid moving the dashboard wholesale. |
-| Cloud | Frontend, Supabase staging/jobs/Edge Functions, and a Debian filesystem agent form a documented boundary. | Audit per-customer storage root and authorization before promising reusable hosting. |
-| Media and Kairen | Each has a frontend area and Supabase-backed server/data boundary. | Record exact API, settings, and permission requirements from implementation when selected for reuse. |
-| APIs and Edge Functions | Functions are organized by operation under `supabase/functions/`; callers and contracts vary. | Build a caller-to-function index before creating a generic API layer. |
-
-This snapshot reflects repository source and documentation reviewed for the first audit. It is an initial inventory, not an exhaustive security review or a claim that any module is deployable for another business.
-
 
 ## Current readiness snapshot
 
