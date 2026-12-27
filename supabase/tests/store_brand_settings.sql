@@ -22,13 +22,8 @@ values
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-00000000c002', true);
-select is(
-  (with changed as (
-    update public.store_brand_settings set store_name = 'Client must not edit' where id = 'default' returning 1
-  ) select count(*)::integer from changed),
-  0,
-  'non-admin cannot update brand settings'
-);
+update public.store_brand_settings set store_name = 'Client must not edit' where id = 'default';
+select is((select store_name from public.store_brand_settings where id = 'default'), 'Hidden Room', 'non-admin cannot update brand settings');
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-00000000c001', true);
 select lives_ok(
