@@ -156,7 +156,7 @@ Always update `agents/openai.yaml` when:
 - The scope or trigger wording materially changes.
 - The default prompt no longer describes the Skill.
 
-Always run `quick_validate.py` after edits.
+Run the Skill Creator `quick_validate.py` available in the current environment after edits. If unavailable, check frontmatter, required files, metadata, links, and naming manually, and report that the official validator did not run.
 
 ## Cross-Cutting Semantic Changes
 
@@ -168,3 +168,20 @@ Architecture, payment-provider, permission/security-boundary, or production-topo
 
 After structural validation, search affected Skills for stale terminology and contradictory claims. Treat `quick_validate.py` as a structure check, not semantic proof.
 
+
+## Cross-Module Reuse
+
+Changed files or decisions:
+
+- Module boundaries, shared interfaces, configuration surfaces, or a cross-business reuse claim.
+- `.codex/skills/hiddenroom-modularization/**`.
+- The verified ecosystem/module map.
+
+Update:
+
+- `hiddenroom-modularization` and its module catalog.
+- `hiddenroom-mysauth-core` and `references/ecosystem-map.md` when shared architecture or routing changes.
+- Only the area Skills whose implementation facts changed.
+- `hiddenroom-security`, `hiddenroom-supabase`, and `hiddenroom-testing` when tenancy, permissions, schema, provider boundaries, or validation behavior changes.
+
+Do not update every Skill for a docs-only catalog correction. Do not claim multi-tenant isolation unless its full authorization and data boundaries are verified.
