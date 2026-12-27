@@ -85,3 +85,8 @@ Keep Supabase Auth, database, RLS, and Storage in place initially unless their o
 ## 8. Keep the first version small
 
 Implement only the fields required by the first Store deployment. Prefer one setup screen that calls existing safe server functions over a new configuration framework. Do not bundle module marketplace, billing, role management redesign, deployment automation, or provider migration into the Store pilot.
+
+
+## Store Brand Pilot
+
+The first Store configuration slice is scoped to the main catalog route: business name, catalog title and description, accent color, and HTTPS support URL. Public reads use `store_brand_settings`; browser updates are limited by table grants and RLS to administrators. Payment credentials and checkout rules are outside this table. The migration must be applied and tested per independent business project before enabling the editor there. This pilot does not configure Beat Store, checkout, tickets, or other modules.
