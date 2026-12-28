@@ -102,17 +102,21 @@ stripeForm?.addEventListener("submit", async (event) => {
 
   submitButton.disabled = true;
   stripeStatus.textContent = "Guardando claves en Vault…";
-  const { data, error } = await supabase.rpc("set_stripe_config", values);
-  for (const id of ["store-stripe-publishable-key", "store-stripe-secret-key", "store-stripe-webhook-secret"]) {
-    document.getElementById(id).value = "";
+  try {
+    const { data, error } = await supabase.rpc("set_stripe_config", values);
+    if (error) {
+      stripeStatus.textContent = "No se guardó: " + error.message;
+      return;
+    }
+    for (const id of ["store-stripe-publishable-key", "store-stripe-secret-key", "store-stripe-webhook-secret"]) {
+      document.getElementById(id).value = "";
+    }
+    renderStripeStatus(data);
+  } catch {
+    stripeStatus.textContent = "No se pudo conectar con Supabase. Intenta guardar de nuevo.";
+  } finally {
+    submitButton.disabled = false;
   }
-  submitButton.disabled = false;
-
-  if (error) {
-    stripeStatus.textContent = "No se guardó: " + error.message;
-    return;
-  }
-  renderStripeStatus(data);
 });
 
 async function loadStripeSettings() {
@@ -156,7 +160,7 @@ async function loadBrandSettings() {
   document.getElementById("store-brand-logo").value = settings.logo_url;
   document.getElementById("store-brand-accent").value = settings.accent_color;
   document.getElementById("store-brand-support").value = settings.support_url;
-  brandStatus.textContent = "Configura datos públicos de la tienda. Los pagos se ajustan por separado.";
+  brandStatus.textContent = "Configura los datos públicos de la tienda. Stripe se configura abajo en el panel de pagos.";
 }
 
 form.addEventListener("submit", async (event) => {
