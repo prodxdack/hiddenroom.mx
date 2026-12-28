@@ -38,7 +38,7 @@
 
     <form id="store-stripe-form" class="checkout-form admin-form hr-card hr-panel hr-stack" aria-labelledby="store-stripe-heading">
       <h2 id="store-stripe-heading" class="hr-section-title">Pagos de la tienda · Stripe</h2>
-      <p class="hr-help">Las claves se guardan en Supabase Vault. Los valores secretos nunca se vuelven a mostrar; deja un campo vacío para conservar su valor actual.</p>
+      <p class="hr-help">Las claves se guardan en Supabase Vault. El estado de aquí solo refleja Vault, no variables de entorno de Edge Functions. Los valores secretos nunca se vuelven a mostrar; deja un campo vacío para conservar su valor actual.</p>
       <div class="field hr-field"><label class="hr-label" for="store-stripe-publishable-key">Clave publicable</label><input class="hr-input" id="store-stripe-publishable-key" type="text" autocomplete="off" spellcheck="false" maxlength="255"></div>
       <div class="field hr-field"><label class="hr-label" for="store-stripe-secret-key">Clave secreta</label><input class="hr-input" id="store-stripe-secret-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="255"></div>
       <div class="field hr-field"><label class="hr-label" for="store-stripe-webhook-secret">Secreto del webhook</label><input class="hr-input" id="store-stripe-webhook-secret" type="password" autocomplete="new-password" spellcheck="false" maxlength="255"></div>
