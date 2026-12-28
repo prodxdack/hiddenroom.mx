@@ -30,7 +30,7 @@ export function applyStoreBrandSettings(settings, doc = document) {
   }
   if (title) {
     const pageTitle = cleanText(title.dataset.storePageTitle) || cleanText(config.catalog_title);
-    title.textContent = `${pageTitle} | `${cleanText(config.store_name)}`;
+    title.textContent = `${pageTitle} | ${cleanText(config.store_name)}`;
   }
   if (heading) heading.textContent = cleanText(config.catalog_title);
   if (description) description.textContent = cleanText(config.catalog_description);
