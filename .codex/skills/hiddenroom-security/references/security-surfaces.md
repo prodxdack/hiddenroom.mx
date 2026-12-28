@@ -16,7 +16,7 @@
 - Use service role only after caller authentication and authorization from a client-immutable source.
 - Re-check ownership or privilege inside the function; a valid JWT or browser role gate alone is insufficient.
 - Return controlled error messages.
-- Set `Cache-Control: no-store` on responses containing credentials or private user/ticket data. CI checks this on Admin user create/delete/audit and ticket transfer handlers.
+- Set `Cache-Control: no-store` on responses containing credentials or private user/ticket/file data. CI checks this on Admin user create/delete/audit, ticket transfer, and all four Cloud file handlers.
 
 ## Payments
 
@@ -26,7 +26,7 @@
 
 ## Cloud
 
-- Edge Functions enqueue only.
+- Edge Functions enqueue only; private file and folder results use `Cache-Control: no-store`.
 - Agent validates root containment with `path.resolve` and `path.relative`.
 - Child names cannot include slashes, `..`, empty strings, or control characters.
 - Staging storage paths cannot be absolute or contain `.` / `..` segments.
