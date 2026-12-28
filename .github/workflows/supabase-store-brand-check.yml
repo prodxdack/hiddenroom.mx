@@ -64,6 +64,14 @@ jobs:
           $$;
           revoke all on function public.is_admin(uuid) from public;
           grant execute on function public.is_admin(uuid) to authenticated;
+          create or replace function public.has_ticket_permission(permission_name text, check_user_id uuid default auth.uid())
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select false; $fixture$;
+          grant execute on function public.has_ticket_permission(text, uuid) to anon, authenticated;
+          create or replace function public.has_scrum_event_permission(permission_name text, check_event_id uuid, check_user_id uuid default auth.uid())
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select false; $fixture$;
+          grant execute on function public.has_scrum_event_permission(text, uuid, uuid) to anon, authenticated;
           create or replace function public.sync_ig_contest_benefits_for_user(
             p_user_id text, p_ig_username text, p_display_name text, p_email text
           ) returns void language plpgsql security definer set search_path = public as $fixture$ begin return; end; $fixture$;
