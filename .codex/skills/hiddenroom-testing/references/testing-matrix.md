@@ -27,7 +27,7 @@ Look for overflow, overlapping nav, broken drawers, clipped buttons, unreadable 
 - Assert table privileges and sensitive column privileges separately from RLS.
 - For each scoped table, test the permitted owner case and client A attempting client B's `SELECT`, `INSERT`, `UPDATE`, and `DELETE` paths as applicable.
 - Test exposed views as the calling role and require `security_invoker` or no client grant.
-- Test RPC grants, confirm privileged functions are not executable by `PUBLIC`, and exercise internal authorization for any `SECURITY DEFINER` function.
+- Test RPC grants, confirm privileged functions are not executable by `PUBLIC`, and exercise internal authorization for any `SECURITY DEFINER` function. Permission helpers that accept caller-supplied user/event IDs must reject anonymous execution while preserving the signed-in grants required by RLS.
 - Invoke Edge Functions locally for unauthenticated, unauthorized, cross-user, and authorized cases, especially before service-role access. For `transfer-ticket`, verify recipient lookup returns 403 for a signed-in non-admin, while the admin path can search; verify customer transfer rejects tickets not owned by the caller.
 - Keep fixtures synthetic and deterministic; do not point automated tests at project `rpcunbkstadgngqrjafp`.
 
