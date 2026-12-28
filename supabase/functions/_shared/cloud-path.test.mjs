@@ -14,3 +14,14 @@ test("rejects dot segments after slash normalization", () => {
   assert.equal(hasUnsafePathSegment("/./secret"), true);
   assert.equal(hasUnsafePathSegment("/folder/.."), true);
 });
+
+test("all Cloud file handlers reject unsafe paths before creating jobs", async () => {
+  for (const handler of ["cloud-list", "cloud-upload", "cloud-folder", "cloud-delete"]) {
+    const sourceUrl = new URL(`../${handler}/index.ts`, import.meta.url);
+    const source = await (await import("node:fs/promises")).readFile(sourceUrl, "utf8");
+    const guardIndex = source.indexOf("hasUnsafePathSegment(requestedPath)");
+    const jobIndex = source.indexOf("await createJob(");
+    assert.ok(guardIndex >= 0, `${handler} must invoke the shared path guard`);
+    assert.ok(jobIndex > guardIndex, `${handler} must reject unsafe paths before job creation`);
+  }
+});
