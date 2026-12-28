@@ -49,3 +49,10 @@ test("configured HTTPS logo is used for the favicon and unsafe URLs fall back", 
   applyStoreBrandSettings({ logo_url: "javascript:alert(1)" }, doc);
   assert.equal(favicon.href, DEFAULT_STORE_BRAND_SETTINGS.logo_url);
 });
+
+test("each generic Store route exposes a favicon for shared brand configuration", async () => {
+  for (const route of routes) {
+    const html = await readFile(new URL(`./${route}`, import.meta.url), "utf8");
+    assert.match(html, /<link[^>]+rel=["']icon["']/i, `${route} should expose a favicon link`);
+  }
+});
