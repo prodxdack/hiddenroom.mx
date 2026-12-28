@@ -2,7 +2,7 @@
 
 ## Frontend Syntax
 
-Run `node --check` for every changed `.js` file. Edge Function TypeScript may need Supabase/Deno tooling; at minimum inspect syntax and imports.
+Run `node --check` for every changed `.js` file. The Store CI also runs `node --test store/brand-config.test.mjs` to verify dynamic title markers on the six generic Store routes and shared-runtime wiring for orders; this is a static contract check, not browser QA. Edge Function TypeScript may need Supabase/Deno tooling; at minimum inspect syntax and imports.
 
 ## Responsive Visual QA
 
