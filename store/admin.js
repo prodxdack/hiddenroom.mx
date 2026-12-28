@@ -12,6 +12,8 @@ const errorElement = document.getElementById("admin-form-error");
 const cancelButton = document.getElementById("cancel-edit");
 const brandForm = document.getElementById("store-brand-form");
 const brandStatus = document.getElementById("store-brand-status");
+const stripeForm = document.getElementById("store-stripe-form");
+const stripeStatus = document.getElementById("store-stripe-status");
 let adminProducts = [];
 
 initializeAdmin();
@@ -49,6 +51,7 @@ async function initializeAdmin() {
   denied.hidden = true;
   shell.hidden = false;
   await loadBrandSettings();
+  await loadStripeSettings();
   await loadProducts();
 }
 
@@ -81,6 +84,60 @@ brandForm?.addEventListener("submit", async (event) => {
   };
   const { error } = await supabase.from("store_brand_settings").update(payload).eq("id", "default");
   brandStatus.textContent = error ? "No se guardó: " + error.message : "Marca guardada. Recarga la tienda para verla.";
+});
+
+stripeForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const submitButton = stripeForm.querySelector('button[type="submit"]');
+  const values = {
+    p_publishable_key: document.getElementById("store-stripe-publishable-key").value.trim() || null,
+    p_secret_key: document.getElementById("store-stripe-secret-key").value.trim() || null,
+    p_webhook_secret: document.getElementById("store-stripe-webhook-secret").value.trim() || null,
+    p_site_url: document.getElementById("store-stripe-site-url").value.trim() || null,
+  };
+  if (!Object.values(values).some(Boolean)) {
+    stripeStatus.textContent = "Escribe al menos un valor para guardar.";
+    return;
+  }
+
+  submitButton.disabled = true;
+  stripeStatus.textContent = "Guardando claves en Vault…";
+  const { data, error } = await supabase.rpc("set_stripe_config", values);
+  for (const id of ["store-stripe-publishable-key", "store-stripe-secret-key", "store-stripe-webhook-secret"]) {
+    document.getElementById(id).value = "";
+  }
+  submitButton.disabled = false;
+
+  if (error) {
+    stripeStatus.textContent = "No se guardó: " + error.message;
+    return;
+  }
+  renderStripeStatus(data);
+});
+
+async function loadStripeSettings() {
+  const { data, error } = await supabase.rpc("stripe_config_status");
+  if (error) {
+    stripeStatus.textContent = "No se pudo leer el estado. Verifica que esté instalada la configuración segura de Stripe.";
+    return;
+  }
+  renderStripeStatus(data);
+}
+
+function renderStripeStatus(data) {
+  if (!data || typeof data !== "object") {
+    stripeStatus.textContent = "Stripe no devolvió el estado de configuración.";
+    return;
+  }
+  const labels = [
+    ["publishable_key_configured", "clave publicable"],
+    ["secret_key_configured", "clave secreta"],
+    ["webhook_secret_configured", "secreto del webhook"],
+    ["site_url_configured", "URL de la tienda"],
+  ];
+  stripeStatus.textContent = "Configuración: " + labels.map(([key, label]) =>
+    `${label} ${data[key] ? "lista" : "pendiente"}`
+  ).join(" · ") + ".";
 });
 
 async function loadBrandSettings() {
