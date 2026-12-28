@@ -1,6 +1,6 @@
 -- Public reporting view security contract. Synthetic identities only.
 begin;
-select plan(54);
+select plan(55);
 
 select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.hr_event_transactions_clean'::regclass), 'event finance view invokes as caller');
 select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.membership_dashboard'::regclass), 'membership view invokes as caller');
@@ -39,7 +39,7 @@ select ok(not has_function_privilege('anon', 'public.can_import_passline_tickets
 select ok(has_function_privilege('authenticated', 'public.can_import_passline_tickets(uuid)', 'EXECUTE'), 'signed-in Passline import policy retains permission helper');
 select ok(not has_function_privilege('anon', 'public.has_academia_admin_permission(uuid)', 'EXECUTE'), 'anon cannot inspect Academia admin permission');
 select ok(has_function_privilege('authenticated', 'public.has_academia_admin_permission(uuid)', 'EXECUTE'), 'signed-in Academia policies retain permission helper');
-select ok(not has_function_privilege('anon', 'public.has_media_posts_permission(uuid)', 'EXECUTE'), 'anon cannot inspect Media permission');
+select ok(has_function_privilege('anon', 'public.has_media_posts_permission(uuid)', 'EXECUTE'), 'public Media read policy retains its helper');
 select ok(has_function_privilege('authenticated', 'public.has_media_posts_permission(uuid)', 'EXECUTE'), 'signed-in Media policies retain permission helper');
 
 insert into auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -66,6 +66,9 @@ insert into public.user_permissions (user_id, permission_key) values
   ('00000000-0000-4000-8000-00000000d002', 'erp.ops.input'),
   ('00000000-0000-4000-8000-00000000d002', 'academia.admin'),
   ('00000000-0000-4000-8000-00000000d002', 'media.posts');
+set local role anon;
+select ok(not public.has_media_posts_permission('00000000-0000-4000-8000-00000000d001'), 'anon cannot inspect a user Media permission');
+reset role;
 insert into public.events (id, event_key)
 values ('00000000-0000-4000-8000-00000000e001', 'SYNTHETIC');
 insert into public.event_user_permissions (user_id, event_id, can_view_scrum)
