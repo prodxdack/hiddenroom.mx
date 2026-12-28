@@ -12,7 +12,7 @@ This is a static inventory from the current `supabase/functions/*/index.ts` file
 | Beat analysis | `analyze-beat-audio` | User, producer, permission, and product ownership records | Authenticated eligible caller; private Debian analyzer URL and shared secret. |
 | Media tools | `ig-analyze-comments`, `ig-list-media` | User and Instagram analysis records | Authenticated caller; Instagram access token on server. |
 | AI | `kairen-gemini` | User and permission records | Authenticated caller; model/provider keys on server. |
-| Operations | `server-status` | User record | Authenticated status request; inspect exact role checks before reuse. |
+| Operations | `server-status` | Authenticated profile, then live status from MysAuth Cloud `/api/server-status` | Admin role is checked in Supabase and again by Cloud. `CLOUD_HIDDENROOM_URL` must be HTTPS; the incoming bearer is forwarded to the Cloud endpoint. The function no longer returns fixed sample metrics. |
 
 ## What this map does not establish
 
