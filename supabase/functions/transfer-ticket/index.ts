@@ -145,6 +145,14 @@ Deno.serve(async (req) => {
   if (authError || !authUser) return json({ error: "Tu sesión no es válida. Inicia sesión nuevamente." }, 401);
 
   if (body.action === "search_recipients") {
+    const { data: actor, error: actorError } = await admin
+      .from("users")
+      .select("roles")
+      .eq("id", authUser.id)
+      .maybeSingle();
+    if (actorError) return json({ error: "No se pudo validar el administrador." }, 500);
+    if (!hasAdminRole(actor?.roles)) return json({ error: "No tienes permiso para buscar destinatarios." }, 403);
+
     const query = cleanText(body.query, 254);
     if (query.length < 2) return json({ matches: [], can_create: false });
 
