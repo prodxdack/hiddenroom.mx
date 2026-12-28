@@ -26,3 +26,7 @@ to authenticated;
 -- Revoke direct RPC access because its arguments can reassign contest users and tickets.
 revoke all on function public.sync_ig_contest_benefits_for_user(text, text, text, text)
 from public, anon, authenticated;
+
+-- This account-existence helper has no in-repo caller and exposes email registration state.
+revoke all on function public.email_is_registered(text)
+from public, anon, authenticated;
