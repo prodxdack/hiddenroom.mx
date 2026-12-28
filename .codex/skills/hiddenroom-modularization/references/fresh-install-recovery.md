@@ -8,7 +8,7 @@ The Store brand CI test intentionally supplies a synthetic `public.users` table 
 
 ## Why a one-file patch is unsafe
 
-Adding a guessed `public.users` table would hide the first error while leaving unknown dependencies in subsequent migrations. A complete baseline also needs the correct existing columns, constraints, indexes, policies, helper functions, extensions, storage setup, and migration-history transition. Replaying the current historical migration chain on top of a current-schema dump could apply the same changes twice.
+Adding a guessed `public.users` table would hide the first error while leaving unknown dependencies in subsequent migrations. A complete baseline also needs the correct existing columns, constraints, indexes, policies, helper functions, extensions, storage setup, and migration-history transition. Replaying the current historical migration chain on top of a current-schema dump could apply the same changes twice. A read-only comparison with the confirmed project also found applied migration-history entries without matching files in this repo, and repo migrations not recorded in that remote ledger. Reconcile by migration name and actual schema, not by timestamps alone; a schema snapshot cannot restore missing historical SQL or data-migration intent.
 
 Capture a candidate schema without changing remote migration history by using the current Supabase CLI's declarative export in an empty temporary directory. From that directory:
 
