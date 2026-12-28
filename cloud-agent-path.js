@@ -1,6 +1,11 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
+function isOutside(rootPath, candidatePath) {
+  const relative = path.relative(rootPath, candidatePath);
+  return relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);
+}
+
 function normalizeRequestPath(requestPath) {
   if (!requestPath || requestPath === "/") return "/";
   let normalized = String(requestPath).replace(/\\/g, "/");
@@ -14,8 +19,7 @@ function getTargetPath(root, requestPath) {
   const normalized = normalizeRequestPath(requestPath);
   const rootResolved = path.resolve(root);
   const resolved = path.resolve(rootResolved, `.${normalized}`);
-  const relative = path.relative(rootResolved, resolved);
-  if (relative.startsWith("..") || path.isAbsolute(relative)) {
+  if (isOutside(rootResolved, resolved)) {
     throw new Error("Invalid cloud path.");
   }
   return resolved;
@@ -36,7 +40,7 @@ async function assertNoSymlinkTraversal(root, candidatePath) {
   const rootResolved = path.resolve(root);
   const candidateResolved = path.resolve(candidatePath);
   const relative = path.relative(rootResolved, candidateResolved);
-  if (relative.startsWith("..") || path.isAbsolute(relative)) throw new Error("Invalid cloud path.");
+  if (isOutside(rootResolved, candidateResolved)) throw new Error("Invalid cloud path.");
 
   const realRoot = await fs.realpath(rootResolved);
   let current = realRoot;
@@ -52,7 +56,7 @@ async function assertNoSymlinkTraversal(root, candidatePath) {
     if (stat.isSymbolicLink()) throw new Error("Cloud paths cannot traverse symbolic links.");
     const realCurrent = await fs.realpath(current);
     const realRelative = path.relative(realRoot, realCurrent);
-    if (realRelative.startsWith("..") || path.isAbsolute(realRelative)) throw new Error("Invalid cloud path.");
+    if (isOutside(realRoot, realCurrent)) throw new Error("Invalid cloud path.");
     current = realCurrent;
   }
 }
