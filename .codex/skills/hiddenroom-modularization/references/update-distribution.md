@@ -58,10 +58,10 @@ A feature flag or channel can delay a customer's update, but do not fork their c
 Before planning a release, verify that the built local artifact bytes match the SHA-256 recorded in the release manifest:
 
 ```sh
-node tools/module-releases/verify-artifact.mjs tools/module-releases/examples/release.example.json ./dist/hiddenroom-1.0.0.tar.gz
+node tools/module-releases/verify-artifact.mjs ./release.json ./dist/hiddenroom-1.0.0.tar.gz
 ```
 
-The checksum command reads only the local artifact and does not download or deploy anything. Use a real release manifest and built artifact in an operator workspace; the example manifest has an intentionally fake digest and will not match a real file.
+Replace both paths with the reviewed manifest and the actual locally built artifact. The checksum command reads only the local artifact and does not download or deploy anything. The checked-in example manifest has an intentionally fake digest and is for planner tests only.
 
 Run the dry planner with three JSON files. The checked-in example bundle uses only `.example.test` URLs and synthetic IDs:
 
@@ -77,7 +77,7 @@ Each inventory row records `id`, `project_ref`, HTTPS `target_url`, `current_rel
 
 The rollout file records matching `release_version`, one required `internal_installation`, a non-empty customer `canary` list, ordered `cohorts` with names and installation IDs, `rollback_version`, and optional boolean `paused`. The internal target is planned first and cannot also appear as a customer target. The command rejects unknown/duplicate installations, inactive or incompatible targets, and targets with enabled modules missing from the release. It separates the internal validation phase from the customer canary and later cohorts. When paused, the output has no scheduled phases.
 
-CI runs the planner's Node tests and validates the synthetic example bundle. This is a preflight and ordering check only: it does not build an artifact, read actual installation configuration, inspect backups/health, record outcomes, deploy, or roll back. Those require an approved target inventory and a deployment mechanism.
+CI runs the planner's Node tests, checksum verifier tests, and validates the synthetic example bundle. This is a preflight and ordering check only: it does not build an artifact, read actual installation configuration, inspect backups/health, record outcomes, deploy, or roll back. Those require an approved target inventory and a deployment mechanism.
 
 ## Next practical implementation
 
