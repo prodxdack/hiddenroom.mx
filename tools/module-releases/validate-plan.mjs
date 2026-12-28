@@ -8,7 +8,7 @@ const MIGRATION = /^\d{14}$/;
 
 function compareVersions(left, right) {
   const parse = (value) => {
-    const match = String(value).match(/^(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$/);
+    const match = String(value).match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/);
     return { numbers: match.slice(1, 4).map(Number), prerelease: match[4]?.split(".") ?? null };
   };
   const a = parse(left);
@@ -26,8 +26,8 @@ function compareVersions(left, right) {
     if (aPart === undefined) return -1;
     if (bPart === undefined) return 1;
     if (aPart === bPart) continue;
-    const aNumeric = /^\\d+$/.test(aPart);
-    const bNumeric = /^\\d+$/.test(bPart);
+    const aNumeric = /^\d+$/.test(aPart);
+    const bNumeric = /^\d+$/.test(bPart);
     if (aNumeric && bNumeric) return Number(aPart) - Number(bPart);
     if (aNumeric !== bNumeric) return aNumeric ? -1 : 1;
     return aPart < bPart ? -1 : 1;
