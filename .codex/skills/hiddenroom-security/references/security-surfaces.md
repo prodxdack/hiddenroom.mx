@@ -16,6 +16,7 @@
 - Use service role only after caller authentication and authorization from a client-immutable source.
 - Re-check ownership or privilege inside the function; a valid JWT or browser role gate alone is insufficient.
 - Return controlled error messages.
+- Set `Cache-Control: no-store` on responses containing credentials or private user/ticket data. CI checks this on Admin user create/delete/audit and ticket transfer handlers.
 
 ## Payments
 
