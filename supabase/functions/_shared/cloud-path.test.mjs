@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasUnsafePathSegment, normalizeRequestPath } from "./cloud-path.mjs";
+import { hasUnsafePathSegment, isAcademiaPath, normalizeRequestPath } from "./cloud-path.mjs";
 
 test("normalizes cloud paths without changing safe nested locations", () => {
   assert.equal(normalizeRequestPath("folder\\subfolder//file/"), "/folder/subfolder/file");
@@ -24,4 +24,13 @@ test("all Cloud file handlers reject unsafe paths before creating jobs", async (
     assert.ok(guardIndex >= 0, `${handler} must invoke the shared path guard`);
     assert.ok(jobIndex > guardIndex, `${handler} must reject unsafe paths before job creation`);
   }
+});
+
+test("matches the Academia root and descendants without matching similarly named folders", () => {
+  assert.equal(isAcademiaPath("/academia"), true);
+  assert.equal(isAcademiaPath("/academia/"), true);
+  assert.equal(isAcademiaPath("academia\\\\lessons"), true);
+  assert.equal(isAcademiaPath("/academia/lesson-1"), true);
+  assert.equal(isAcademiaPath("/academia2"), false);
+  assert.equal(isAcademiaPath("/other/academia"), false);
 });
