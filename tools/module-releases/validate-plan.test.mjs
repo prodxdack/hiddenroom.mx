@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { buildRolloutPlan } from "./validate-plan.mjs";
 
 const release = {
@@ -43,4 +45,10 @@ test("rejects duplicate or unknown targets", () => {
 test("rejects enabled modules missing from the release", () => {
   const badInventory = inventory.map((item) => item.id === "shop-a" ? { ...item, enabled_modules: ["store", "tickets"] } : item);
   assert.throws(() => buildRolloutPlan(release, badInventory, rollout), /does not contain enabled module tickets/);
+});
+
+test("CLI starts and reports its required inputs", () => {
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL("./validate-plan.mjs", import.meta.url))], { encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Usage: node tools\/module-releases\/validate-plan\.mjs/);
 });
