@@ -8,6 +8,7 @@ const { assertNoSymlinkTraversal, getSafeChildPath, getTargetPath } = require(".
 test("keeps normalized target paths under the configured root", () => {
   const root = path.join(os.tmpdir(), "hiddenroom-cloud-root");
   assert.equal(getTargetPath(root, "/shop/images"), path.join(root, "shop", "images"));
+  assert.equal(getTargetPath(root, "/..archive"), path.join(root, "..archive"));
   assert.throws(() => getTargetPath(root, "/../outside"), /Invalid cloud path/);
 });
 
