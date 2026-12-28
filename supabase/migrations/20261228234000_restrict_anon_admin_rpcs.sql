@@ -10,3 +10,6 @@ grant execute on function public.finalize_predictor_match(uuid, integer, integer
 
 revoke execute on function public.delete_beat_license_if_unused(uuid) from public, anon;
 grant execute on function public.delete_beat_license_if_unused(uuid) to authenticated;
+
+revoke execute on function public.can_manage_beat_product(uuid) from public, anon;
+grant execute on function public.can_manage_beat_product(uuid) to authenticated;
