@@ -27,6 +27,11 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Check Store module JavaScript syntax
+        run: |
+          node --input-type=module --check < store/brand-config.js
+          node --input-type=module --check < store/store.js
+          node --input-type=module --check < store/orders.js
       - uses: supabase/setup-cli@v1
         with:
           version: 2.109.1
