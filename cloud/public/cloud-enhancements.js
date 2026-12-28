@@ -5,7 +5,7 @@ const custom = { mode: 'files', data: null, favorites: new Set(), favoriteRows: 
 const $ = (id) => document.getElementById(id);
 const favoriteStyles = document.createElement('link');
 favoriteStyles.rel = 'stylesheet';
-favoriteStyles.href = '/cloud-favorites.css?v=20261020-cloud-favorites-v3';
+favoriteStyles.href = '/cloud-favorites.css?v=20261228-apple-design-v1';
 document.head.appendChild(favoriteStyles);
 function esc(value) {
   const node = document.createElement('span');
