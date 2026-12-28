@@ -28,7 +28,7 @@ description: Hidden Room Supabase backend skill for local-first migrations, gene
 
 - Create exposed views with `security_invoker = true`; otherwise revoke client access or keep the view outside exposed schemas.
 - Review table grants and column privileges separately. RLS restricts rows, not which sensitive columns a role may update.
-- Revoke function `EXECUTE` from `PUBLIC`, then grant only to the intended roles.
+- Revoke function `EXECUTE` from `PUBLIC` and any explicit `anon` grant, then grant only intended roles; test the exact `anon` denial and authenticated/service caller grants.
 - Prefer `SECURITY INVOKER`. Use `SECURITY DEFINER` only when necessary, with internal authorization, a fixed safe `search_path`, schema-qualified objects, minimal ownership privileges, and explicit grants.
 - Treat `public.users.roles`, `get_my_role()`, and `is_admin()` as legacy compatibility helpers, not a secure boundary while clients can mutate sensitive role columns.
 
