@@ -2,6 +2,7 @@
 const fs = require('fs/promises');
 const path = require('path');
 const { URL } = require('url');
+const { assertNoSymlinkTraversal, getSafeChildPath, getTargetPath } = require('./cloud-agent-path');
 
 function loadEnvFile(filePath) {
   try {
@@ -44,37 +45,6 @@ function supabaseHeaders() {
     'Content-Type': 'application/json',
     Prefer: 'return=representation',
   };
-}
-
-function normalizeRequestPath(requestPath) {
-  if (!requestPath || requestPath === '/') return '/';
-  let normalized = String(requestPath).replace(/\\/g, '/');
-  normalized = normalized.replace(/\/+/g, '/');
-  if (!normalized.startsWith('/')) normalized = `/${normalized}`;
-  if (normalized !== '/' && normalized.endsWith('/')) normalized = normalized.slice(0, -1);
-  return normalized;
-}
-
-function getTargetPath(requestPath) {
-  const normalized = normalizeRequestPath(requestPath);
-  const resolved = path.resolve(CLOUD_HIDDENROOM_ROOT, `.${normalized}`);
-  const rootResolved = path.resolve(CLOUD_HIDDENROOM_ROOT);
-  const relative = path.relative(rootResolved, resolved);
-  if (relative.startsWith('..') || path.isAbsolute(relative)) {
-    throw new Error('Invalid cloud path.');
-  }
-  return resolved;
-}
-
-function getSafeChildPath(parentPath, childName) {
-  const name = String(childName ?? '').trim();
-  if (!name || name === '.' || name === '..' || name.includes('/') || name.includes('\\') || /[\u0000-\u001f\u007f]/.test(name)) {
-    throw new Error('Invalid file or folder name.');
-  }
-  const resolvedParent = path.resolve(parentPath);
-  const resolvedChild = path.resolve(resolvedParent, name);
-  if (path.dirname(resolvedChild) !== resolvedParent) throw new Error('Invalid file or folder path.');
-  return resolvedChild;
 }
 
 function encodeStorageObjectPath(storagePath) {
@@ -176,7 +146,8 @@ async function processJob(job) {
 
   const targetRoot = path.resolve(CLOUD_HIDDENROOM_ROOT);
   const requestPath = pathValue;
-  const fullPath = getTargetPath(requestPath);
+  const fullPath = getTargetPath(CLOUD_HIDDENROOM_ROOT, requestPath);
+  await assertNoSymlinkTraversal(CLOUD_HIDDENROOM_ROOT, fullPath);
 
   switch (action) {
     case 'list': {
@@ -208,6 +179,7 @@ async function processJob(job) {
       const expectedSize = Number(payload.size);
       if (!storagePath) throw new Error('La ruta temporal del archivo es requerida.');
       const targetPath = getSafeChildPath(fullPath, filename);
+      await assertNoSymlinkTraversal(CLOUD_HIDDENROOM_ROOT, targetPath);
       const fileBuffer = await downloadStagedFile(storagePath);
       if (!fileBuffer.length) throw new Error('El archivo temporal esta vacio.');
       if (Number.isSafeInteger(expectedSize) && expectedSize > 0 && fileBuffer.length !== expectedSize) {
@@ -229,6 +201,7 @@ async function processJob(job) {
       const folderName = String(payload.folderName ?? '').trim();
       if (!folderName) throw new Error('El nombre de la carpeta es requerido.');
       const targetPath = getSafeChildPath(fullPath, folderName);
+      await assertNoSymlinkTraversal(CLOUD_HIDDENROOM_ROOT, targetPath);
       await fs.mkdir(targetPath, { recursive: true });
       result = { folderName, path: requestPath };
       break;
@@ -238,6 +211,7 @@ async function processJob(job) {
       const itemName = String(payload.name ?? '').trim();
       if (!itemType || !itemName) throw new Error('Tipo y nombre son requeridos.');
       const targetPath = getSafeChildPath(fullPath, itemName);
+      await assertNoSymlinkTraversal(CLOUD_HIDDENROOM_ROOT, targetPath);
       if (itemType === 'folder') {
         await fs.rm(targetPath, { recursive: true, force: false });
       } else {
