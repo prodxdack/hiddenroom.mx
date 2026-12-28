@@ -55,6 +55,14 @@ A feature flag or channel can delay a customer's update, but do not fork their c
 
 ## Current release-plan validator
 
+Before planning a release, verify that the built local artifact bytes match the SHA-256 recorded in the release manifest:
+
+```sh
+node tools/module-releases/verify-artifact.mjs tools/module-releases/examples/release.example.json ./dist/hiddenroom-1.0.0.tar.gz
+```
+
+The checksum command reads only the local artifact and does not download or deploy anything. Use a real release manifest and built artifact in an operator workspace; the example manifest has an intentionally fake digest and will not match a real file.
+
 Run the dry planner with three JSON files. The checked-in example bundle uses only `.example.test` URLs and synthetic IDs:
 
 ```sh
