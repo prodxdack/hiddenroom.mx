@@ -45,10 +45,10 @@ insert into public.hr_transactions (user_id) values
 insert into public.sessions (user_id) values
   ('00000000-0000-4000-8000-00000000d001'), ('00000000-0000-4000-8000-00000000d002');
 insert into public.user_permissions (user_id, permission_key) values
-  ('view-one', 'tickets.view'),
-  ('view-two', 'tickets.edit'),
-  ('view-one', 'scrum.view'),
-  ('view-two', 'scrum.view');
+  ('00000000-0000-4000-8000-00000000d001', 'tickets.view'),
+  ('00000000-0000-4000-8000-00000000d002', 'tickets.edit'),
+  ('00000000-0000-4000-8000-00000000d001', 'scrum.view'),
+  ('00000000-0000-4000-8000-00000000d002', 'scrum.view');
 insert into public.events (id, event_key)
 values ('00000000-0000-4000-8000-00000000e001', 'SYNTHETIC');
 insert into public.event_user_permissions (user_id, event_id, can_view_scrum)
