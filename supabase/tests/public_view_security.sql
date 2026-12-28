@@ -1,6 +1,6 @@
 -- Public reporting view security contract. Synthetic identities only.
 begin;
-select plan(28);
+select plan(30);
 
 select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.hr_event_transactions_clean'::regclass), 'event finance view invokes as caller');
 select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.membership_dashboard'::regclass), 'membership view invokes as caller');
@@ -29,6 +29,8 @@ select ok(not has_function_privilege('anon', 'public.has_ticket_permission(text,
 select ok(has_function_privilege('authenticated', 'public.has_ticket_permission(text,uuid)', 'EXECUTE'), 'signed-in ticket policies retain their permission helper');
 select ok(not has_function_privilege('anon', 'public.has_scrum_event_permission(text,uuid,uuid)', 'EXECUTE'), 'anon cannot inspect event scrum permissions');
 select ok(has_function_privilege('authenticated', 'public.has_scrum_event_permission(text,uuid,uuid)', 'EXECUTE'), 'signed-in task policies retain their event permission helper');
+select ok(not has_function_privilege('anon', 'public.predictor_prediction_exists(uuid,uuid)', 'EXECUTE'), 'anon cannot inspect another users prediction status');
+select ok(has_function_privilege('authenticated', 'public.predictor_prediction_exists(uuid,uuid)', 'EXECUTE'), 'signed-in predictor RLS retains its prediction existence helper');
 
 insert into auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
