@@ -90,6 +90,9 @@ jobs:
           returns boolean language sql stable security definer set search_path = public
           as $fixture$ select false; $fixture$;
           grant execute on function public.predictor_prediction_exists(uuid, uuid) to anon, authenticated;
+          create or replace function public.delete_ticket_batch(p_event_key text, p_start_number integer, p_end_number integer)
+          returns integer language sql stable security definer set search_path = public as $fixture$ select 0; $fixture$;
+          grant execute on function public.delete_ticket_batch(text, integer, integer) to anon, authenticated;
           create or replace function public.sync_ig_contest_benefits_for_user(
             p_user_id text, p_ig_username text, p_display_name text, p_email text
           ) returns void language plpgsql security definer set search_path = public as $fixture$ begin return; end; $fixture$;
@@ -130,6 +133,7 @@ jobs:
           cp supabase/migrations/20261227190000_store_brand_settings.sql "${test_root}/supabase/migrations/"
           cp supabase/migrations/20261227195000_harden_public_views.sql "${test_root}/supabase/migrations/"
           cp supabase/migrations/20261227201000_scope_permission_helper_arguments.sql "${test_root}/supabase/migrations/"
+          cp supabase/migrations/20261228220000_revoke_anon_ticket_batch_delete.sql "${test_root}/supabase/migrations/"
           cp supabase/tests/store_brand_settings.sql "${test_root}/supabase/tests/"
           cp supabase/tests/public_view_security.sql "${test_root}/supabase/tests/"
       - name: Start isolated Supabase
