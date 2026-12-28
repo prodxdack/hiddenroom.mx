@@ -34,8 +34,11 @@ jobs:
           node --input-type=module --check < store/brand-config.js
           node --input-type=module --check < store/store.js
           node --input-type=module --check < store/orders.js
+          node --check store/brand-config.test.mjs
           node --check tools/module-releases/validate-plan.mjs
           node --check tools/module-releases/validate-plan.test.mjs
+      - name: Test Store brand route wiring
+        run: node --test store/brand-config.test.mjs
       - name: Test release rollout planner
         run: node --test tools/module-releases/validate-plan.test.mjs
       - uses: supabase/setup-cli@v1
