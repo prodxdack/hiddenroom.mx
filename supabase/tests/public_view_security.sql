@@ -1,6 +1,6 @@
 -- Public reporting view security contract. Synthetic identities only.
 begin;
-select plan(20);
+select plan(22);
 
 select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.hr_event_transactions_clean'::regclass), 'event finance view invokes as caller');
 select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.membership_dashboard'::regclass), 'membership view invokes as caller');
@@ -21,6 +21,8 @@ select ok(not has_table_privilege('authenticated', 'public.hr_event_transactions
 select ok(not has_table_privilege('authenticated', 'public.membership_dashboard', 'INSERT'), 'membership view is read only');
 select ok(not has_table_privilege('authenticated', 'public.predictor_leaderboard', 'DELETE'), 'leaderboard is read only');
 select ok(not has_table_privilege('authenticated', 'public.users_safe', 'UPDATE'), 'users view is read only');
+select ok(not has_function_privilege('anon', 'public.sync_ig_contest_benefits_for_user(text,text,text,text)', 'EXECUTE'), 'anon cannot directly invoke ticket synchronization');
+select ok(not has_function_privilege('authenticated', 'public.sync_ig_contest_benefits_for_user(text,text,text,text)', 'EXECUTE'), 'authenticated users cannot directly invoke ticket synchronization');
 
 insert into auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
