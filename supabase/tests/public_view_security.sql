@@ -1,6 +1,6 @@
 -- Public reporting view security contract. Synthetic identities only.
 begin;
-select plan(38);
+select plan(54);
 
 select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.hr_event_transactions_clean'::regclass), 'event finance view invokes as caller');
 select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.membership_dashboard'::regclass), 'membership view invokes as caller');
@@ -33,6 +33,14 @@ select ok(not has_function_privilege('anon', 'public.predictor_prediction_exists
 select ok(has_function_privilege('authenticated', 'public.predictor_prediction_exists(uuid,uuid)', 'EXECUTE'), 'signed-in predictor RLS retains its prediction existence helper');
 select ok(not has_function_privilege('anon', 'public.delete_ticket_batch(text,integer,integer)', 'EXECUTE'), 'anon cannot invoke admin ticket batch deletion');
 select ok(has_function_privilege('authenticated', 'public.delete_ticket_batch(text,integer,integer)', 'EXECUTE'), 'signed-in ticket admin path retains batch deletion');
+select ok(not has_function_privilege('anon', 'public.can_edit_tickets(uuid)', 'EXECUTE'), 'anon cannot invoke ticket edit permission helper');
+select ok(has_function_privilege('authenticated', 'public.can_edit_tickets(uuid)', 'EXECUTE'), 'signed-in ticket RLS retains edit permission helper');
+select ok(not has_function_privilege('anon', 'public.can_import_passline_tickets(uuid)', 'EXECUTE'), 'anon cannot inspect Passline import permission');
+select ok(has_function_privilege('authenticated', 'public.can_import_passline_tickets(uuid)', 'EXECUTE'), 'signed-in Passline import policy retains permission helper');
+select ok(not has_function_privilege('anon', 'public.has_academia_admin_permission(uuid)', 'EXECUTE'), 'anon cannot inspect Academia admin permission');
+select ok(has_function_privilege('authenticated', 'public.has_academia_admin_permission(uuid)', 'EXECUTE'), 'signed-in Academia policies retain permission helper');
+select ok(not has_function_privilege('anon', 'public.has_media_posts_permission(uuid)', 'EXECUTE'), 'anon cannot inspect Media permission');
+select ok(has_function_privilege('authenticated', 'public.has_media_posts_permission(uuid)', 'EXECUTE'), 'signed-in Media policies retain permission helper');
 
 insert into auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -67,6 +75,14 @@ select is((select count(*)::int from public.users_safe), 1, 'users view only ret
 select is((select count(*)::int from public.hr_event_transactions_clean), 1, 'finance view respects caller RLS');
 select is((select count(*)::int from public.membership_dashboard), 1, 'membership view respects caller RLS');
 select is((select count(*)::int from public.predictor_leaderboard), 1, 'leaderboard respects caller RLS');
+select ok(not public.can_edit_tickets('00000000-0000-4000-8000-00000000d002'), 'ticket helper rejects another users permission check');
+select ok(public.can_edit_tickets('00000000-0000-4000-8000-00000000d001'), 'ticket helper allows caller permission check');
+select ok(not public.can_import_passline_tickets('00000000-0000-4000-8000-00000000d002'), 'Passline helper rejects another users permission check');
+select ok(public.can_import_passline_tickets('00000000-0000-4000-8000-00000000d001'), 'Passline helper allows caller permission check');
+select ok(not public.has_academia_admin_permission('00000000-0000-4000-8000-00000000d002'), 'Academia helper rejects another users permission check');
+select ok(public.has_academia_admin_permission('00000000-0000-4000-8000-00000000d001'), 'Academia helper allows caller permission check');
+select ok(not public.has_media_posts_permission('00000000-0000-4000-8000-00000000d002'), 'Media helper rejects another users permission check');
+select ok(public.has_media_posts_permission('00000000-0000-4000-8000-00000000d001'), 'Media helper allows caller permission check');
 select ok(public.has_ticket_permission('tickets.view', '00000000-0000-4000-8000-00000000d001'), 'ticket helper allows the caller’s own permission');
 select ok(not public.has_ticket_permission('tickets.edit', '00000000-0000-4000-8000-00000000d002'), 'ticket helper denies another user’s permission details');
 select ok(public.has_scrum_event_permission('scrum.view', '00000000-0000-4000-8000-00000000e001', '00000000-0000-4000-8000-00000000d001'), 'scrum helper allows the caller’s event permission');
