@@ -11,6 +11,8 @@ test("generic Store admin exposes Stripe configuration without reading stored se
   assert.match(html, /id="store-stripe-secret-key" type="password"/);
   assert.match(html, /id="store-stripe-webhook-secret" type="password"/);
   assert.match(html, /Los valores secretos nunca se vuelven a mostrar/);
+  assert.match(html, /estado de aquí solo refleja Vault, no variables de entorno/);
+  assert.match(source, /"Vault: " \+ labels\.map/);
   assert.match(source, /supabase\.rpc\("stripe_config_status"\)/);
   assert.match(source, /supabase\.rpc\("set_stripe_config", values\)/);
   assert.doesNotMatch(source, /supabase\.rpc\("stripe_runtime_config"/);
