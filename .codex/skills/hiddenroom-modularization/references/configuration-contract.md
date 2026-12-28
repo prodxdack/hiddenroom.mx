@@ -44,7 +44,7 @@ Show credential status such as configured/missing. Never read a saved secret bac
 
 ## 4. Store pilot acceptance
 
-A second Store brand should be able to change its public name, logo, theme, copy, support details, and domain without editing checkout logic. Provider credentials must be writable through the setup UI and stay server-side. Checkout must continue to validate price, inventory, fees, payment status, fulfillment, and authorization using the existing trusted boundaries.
+The Store pilot now lets an admin change the public business name, logo HTTPS URL, catalog title and description, accent color, and support URL in the existing Store admin page without touching checkout. Stripe and Mercado Pago credentials already have separate Beat Store admin forms backed by Vault RPCs; keep those secrets server-side. Domain, favicon, social metadata, global navigation, and module activation remain installation-level work. Checkout must continue to validate price, inventory, fees, payment status, fulfillment, and authorization using the existing trusted boundaries.
 
 ## 5. Deployment model gate
 
