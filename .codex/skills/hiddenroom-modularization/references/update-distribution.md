@@ -55,11 +55,13 @@ A feature flag or channel can delay a customer's update, but do not fork their c
 
 ## Current release-plan validator
 
-Run the dry planner with three JSON files:
+Run the dry planner with three JSON files. The checked-in example bundle uses only `.example.test` URLs and synthetic IDs:
 
 ```sh
-node tools/module-releases/validate-plan.mjs release.json inventory.json rollout.json
+node tools/module-releases/validate-plan.mjs tools/module-releases/examples/release.example.json tools/module-releases/examples/inventory.example.json tools/module-releases/examples/rollout.example.json
 ```
+
+Copy those files and replace the example values with the reviewed release and installation inventory before planning a real rollout. The example checksum is intentionally fake and does not identify a deployable artifact.
 
 The release file records `schema_version: 1`, a semantic `version`, a `channel`, an HTTPS artifact URL and lowercase SHA-256, a list of `modules` with IDs and versions, and `database.min_migration` / `database.max_migration` as 14-digit migration versions.
 
@@ -67,7 +69,7 @@ Each inventory row records `id`, `project_ref`, HTTPS `target_url`, `current_rel
 
 The rollout file records matching `release_version`, a non-empty `canary` list, ordered `cohorts` with names and installation IDs, `rollback_version`, and optional boolean `paused`. The command rejects unknown/duplicate installations, inactive or incompatible targets, and targets with enabled modules missing from the release. When paused, the output has no scheduled phases.
 
-CI runs the planner's Node tests. This is a preflight and ordering check only: it does not build an artifact, read actual installation configuration, inspect backups/health, record outcomes, deploy, or roll back. Those require an approved target inventory and a deployment mechanism.
+CI runs the planner's Node tests and validates the synthetic example bundle. This is a preflight and ordering check only: it does not build an artifact, read actual installation configuration, inspect backups/health, record outcomes, deploy, or roll back. Those require an approved target inventory and a deployment mechanism.
 
 ## Next practical implementation
 
