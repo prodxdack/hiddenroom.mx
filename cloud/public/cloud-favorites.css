@@ -378,3 +378,6 @@
   .cloud-app { padding-top: 0 !important; }
   .cloud-app > .topbar { margin: -10px 0 25px !important; padding: 8px 0 !important; }
 }
+
+/* Light workspace menu and navigation */
+.cloud-menu{background:#fff!important;border-color:#e2e5e9!important;box-shadow:0 15px 42px #18202b1c!important}.cloud-menu-item{color:#3d444d!important}.cloud-menu-item:hover{background:#f2f4f5!important}
