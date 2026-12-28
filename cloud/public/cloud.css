@@ -3211,3 +3211,5 @@ body{background:#f6f7f9;color:var(--text)}.topbar{background:#fff;border-bottom:
 /* Audio preview waveform, using the shared Beat Store renderer */
 .cloud-audio-preview{display:grid;gap:12px;width:min(760px,100%);margin:auto;padding:18px;border:1px solid #e5e8eb;border-radius:14px;background:#fff}.cloud-audio-waveform{width:100%;min-height:54px;overflow:hidden;border-radius:8px;cursor:pointer}.cloud-audio-waveform canvas{display:block;max-width:100%}.cloud-audio-preview audio{display:block;width:100%;height:40px}.cloud-audio-waveform-status{margin:0;color:#747c85;font-size:12px;text-align:center}.cloud-audio-waveform-status:empty{display:none}
 @media(max-width:640px){.cloud-audio-preview{padding:12px;gap:9px}}
+
+.cloud-audio-preview{display:grid;width:100%;max-width:760px;min-width:0;justify-self:stretch;box-sizing:border-box}.cloud-audio-waveform{display:block;width:100%;min-width:0;}
