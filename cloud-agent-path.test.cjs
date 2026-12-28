@@ -37,6 +37,18 @@ test("rejects existing symlinks inside the Cloud root", async () => {
   }
 });
 
+test("worker checks the root and each mutating child path before filesystem access", async () => {
+  const source = await fs.readFile(path.join(__dirname, "mysauth-cloud-agent.js"), "utf8");
+  const rootGuard = source.indexOf("await assertNoSymlinkTraversal(CLOUD_HIDDENROOM_ROOT, fullPath);");
+  const operationSwitch = source.indexOf("switch (action)", rootGuard);
+  assert.ok(rootGuard >= 0 && operationSwitch > rootGuard, "worker must check the requested directory before dispatching actions");
+  assert.equal(
+    (source.match(/await assertNoSymlinkTraversal\(CLOUD_HIDDENROOM_ROOT, targetPath\);/g) ?? []).length,
+    3,
+    "upload, folder creation, and delete must check their child path",
+  );
+});
+
 test("allows ordinary existing paths and missing descendants under the root", async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "hiddenroom-cloud-path-"));
   await fs.mkdir(path.join(root, "shop"));
