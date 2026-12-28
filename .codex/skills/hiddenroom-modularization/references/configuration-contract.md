@@ -1,6 +1,6 @@
 # Module Configuration Contract
 
-Status: proposed contract for implementation. These fields are not asserted to exist in the current database or admin UI.
+Status: the Store brand subset is implemented and tested; the broader module-selection and business-provisioning contract remains proposed. Do not assume other modules use these fields.
 
 ## 1. Module manifest
 
@@ -44,7 +44,7 @@ Show credential status such as configured/missing. Never read a saved secret bac
 
 ## 4. Store pilot acceptance
 
-The Store pilot now lets an admin change the public business name, logo HTTPS URL, catalog title and description, accent color, and support URL in the existing Store admin page without touching checkout. Stripe and Mercado Pago credentials already have separate Beat Store admin forms backed by Vault RPCs; keep those secrets server-side. Domain, favicon, social metadata, global navigation, and module activation remain installation-level work. Checkout must continue to validate price, inventory, fees, payment status, fulfillment, and authorization using the existing trusted boundaries.
+The Store pilot persists the public business name, HTTPS logo URL, catalog title/description, accent color, and HTTPS support URL in the per-project `store_brand_settings` row. The existing Store admin form edits these values. The shared Store runtime applies them to generic catalog, product, cart, checkout, success, and orders routes where markers exist; the logo is currently exposed on the catalog route. This is presentation configuration for one project, not tenant isolation. Stripe and Mercado Pago credentials remain in the separate Beat Store admin forms backed by Vault RPCs. Domain, favicon, social metadata, global navigation, module selection, and module activation are still not implemented. Checkout continues to validate price, inventory, fees, payment status, fulfillment, and authorization through existing trusted boundaries.
 
 ## 5. Deployment model gate
 
@@ -76,11 +76,11 @@ Before moving a service, verify:
 
 Keep Supabase Auth, database, RLS, and Storage in place initially unless their own migration is separately designed and tested. Do not move several coupled services in one cut or call the Debian host production-ready from a successful health check alone.
 
-## Store pilot in three short cuts
+## Store pilot status
 
-1. **Secure settings boundary:** inspect current local grants/RLS and the protected admin source. Add a project-local brand settings record and public read/admin write boundary only after authorized and denied pgTAP cases pass. If the admin source is not protected, stop at that prerequisite.
-2. **Existing admin UI:** add the smallest identity/theme form to the current Store administration, keep the Hidden Room defaults as fallback, and apply settings only to selected Store routes. Leave provider secrets in server-side configuration.
-3. **Second-brand QA:** use synthetic settings to verify save/load, public rendering, denied admin writes, no secret leakage, and unchanged price, stock, fee, checkout and fulfillment behavior. No real payments.
+1. **Secure settings boundary:** implemented. Supabase Local CI supplies synthetic admin/client identities; the Store brand suite passed 14/14 assertions for public reads, denied client/anon writes, admin writes, field grants, and protected role source.
+2. **Existing admin UI:** implemented in `store/admin.html` and `store/admin.js`; public settings load through `store/brand-config.js` on selected generic Store routes. Provider secrets remain server-side in Vault flows.
+3. **Second-brand QA:** database save/load and access cases are covered. The browser rendering of every rebranded route and a full second-brand checkout flow are not yet automated. No real payments were run.
 
 ## 8. Keep the first version small
 
