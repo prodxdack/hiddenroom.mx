@@ -23,13 +23,18 @@ export function applyStoreBrandSettings(settings, doc = document) {
   const heading = doc.querySelector("[data-store-catalog-title]");
   const description = doc.querySelector("[data-store-catalog-description]");
   const supportLink = doc.querySelector("[data-store-support-link]");
+  const brandNames = doc.querySelectorAll("[data-store-brand-name]");
   if (logo) {
     logo.src = safeHttpsUrl(config.logo_url) || DEFAULT_STORE_BRAND_SETTINGS.logo_url;
     logo.alt = `${cleanText(config.store_name)} logo`;
   }
-  if (title) title.textContent = `${cleanText(config.catalog_title)} | ${cleanText(config.store_name)}`;
+  if (title) {
+    const pageTitle = cleanText(title.dataset.storePageTitle) || cleanText(config.catalog_title);
+    title.textContent = `${pageTitle} | `${cleanText(config.store_name)}`;
+  }
   if (heading) heading.textContent = cleanText(config.catalog_title);
   if (description) description.textContent = cleanText(config.catalog_description);
+  brandNames.forEach((node) => { node.textContent = cleanText(config.store_name); });
   if (supportLink) supportLink.href = safeHttpsUrl(config.support_url) || DEFAULT_STORE_BRAND_SETTINGS.support_url;
   doc.body?.style.setProperty("--store-accent", color);
 }
