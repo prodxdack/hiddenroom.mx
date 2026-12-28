@@ -2,6 +2,25 @@
 -- RLS policies accept either event_id or event_key; mismatched pairs could
 -- therefore make one row visible through two different event permissions.
 
+do $
+begin
+  if exists (
+    select 1
+    from public.hr_transactions ht
+    where ht.event_id is not null
+      and ht.event_key is not null
+      and not exists (
+        select 1
+        from public.events e
+        where e.id = ht.event_id
+          and e.event_key = ht.event_key
+      )
+  ) then
+    raise exception 'Existing hr_transactions contain mismatched event identifiers; reconcile them before applying this migration.';
+  end if;
+end;
+$;
+
 create or replace function public.enforce_hr_transaction_event_identity()
 returns trigger
 language plpgsql
