@@ -19,14 +19,20 @@ export function applyStoreBrandSettings(settings, doc = document) {
   const color = /^#[0-9a-f]{6}$/i.test(String(config.accent_color))
     ? String(config.accent_color) : DEFAULT_STORE_BRAND_SETTINGS.accent_color;
   const logo = doc.querySelector("[data-store-brand-logo]");
+  const favicon = doc.querySelector('link[rel="icon"]');
   const title = doc.querySelector("[data-store-brand-title]");
   const heading = doc.querySelector("[data-store-catalog-title]");
   const description = doc.querySelector("[data-store-catalog-description]");
   const supportLink = doc.querySelector("[data-store-support-link]");
   const brandNames = doc.querySelectorAll("[data-store-brand-name]");
+  const safeLogoUrl = safeHttpsUrl(config.logo_url) || DEFAULT_STORE_BRAND_SETTINGS.logo_url;
   if (logo) {
-    logo.src = safeHttpsUrl(config.logo_url) || DEFAULT_STORE_BRAND_SETTINGS.logo_url;
+    logo.src = safeLogoUrl;
     logo.alt = `${cleanText(config.store_name)} logo`;
+  }
+  if (favicon) {
+    favicon.href = safeLogoUrl;
+    favicon.removeAttribute("type");
   }
   if (title) {
     const pageTitle = cleanText(title.dataset.storePageTitle) || cleanText(config.catalog_title);
