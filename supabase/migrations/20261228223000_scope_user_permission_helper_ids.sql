@@ -12,9 +12,9 @@ as $$
   select
     check_user_id is not null
     and (
-      check_user_id = auth.uid()
+      coalesce(check_user_id = auth.uid(), false)
       or coalesce(public.is_admin(), false)
-      or auth.role() = 'service_role'
+      or coalesce(auth.role() = 'service_role', false)
     )
     and (
       coalesce(public.is_admin(), false)
@@ -39,12 +39,12 @@ as $$
   select
     check_user_id is not null
     and (
-      check_user_id = auth.uid()
+      coalesce(check_user_id = auth.uid(), false)
       or coalesce(public.is_admin(), false)
-      or auth.role() = 'service_role'
+      or coalesce(auth.role() = 'service_role', false)
     )
     and (
-      public.is_admin()
+      coalesce(public.is_admin(), false)
       or exists (
         select 1
         from public.user_permissions up
@@ -66,12 +66,12 @@ as $$
   select
     check_user_id is not null
     and (
-      check_user_id = auth.uid()
+      coalesce(check_user_id = auth.uid(), false)
       or coalesce(public.is_admin(), false)
-      or auth.role() = 'service_role'
+      or coalesce(auth.role() = 'service_role', false)
     )
     and (
-      public.is_admin()
+      coalesce(public.is_admin(), false)
       or exists (
         select 1
         from public.user_permissions up
