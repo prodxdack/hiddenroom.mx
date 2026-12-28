@@ -10,7 +10,7 @@ const MERCADO_PAGO_API_BASE = "https://api.mercadopago.com";
 const SERVICE_FEE_RATE = 0.10;
 
 function json(body: Record<string, unknown>, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 }
 function cleanText(value: unknown, maxLength: number) { return String(value ?? "").trim().slice(0, maxLength); }
 function normalizePromoCode(value: unknown) { return cleanText(value, 48).toUpperCase().replace(/\s+/g, ""); }
