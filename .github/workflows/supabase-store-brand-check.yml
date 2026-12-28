@@ -41,6 +41,8 @@ jobs:
           node --input-type=module --check < store/store.js
           node --input-type=module --check < store/orders.js
           node --check store/brand-config.test.mjs
+          node --check store/admin.js
+          node --check store/admin-config.test.mjs
           node --check tools/module-releases/validate-plan.mjs
           node --check tools/module-releases/validate-plan.test.mjs
           node --check tools/module-releases/verify-artifact.mjs
@@ -54,6 +56,8 @@ jobs:
           node --check supabase/functions/_shared/server-status-proxy.test.mjs
       - name: Test Store brand route wiring
         run: node --test store/brand-config.test.mjs
+      - name: Test Store payment configuration contract
+        run: node --test store/admin-config.test.mjs
       - name: Test release rollout planner
         run: node --test tools/module-releases/validate-plan.test.mjs
       - name: Test immutable release artifact checksums
