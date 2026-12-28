@@ -55,7 +55,6 @@ async function assertNoSymlinkTraversal(root, candidatePath) {
     }
     if (stat.isSymbolicLink()) throw new Error("Cloud paths cannot traverse symbolic links.");
     const realCurrent = await fs.realpath(current);
-    const realRelative = path.relative(realRoot, realCurrent);
     if (isOutside(realRoot, realCurrent)) throw new Error("Invalid cloud path.");
     current = realCurrent;
   }
