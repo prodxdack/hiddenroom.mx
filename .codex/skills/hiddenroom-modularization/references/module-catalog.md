@@ -44,7 +44,7 @@ The repository documents provider configuration for parts of Store, but this cat
 
 Each business installation should keep its own configuration, provider secrets, data, project reference, current app version, and migration version. Distribute the same immutable module release across installations through an operator-controlled staged rollout; do not copy local customer config into source or use a UI styling change as a reason to overwrite data.
 
-A plan-only validator now checks release metadata, module/migration compatibility, target inventory, canary/cohort ordering, duplicate targets, and pause state. It runs in CI but does not deploy, check target health/backups, record rollout outcomes, or roll back. Read `references/update-distribution.md` for its input contract and the remaining deployment work.
+A plan-only validator now checks release metadata, module/migration compatibility, target inventory, internal-before-customer-canary/cohort ordering, duplicate targets, and pause state. It runs in CI but does not deploy, check target health/backups, record rollout outcomes, or roll back. Read `references/update-distribution.md` for its input contract and the remaining deployment work.
 
 ## Debian Hosting Path
 
