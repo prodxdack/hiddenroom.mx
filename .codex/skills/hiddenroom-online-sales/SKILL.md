@@ -15,6 +15,7 @@ Use this skill for any customer-facing purchase flow. Keep product-specific rule
 - A test order must be cancelled or expired and its reservation verified as released before handing off.
 
 - Current Store provider settings are project-wide: migrations use fixed Vault secret names and the setter/runtime RPCs have no business or tenant identifier. The provider forms are in Beat Store admin, while `store/admin.html` manages products. Do not describe these settings as per-client or share a project's credentials across businesses. Preserve this boundary until an approved tenant model or separate-project deployment is verified.
+- `transfer-ticket` recipient search is an admin-only operation because it returns profile identifiers and contact details. Customer transfers must use a valid bearer session and confirm every selected ticket belongs to that user. Never make the recipient-search action generally available to authenticated users.
 
 ## Required architecture
 
