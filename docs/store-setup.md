@@ -61,7 +61,7 @@ El panel `Beat Store > Admin > Mercado Pago` guarda `public_key`, `access_token`
 
 El panel `Store > Admin > Pagos` y el panel `Beat Store > Admin > Stripe` guardan `publishable_key`, `secret_key`, `webhook_secret` y `site_url` en Supabase Vault mediante `set_stripe_config` y `stripe_config_status`. La interfaz genérica de Store envía valores nuevos al RPC y solo recibe banderas de configuración; nunca consulta ni muestra los secretos almacenados. Los Edge Functions leen la configuración mediante `stripe_runtime_config` y conservan las variables de entorno como fallback.
 
-La tienda espera una llave publica de Mercado Pago en `window.VITE_MP_PUBLIC_KEY` para montar Card Payment Brick. En produccion puede inyectarse como variable publica `VITE_MP_PUBLIC_KEY`; nunca uses `MP_ACCESS_TOKEN` ni `MP_WEBHOOK_SECRET` en archivos del frontend.
+El checkout genérico actual de Store usa Stripe Checkout hospedado y no monta Mercado Pago Card Payment Brick. Mercado Pago permanece en el flujo de Beat Store; su llave pública puede exponerse al navegador, pero `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` nunca deben llegar al frontend.
 
 ## 3. Desplegar funciones
 
