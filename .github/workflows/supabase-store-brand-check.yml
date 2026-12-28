@@ -106,6 +106,22 @@ jobs:
           grant select on public.users to authenticated;
 
           create table public.user_permissions (user_id text not null, permission_key text not null);
+          create or replace function public.can_edit_tickets(check_user_id uuid default auth.uid())
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select public.has_ticket_permission('tickets.edit', check_user_id); $fixture$;
+          grant execute on function public.can_edit_tickets(uuid) to anon, authenticated;
+          create or replace function public.can_import_passline_tickets(check_user_id uuid default auth.uid())
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select exists (select 1 from public.user_permissions where user_id = check_user_id::text and permission_key in ('erp.finance.input', 'erp.ops.input')); $fixture$;
+          grant execute on function public.can_import_passline_tickets(uuid) to anon, authenticated;
+          create or replace function public.has_academia_admin_permission(check_user_id uuid default auth.uid())
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select exists (select 1 from public.user_permissions where user_id = check_user_id::text and permission_key = 'academia.admin'); $fixture$;
+          grant execute on function public.has_academia_admin_permission(uuid) to anon, authenticated;
+          create or replace function public.has_media_posts_permission(check_user_id uuid default auth.uid())
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select exists (select 1 from public.user_permissions where user_id = check_user_id::text and permission_key = 'media.posts'); $fixture$;
+          grant execute on function public.has_media_posts_permission(uuid) to anon, authenticated;
           create table public.events (id uuid primary key, event_key text not null);
           create table public.event_user_permissions (
             user_id text not null, event_id uuid not null,
@@ -134,6 +150,7 @@ jobs:
           cp supabase/migrations/20261227195000_harden_public_views.sql "${test_root}/supabase/migrations/"
           cp supabase/migrations/20261227201000_scope_permission_helper_arguments.sql "${test_root}/supabase/migrations/"
           cp supabase/migrations/20261228220000_revoke_anon_ticket_batch_delete.sql "${test_root}/supabase/migrations/"
+          cp supabase/migrations/20261228223000_scope_user_permission_helper_ids.sql "${test_root}/supabase/migrations/"
           cp supabase/tests/store_brand_settings.sql "${test_root}/supabase/tests/"
           cp supabase/tests/public_view_security.sql "${test_root}/supabase/tests/"
       - name: Start isolated Supabase
