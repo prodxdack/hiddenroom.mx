@@ -89,4 +89,4 @@ Implement only the fields required by the first Store deployment. Prefer one set
 
 ## Fresh-Install Blocker
 
-A clean Supabase Local reset currently fails on the first checked-in migration because the required `public.users` table is absent from the migration history. The Store brand CI check uses an isolated synthetic prerequisite fixture, so it can verify this feature's migration and RLS without pretending the full product schema can be bootstrapped. Treat versioning the actual base schema as a prerequisite to repeatable new-business provisioning.
+A clean Supabase Local reset stops at the first checked-in migration, `20260606161000_email_is_registered.sql`, because it references `public.users` and no earlier migration creates that table. The Store brand CI uses a synthetic prerequisite fixture and proves only the Store settings migration/RLS. Do not claim full-project provisioning from a clean install yet. See [fresh-install-recovery.md](fresh-install-recovery.md) for evidence and the safe baseline/migration-history recovery sequence.
