@@ -88,6 +88,14 @@ jobs:
             using (id = auth.uid() or public.is_admin());
           grant select on public.users to authenticated;
 
+          create table public.user_permissions (user_id text not null, permission_key text not null);
+          create table public.events (id uuid primary key, event_key text not null);
+          create table public.event_user_permissions (
+            user_id text not null, event_id uuid not null,
+            can_view_scrum boolean not null default false,
+            can_edit_scrum boolean not null default false
+          );
+          alter table public.predictor_predictions add column match_id uuid;
           create table public.hr_transactions (id bigint generated always as identity, user_id uuid not null);
           create table public.sessions (id bigint generated always as identity, user_id uuid not null);
           create table public.predictor_predictions (id bigint generated always as identity, user_id uuid not null);
@@ -107,6 +115,7 @@ jobs:
           SQL
           cp supabase/migrations/20261227190000_store_brand_settings.sql "${test_root}/supabase/migrations/"
           cp supabase/migrations/20261227195000_harden_public_views.sql "${test_root}/supabase/migrations/"
+          cp supabase/migrations/20261227201000_scope_permission_helper_arguments.sql "${test_root}/supabase/migrations/"
           cp supabase/tests/store_brand_settings.sql "${test_root}/supabase/tests/"
           cp supabase/tests/public_view_security.sql "${test_root}/supabase/tests/"
       - name: Start isolated Supabase
