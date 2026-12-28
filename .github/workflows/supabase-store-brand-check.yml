@@ -1,4 +1,4 @@
-name: Supabase Store brand check
+name: Supabase security checks
 
 on:
   push:
@@ -15,14 +15,14 @@ on:
       - "store/**"
 
 concurrency:
-  group: store-brand-${{ github.event.pull_request.head.ref || github.ref }}
+  group: supabase-security-${{ github.event.pull_request.head.ref || github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  store-brand:
+  supabase-security:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -33,14 +33,17 @@ jobs:
       - name: Create isolated migration fixture
         shell: bash
         run: |
-          test_root="${RUNNER_TEMP}/store-brand-supabase"
+          test_root="${RUNNER_TEMP}/supabase-security"
           mkdir -p "${test_root}/supabase/migrations" "${test_root}/supabase/tests"
-          printf 'project_id = "hiddenroom-store-brand-test"\n' > "${test_root}/supabase/config.toml"
-          cat > "${test_root}/supabase/migrations/20260101000000_store_brand_fixture.sql" <<'SQL'
+          printf 'project_id = "hiddenroom-security-test"\n' > "${test_root}/supabase/config.toml"
+          cat > "${test_root}/supabase/migrations/20260101000000_security_fixture.sql" <<'SQL'
           create table public.users (
             id uuid primary key,
+            user_id text,
             display_name text,
             email text,
+            whatsapp text,
+            avatar_url text,
             username text,
             roles text not null default 'client',
             has_auth boolean not null default true
@@ -61,15 +64,40 @@ jobs:
           $$;
           revoke all on function public.is_admin(uuid) from public;
           grant execute on function public.is_admin(uuid) to authenticated;
+          create policy "fixture users self or admin" on public.users for select to authenticated
+            using (id = auth.uid() or public.is_admin());
+          grant select on public.users to authenticated;
+
+          create table public.hr_transactions (id bigint generated always as identity, user_id uuid not null);
+          create table public.sessions (id bigint generated always as identity, user_id uuid not null);
+          create table public.predictor_predictions (id bigint generated always as identity, user_id uuid not null);
+          alter table public.hr_transactions enable row level security;
+          alter table public.sessions enable row level security;
+          alter table public.predictor_predictions enable row level security;
+          create policy "fixture finance self" on public.hr_transactions for select to authenticated using (user_id = auth.uid() or public.is_admin());
+          create policy "fixture sessions self" on public.sessions for select to authenticated using (user_id = auth.uid() or public.is_admin());
+          create policy "fixture predictor self" on public.predictor_predictions for select to authenticated using (user_id = auth.uid() or public.is_admin());
+          grant select on public.hr_transactions, public.sessions, public.predictor_predictions to authenticated;
+
+          create view public.hr_event_transactions_clean as select user_id from public.hr_transactions;
+          create view public.membership_dashboard as select user_id from public.sessions;
+          create view public.predictor_leaderboard as select user_id from public.predictor_predictions;
+          create view public.users_safe as select id, user_id, display_name, email, whatsapp, avatar_url, username, roles from public.users;
+          grant all on public.hr_event_transactions_clean, public.membership_dashboard, public.predictor_leaderboard, public.users_safe to anon, authenticated;
           SQL
           cp supabase/migrations/20261227190000_store_brand_settings.sql "${test_root}/supabase/migrations/"
+          cp supabase/migrations/20261227195000_harden_public_views.sql "${test_root}/supabase/migrations/"
           cp supabase/tests/store_brand_settings.sql "${test_root}/supabase/tests/"
+          cp supabase/tests/public_view_security.sql "${test_root}/supabase/tests/"
       - name: Start isolated Supabase
-        working-directory: ${{ runner.temp }}/store-brand-supabase
+        working-directory: ${{ runner.temp }}/supabase-security
         run: supabase start --exclude realtime,storage-api,imgproxy,kong,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor,mailpit
       - name: Rebuild local database from migrations
-        working-directory: ${{ runner.temp }}/store-brand-supabase
+        working-directory: ${{ runner.temp }}/supabase-security
         run: supabase db reset --local --no-seed
       - name: Test Store brand access
-        working-directory: ${{ runner.temp }}/store-brand-supabase
+        working-directory: ${{ runner.temp }}/supabase-security
         run: supabase test db supabase/tests/store_brand_settings.sql --local
+      - name: Test public view security
+        working-directory: ${{ runner.temp }}/supabase-security
+        run: supabase test db supabase/tests/public_view_security.sql --local
