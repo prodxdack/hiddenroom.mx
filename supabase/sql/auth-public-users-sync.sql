@@ -99,7 +99,7 @@ using (public.is_admin())
 with check (public.is_admin());
 
 -- Recommended safe read surface for normal clients: no temp_password column.
-create or replace view public.users_safe as
+create or replace view public.users_safe with (security_invoker = true) as
 select
   id,
   user_id,
@@ -110,3 +110,8 @@ select
   username,
   roles
 from public.users;
+
+
+-- Keep the manually reapplied view aligned with the versioned hardening migration.
+revoke all on table public.users_safe from public, anon, authenticated;
+grant select on table public.users_safe to authenticated;
