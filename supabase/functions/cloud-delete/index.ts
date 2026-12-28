@@ -136,6 +136,9 @@ Deno.serve(async (req) => {
   const itemName = String(url.searchParams.get('name') || '').trim();
 
   if (!itemType || !itemName) return error('Tipo y nombre son requeridos.', 400);
+  if (itemType !== 'file' && itemType !== 'folder') {
+    return error('El tipo debe ser file o folder.', 400);
+  }
 
   try {
     const jobId = await createJob(adminClient, {
