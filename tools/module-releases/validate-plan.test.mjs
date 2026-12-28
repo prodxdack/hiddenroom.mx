@@ -52,3 +52,16 @@ test("CLI starts and reports its required inputs", () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Usage: node tools\/module-releases\/validate-plan\.mjs/);
 });
+
+test("CLI validates the checked-in synthetic example bundle", () => {
+  const result = spawnSync(process.execPath, [
+    "tools/module-releases/validate-plan.mjs",
+    "tools/module-releases/examples/release.example.json",
+    "tools/module-releases/examples/inventory.example.json",
+    "tools/module-releases/examples/rollout.example.json",
+  ], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const plan = JSON.parse(result.stdout);
+  assert.equal(plan.mode, "plan-only");
+  assert.deepEqual(plan.phases, [{ name: "canary", installation_ids: ["internal-demo"] }]);
+});
