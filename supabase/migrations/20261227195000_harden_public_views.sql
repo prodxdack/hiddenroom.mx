@@ -21,3 +21,8 @@ grant select on table
   public.predictor_leaderboard,
   public.users_safe
 to authenticated;
+
+-- This mutator is called by trusted SECURITY DEFINER trigger wrappers, not by clients.
+-- Revoke direct RPC access because its arguments can reassign contest users and tickets.
+revoke all on function public.sync_ig_contest_benefits_for_user(text, text, text, text)
+from public, anon, authenticated;
