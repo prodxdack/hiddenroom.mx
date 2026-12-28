@@ -67,4 +67,6 @@ Next small audit: record for each route its frontend/server caller, caller auth,
 
 ## Fresh-Install Readiness
 
+Use [new-installation-runbook.md](new-installation-runbook.md) for the current new-business flow, Store setup boundary, and exit gate.
+
 A clean local migration replay stops at `20260606161000_email_is_registered.sql`: it references `public.users`, but the repository has no earlier migration that creates the table. Store CI validates its own migration against a synthetic prerequisite and passed 12 pgTAP checks; this is not a full bootstrap test. A safe recovery sequence, including migration-history handling and staging gates, is in [fresh-install-recovery.md](fresh-install-recovery.md). Do not provision a business project from this repository until that baseline is reproducible.
