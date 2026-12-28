@@ -71,6 +71,9 @@ export function buildRolloutPlan(release, inventory, rollout) {
   for (const { id, installation } of selected) {
     check(installation.status === "active", `installation ${id} is not active`);
     check(installation.channel === release.channel, `installation ${id} is not on channel ${release.channel}`);
+    check(VERSION.test(installation.current_release ?? ""), `installation ${id} has an invalid current_release`);
+    check(installation.current_release === rollout.rollback_version,
+      `installation ${id} does not have rollback version ${rollout.rollback_version} installed`);
     check(MIGRATION.test(installation.current_migration ?? ""), `installation ${id} has an invalid current_migration`);
     if (MIGRATION.test(installation.current_migration ?? "")) {
       const version = Number(installation.current_migration);
