@@ -1,5 +1,5 @@
 ﻿import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { hasUnsafePathSegment, normalizeRequestPath } from '../_shared/cloud-path.mjs';
+import { hasUnsafePathSegment, isAcademiaPath, normalizeRequestPath } from '../_shared/cloud-path.mjs';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
   const folderName = String((body as any)?.folderName || '').trim();
   const isAdmin = Boolean(callerProfile && hasAdminRole(callerProfile.roles));
   let hasAcademiaAdmin = false;
-  if (!isAdmin && ((requestedPath === '/academia' || requestedPath.startsWith('/academia/')) || (requestedPath === '/' && folderName.toLowerCase() === 'academia'))) {
+  if (!isAdmin && ((isAcademiaPath(requestedPath)) || (requestedPath === '/' && folderName.toLowerCase() === 'academia'))) {
     const { data: permissionRows, error: permissionError } = await adminClient
       .from('user_permissions')
       .select('permission_key')
