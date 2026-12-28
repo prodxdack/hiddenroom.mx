@@ -139,7 +139,7 @@ function ensurePreviewNavigation() {
 }
 function visiblePreviewButtons() {
   const surface = document.querySelector('#grid:not([hidden]), #list:not([hidden])') || document.getElementById('grid');
-  return surface ? [...surface.querySelectorAll('[data-action="preview"][data-name]')] : [];
+  return surface ? [...surface.querySelectorAll('button[data-action="preview"][data-name]')] : [];
 }
 function syncPreviewNavigation() {
   ensurePreviewNavigation();
@@ -651,3 +651,116 @@ addEventListener('keydown', (event) => {
     closeActionMenu();
   }
 });
+
+
+// Previews in cards are loaded only as cards approach the viewport. Keep a
+// small queue so a folder with many images does not start hundreds of requests.
+const thumbnailCache = new Map();
+const thumbnailQueue = [];
+let thumbnailWorkers = 0;
+const thumbnailStyle = document.createElement('style');
+thumbnailStyle.textContent = `
+.file-card { content-visibility: auto; contain-intrinsic-size: 150px; }
+.file-card.has-thumbnail { position: relative; overflow: hidden; }
+.file-card .cloud-thumbnail { display: grid; place-items: center; height: 96px; margin: -15px -15px 12px; overflow: hidden; background: #090b10; }
+.file-card .cloud-thumbnail img, .file-card .cloud-thumbnail video, .file-card .cloud-thumbnail iframe { display: block; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.file-card .cloud-thumbnail pre { width: 100%; max-height: 100%; margin: 0; padding: 8px; overflow: hidden; color: #bfc9d9; font: 10px/1.35 ui-monospace, monospace; white-space: pre-wrap; }
+.file-card .cloud-thumbnail-loading { width: 16px; height: 16px; border: 2px solid #fff3; border-top-color: #42c5b4; border-radius: 50%; animation: spin .7s linear infinite; }
+@media (max-width: 720px) { .file-card .cloud-thumbnail { height: 82px; margin: -12px -12px 10px; } }
+`;
+document.head.appendChild(thumbnailStyle);
+function thumbnailKind(name) {
+  const lower = String(name || '').toLowerCase();
+  if (/\\.(mp3|wav|flac|m4a|aac|ogg|aif|aiff)$/i.test(lower)) return '';
+  if (/\\.(png|jpe?g|gif|webp|svg|bmp|heic|avif)$/i.test(lower)) return 'image';
+  if (/\\.(mp4|mov|webm|mkv|avi)$/i.test(lower)) return 'video';
+  if (/\\.pdf$/i.test(lower)) return 'pdf';
+  if (/\\.(txt|md|csv|json|xml|log)$/i.test(lower)) return 'text';
+  return '';
+}
+function queueThumbnail(card) {
+  const name = card.dataset.name;
+  const kind = thumbnailKind(name);
+  if (!kind || card.dataset.thumbnailState) return;
+  const box = document.createElement('div');
+  box.className = 'cloud-thumbnail';
+  box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = '<i class="cloud-thumbnail-loading"></i>';
+  card.insertBefore(box, card.firstChild);
+  card.classList.add('has-thumbnail');
+  card.dataset.thumbnailState = 'queued';
+  thumbnailQueue.push({ card, box, name, kind, path: currentPath() });
+  runThumbnailQueue();
+}
+function runThumbnailQueue() {
+  while (thumbnailWorkers < 4 && thumbnailQueue.length) {
+    const job = thumbnailQueue.shift();
+    if (!job.card.isConnected) continue;
+    thumbnailWorkers += 1;
+    loadThumbnail(job).catch(() => {
+      job.box.remove();
+      job.card.classList.remove('has-thumbnail');
+      delete job.card.dataset.thumbnailState;
+    }).finally(() => {
+      thumbnailWorkers -= 1;
+      runThumbnailQueue();
+    });
+  }
+}
+async function loadThumbnail({ card, box, name, kind, path }) {
+  const key = favoriteKey(path, name);
+  let url = thumbnailCache.get(key);
+  if (!url) {
+    const data = await json('/api/download-link?path=' + encodeURIComponent(path) + '&name=' + encodeURIComponent(name) + '&mode=view');
+    url = new URL(data.url, location.origin).href;
+    thumbnailCache.set(key, url);
+  }
+  if (!card.isConnected) return;
+  card.dataset.thumbnailState = 'ready';
+  if (kind === 'image') {
+    const image = document.createElement('img');
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.src = url;
+    box.replaceChildren(image);
+  } else if (kind === 'video') {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    video.src = url;
+    video.addEventListener('loadedmetadata', () => {
+      try { video.currentTime = Math.min(0.1, video.duration || 0.1); } catch {}
+    }, { once: true });
+    box.replaceChildren(video);
+  } else if (kind === 'pdf') {
+    const frame = document.createElement('iframe');
+    frame.title = 'Vista previa de ' + name;
+    frame.loading = 'lazy';
+    frame.src = url + '#page=1&view=FitH&toolbar=0';
+    box.replaceChildren(frame);
+  } else {
+    const response = await fetch(url, { headers: { Range: 'bytes=0-2047' } });
+    if (!response.ok) throw new Error('No se pudo cargar la vista previa');
+    const text = document.createElement('pre');
+    text.textContent = (await response.text()).slice(0, 500);
+    box.replaceChildren(text);
+  }
+}
+const thumbnailObserver = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    thumbnailObserver.unobserve(entry.target);
+    queueThumbnail(entry.target);
+  }
+}, { rootMargin: '320px 0px' });
+function observeThumbnails() {
+  if (custom.mode !== 'files') return;
+  document.querySelectorAll('#grid .file-card[data-action="preview"][data-name]').forEach((card) => {
+    if (!card.dataset.thumbnailState) thumbnailObserver.observe(card);
+  });
+}
+const thumbnailMutationObserver = new MutationObserver(() => requestAnimationFrame(observeThumbnails));
+thumbnailMutationObserver.observe(document.getElementById('grid'), { childList: true, subtree: true });
+observeThumbnails();
