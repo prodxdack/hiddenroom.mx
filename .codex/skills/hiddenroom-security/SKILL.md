@@ -16,6 +16,7 @@ description: Hidden Room security skill for auth, role checks, RLS, Supabase sec
 7. Verify storage buckets are public only when content is intentionally public.
 8. Review table grants and column privileges, including whether clients can update role, ownership, payment, status, or entitlement columns.
 9. Test views, privileged RPCs, and every Edge Function that uses service role for both allowed and denied callers.
+10. Mark API responses that contain credentials, PII, tickets, or private operational data `Cache-Control: no-store`.
 
 ## High-Risk Areas
 
