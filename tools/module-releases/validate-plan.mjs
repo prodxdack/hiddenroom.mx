@@ -8,9 +8,8 @@ const MIGRATION = /^\d{14}$/;
 
 function compareVersions(left, right) {
   const parse = (value) => {
-    const [withoutBuild] = String(value).split("+", 1);
-    const [core, prerelease] = withoutBuild.split("-", 2);
-    return { numbers: core.split(".").map(Number), prerelease: prerelease?.split(".") ?? null };
+    const match = String(value).match(/^(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$/);
+    return { numbers: match.slice(1, 4).map(Number), prerelease: match[4]?.split(".") ?? null };
   };
   const a = parse(left);
   const b = parse(right);
