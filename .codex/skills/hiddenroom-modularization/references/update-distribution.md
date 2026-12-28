@@ -1,6 +1,6 @@
 # Multi-Installation Update Distribution
 
-Status: proposed operating model. This document does not claim that an update service or deployment pipeline exists.
+Status: release planning is implemented; deployment orchestration is not. The validator checks immutable artifact metadata, installation compatibility, canary/cohort ordering, duplicate targets, and pause state. It only prints a plan and never deploys.
 
 ## Design
 
@@ -53,7 +53,23 @@ A feature flag or channel can delay a customer's update, but do not fork their c
 - The registry stores secret references and presence/status only.
 - Reapply or rotate secrets only through a separately authorized operation. Never log or fetch secret values into a rollout dashboard.
 
-## First practical implementation
+## Current release-plan validator
+
+Run the dry planner with three JSON files:
+
+```sh
+node tools/module-releases/validate-plan.mjs release.json inventory.json rollout.json
+```
+
+The release file records `schema_version: 1`, a semantic `version`, a `channel`, an HTTPS artifact URL and lowercase SHA-256, a list of `modules` with IDs and versions, and `database.min_migration` / `database.max_migration` as 14-digit migration versions.
+
+Each inventory row records `id`, `project_ref`, HTTPS `target_url`, `current_release`, `current_migration`, `enabled_modules`, `channel`, and `status`. Do not put credentials or secret values in these files.
+
+The rollout file records matching `release_version`, a non-empty `canary` list, ordered `cohorts` with names and installation IDs, `rollback_version`, and optional boolean `paused`. The command rejects unknown/duplicate installations, inactive or incompatible targets, and targets with enabled modules missing from the release. When paused, the output has no scheduled phases.
+
+CI runs the planner's Node tests. This is a preflight and ordering check only: it does not build an artifact, read actual installation configuration, inspect backups/health, record outcomes, deploy, or roll back. Those require an approved target inventory and a deployment mechanism.
+
+## Next practical implementation
 
 Do not build a general deployment control plane first. After the Store pilot is proven locally, demonstrate the process with two non-production installations using one release artifact and separate config. If that is repeatable, automate the existing operator steps in CI with per-install status and stop-on-failure. Add a UI only when the installation count makes the operator workflow painful.
 
