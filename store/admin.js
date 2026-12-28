@@ -139,7 +139,7 @@ function renderStripeStatus(data) {
     ["webhook_secret_configured", "secreto del webhook"],
     ["site_url_configured", "URL de la tienda"],
   ];
-  stripeStatus.textContent = "Configuración: " + labels.map(([key, label]) =>
+  stripeStatus.textContent = "Vault: " + labels.map(([key, label]) =>
     `${label} ${data[key] ? "lista" : "pendiente"}`
   ).join(" · ") + ".";
 }
