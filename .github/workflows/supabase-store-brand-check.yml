@@ -151,7 +151,12 @@ jobs:
             can_view_scrum boolean not null default false,
             can_edit_scrum boolean not null default false
           );
-          create table public.hr_transactions (id bigint generated always as identity, user_id uuid not null);
+          create table public.hr_transactions (
+            id bigint generated always as identity,
+            user_id uuid not null,
+            event_id uuid,
+            event_key text
+          );
           create table public.sessions (id bigint generated always as identity, user_id uuid not null);
           create table public.predictor_predictions (id bigint generated always as identity, user_id uuid not null);
           alter table public.predictor_predictions add column match_id uuid;
@@ -174,8 +179,10 @@ jobs:
           cp supabase/migrations/20261227201000_scope_permission_helper_arguments.sql "${test_root}/supabase/migrations/"
           cp supabase/migrations/20261228220000_revoke_anon_ticket_batch_delete.sql "${test_root}/supabase/migrations/"
           cp supabase/migrations/20261228223000_scope_user_permission_helper_ids.sql "${test_root}/supabase/migrations/"
+          cp supabase/migrations/20261228230000_guard_event_finance_identity.sql "${test_root}/supabase/migrations/"
           cp supabase/tests/store_brand_settings.sql "${test_root}/supabase/tests/"
           cp supabase/tests/public_view_security.sql "${test_root}/supabase/tests/"
+          cp supabase/tests/event_finance_identity.sql "${test_root}/supabase/tests/"
       - name: Start isolated Supabase
         working-directory: ${{ runner.temp }}/supabase-security
         run: supabase start --exclude realtime,storage-api,imgproxy,kong,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor,mailpit
@@ -188,3 +195,6 @@ jobs:
       - name: Test public view security
         working-directory: ${{ runner.temp }}/supabase-security
         run: supabase test db supabase/tests/public_view_security.sql --local
+      - name: Test event finance identity boundary
+        working-directory: ${{ runner.temp }}/supabase-security
+        run: supabase test db supabase/tests/event_finance_identity.sql --local
