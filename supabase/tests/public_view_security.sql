@@ -38,7 +38,7 @@ values
   ('00000000-0000-4000-8000-00000000d002', 'authenticated', 'authenticated', 'view-two@example.test', '{}'::jsonb, '{}'::jsonb, now(), now());
 insert into public.users (id, user_id, display_name, email, username, roles, has_auth)
 values
-  ('00000000-0000-4000-8000-00000000d001', 'view-one', 'View user one', 'view-one@example.test', 'view-one', 'client', true),
+  ('00000000-0000-4000-8000-00000000d001', 'view-one', 'View user one', 'view-one@example.test', 'view-one', 'collaborator', true),
   ('00000000-0000-4000-8000-00000000d002', 'view-two', 'View user two', 'view-two@example.test', 'view-two', 'collaborator', true);
 insert into public.hr_transactions (user_id) values
   ('00000000-0000-4000-8000-00000000d001'), ('00000000-0000-4000-8000-00000000d002');
