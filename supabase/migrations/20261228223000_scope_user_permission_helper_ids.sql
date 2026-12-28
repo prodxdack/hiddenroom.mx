@@ -13,7 +13,7 @@ as $$
     check_user_id is not null
     and (
       check_user_id = auth.uid()
-      or public.is_admin()
+      or coalesce(public.is_admin(), false)
       or auth.role() = 'service_role'
     )
     and (
@@ -40,7 +40,7 @@ as $$
     check_user_id is not null
     and (
       check_user_id = auth.uid()
-      or public.is_admin()
+      or coalesce(public.is_admin(), false)
       or auth.role() = 'service_role'
     )
     and (
@@ -67,7 +67,7 @@ as $$
     check_user_id is not null
     and (
       check_user_id = auth.uid()
-      or public.is_admin()
+      or coalesce(public.is_admin(), false)
       or auth.role() = 'service_role'
     )
     and (
