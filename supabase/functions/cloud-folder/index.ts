@@ -1,4 +1,5 @@
 ﻿import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { hasUnsafePathSegment, normalizeRequestPath } from '../_shared/cloud-path.mjs';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -26,15 +27,6 @@ function normalizeRoles(rawRoles: unknown) {
 
 function hasAdminRole(rawRoles: unknown) {
   return normalizeRoles(rawRoles).includes('admin');
-}
-
-function normalizeRequestPath(requestPath: string | null | undefined) {
-  if (!requestPath || requestPath === '/') return '/';
-  let normalized = String(requestPath).replace(/\\/g, '/');
-  normalized = normalized.replace(/\/+/g, '/');
-  if (!normalized.startsWith('/')) normalized = `/${normalized}`;
-  if (normalized !== '/' && normalized.endsWith('/')) normalized = normalized.slice(0, -1);
-  return normalized;
 }
 
 function parseCookie(cookieHeader = '') {
@@ -131,6 +123,7 @@ Deno.serve(async (req) => {
 
   const body = await req.json().catch(() => null);
   const requestedPath = normalizeRequestPath((body as any)?.path);
+  if (hasUnsafePathSegment(requestedPath)) return error('La ruta contiene segmentos no permitidos.', 400);
   const folderName = String((body as any)?.folderName || '').trim();
   const isAdmin = Boolean(callerProfile && hasAdminRole(callerProfile.roles));
   let hasAcademiaAdmin = false;
