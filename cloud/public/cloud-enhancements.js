@@ -671,11 +671,11 @@ thumbnailStyle.textContent = `
 document.head.appendChild(thumbnailStyle);
 function thumbnailKind(name) {
   const lower = String(name || '').toLowerCase();
-  if (/\\.(mp3|wav|flac|m4a|aac|ogg|aif|aiff)$/i.test(lower)) return '';
-  if (/\\.(png|jpe?g|gif|webp|svg|bmp|heic|avif)$/i.test(lower)) return 'image';
-  if (/\\.(mp4|mov|webm|mkv|avi)$/i.test(lower)) return 'video';
-  if (/\\.pdf$/i.test(lower)) return 'pdf';
-  if (/\\.(txt|md|csv|json|xml|log)$/i.test(lower)) return 'text';
+  if (/\.(mp3|wav|flac|m4a|aac|ogg|aif|aiff)$/i.test(lower)) return '';
+  if (/\.(png|jpe?g|gif|webp|svg|bmp|heic|avif)$/i.test(lower)) return 'image';
+  if (/\.(mp4|mov|webm|mkv|avi)$/i.test(lower)) return 'video';
+  if (/\.pdf$/i.test(lower)) return 'pdf';
+  if (/\.(txt|md|csv|json|xml|log)$/i.test(lower)) return 'text';
   return '';
 }
 function queueThumbnail(card) {
