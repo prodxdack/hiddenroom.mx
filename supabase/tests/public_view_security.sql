@@ -1,6 +1,6 @@
 -- Public reporting view security contract. Synthetic identities only.
 begin;
-select plan(30);
+select plan(36);
 
 select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.hr_event_transactions_clean'::regclass), 'event finance view invokes as caller');
 select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.membership_dashboard'::regclass), 'membership view invokes as caller');
@@ -39,13 +39,25 @@ values
 insert into public.users (id, user_id, display_name, email, username, roles, has_auth)
 values
   ('00000000-0000-4000-8000-00000000d001', 'view-one', 'View user one', 'view-one@example.test', 'view-one', 'client', true),
-  ('00000000-0000-4000-8000-00000000d002', 'view-two', 'View user two', 'view-two@example.test', 'view-two', 'client', true);
+  ('00000000-0000-4000-8000-00000000d002', 'view-two', 'View user two', 'view-two@example.test', 'view-two', 'collaborator', true);
 insert into public.hr_transactions (user_id) values
   ('00000000-0000-4000-8000-00000000d001'), ('00000000-0000-4000-8000-00000000d002');
 insert into public.sessions (user_id) values
   ('00000000-0000-4000-8000-00000000d001'), ('00000000-0000-4000-8000-00000000d002');
-insert into public.predictor_predictions (user_id) values
-  ('00000000-0000-4000-8000-00000000d001'), ('00000000-0000-4000-8000-00000000d002');
+insert into public.user_permissions (user_id, permission_key) values
+  ('view-one', 'tickets.view'),
+  ('view-two', 'tickets.edit'),
+  ('view-one', 'scrum.view'),
+  ('view-two', 'scrum.view');
+insert into public.events (id, event_key)
+values ('00000000-0000-4000-8000-00000000e001', 'SYNTHETIC');
+insert into public.event_user_permissions (user_id, event_id, can_view_scrum)
+values
+  ('view-one', '00000000-0000-4000-8000-00000000e001', true),
+  ('view-two', '00000000-0000-4000-8000-00000000e001', true);
+insert into public.predictor_predictions (match_id, user_id) values
+  ('00000000-0000-4000-8000-00000000e002', '00000000-0000-4000-8000-00000000d001'),
+  ('00000000-0000-4000-8000-00000000e002', '00000000-0000-4000-8000-00000000d002');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-00000000d001', true);
@@ -53,6 +65,12 @@ select is((select count(*)::int from public.users_safe), 1, 'users view only ret
 select is((select count(*)::int from public.hr_event_transactions_clean), 1, 'finance view respects caller RLS');
 select is((select count(*)::int from public.membership_dashboard), 1, 'membership view respects caller RLS');
 select is((select count(*)::int from public.predictor_leaderboard), 1, 'leaderboard respects caller RLS');
+select ok(public.has_ticket_permission('tickets.view', '00000000-0000-4000-8000-00000000d001'), 'ticket helper allows the caller’s own permission');
+select ok(not public.has_ticket_permission('tickets.edit', '00000000-0000-4000-8000-00000000d002'), 'ticket helper denies another user’s permission details');
+select ok(public.has_scrum_event_permission('scrum.view', '00000000-0000-4000-8000-00000000e001', '00000000-0000-4000-8000-00000000d001'), 'scrum helper allows the caller’s event permission');
+select ok(not public.has_scrum_event_permission('scrum.view', '00000000-0000-4000-8000-00000000e001', '00000000-0000-4000-8000-00000000d002'), 'scrum helper denies another user’s event permission details');
+select ok(public.predictor_prediction_exists('00000000-0000-4000-8000-00000000e002', '00000000-0000-4000-8000-00000000d001'), 'predictor helper reports the caller’s own prediction');
+select ok(not public.predictor_prediction_exists('00000000-0000-4000-8000-00000000e002', '00000000-0000-4000-8000-00000000d002'), 'predictor helper hides another user’s prediction');
 reset role;
 
 select * from finish();
