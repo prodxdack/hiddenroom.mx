@@ -10,9 +10,18 @@ The Store brand CI test intentionally supplies a synthetic `public.users` table 
 
 Adding a guessed `public.users` table would hide the first error while leaving unknown dependencies in subsequent migrations. A complete baseline also needs the correct existing columns, constraints, indexes, policies, helper functions, extensions, storage setup, and migration-history transition. Replaying the current historical migration chain on top of a current-schema dump could apply the same changes twice.
 
-A safe way to capture a candidate baseline is to use `supabase db pull --remote` from an empty, temporary Supabase CLI project, not from this repository. The initial pull generates a SQL migration from the remote schema and then asks whether to mark it applied in the remote migration history. Answer **no** to that prompt; the CLI docs state that declining writes nothing remotely. Review the generated SQL locally before copying any part into this repo. See the [Supabase local development workflow](https://supabase.com/docs/guides/local-development/cli-workflows).
+Capture a candidate schema without changing remote migration history by using the current Supabase CLI's declarative export in an empty temporary directory. From that directory:
 
-The simpler `supabase db dump --remote` command does not ask to record migration history and defaults to schema-only output, but it excludes Supabase-managed schemas such as `auth` and `storage`, plus custom roles. It is not sufficient by itself here because this project relies on Auth-linked profile setup, triggers, and Storage RLS. Compare its coverage with the first-pull migration and capture missing custom objects explicitly. See the [Supabase `db dump` reference](https://supabase.com/docs/reference/cli/supabase-db-dump).
+```sh
+npx supabase@latest init
+npx supabase@latest login
+npx supabase@latest link --project-ref YOUR_PROJECT_REF
+npx supabase@latest db pull --remote --declarative
+```
+
+The project ref is in the Supabase Dashboard URL. The CLI will ask for the database password while linking. The declarative export writes local schema files under `supabase/schemas`; it does not add a row to remote migration history. Do not run `db push` or pass `--yes` to a migration-style pull. Zip only the generated `supabase/schemas` directory and share that for review; keep CLI tokens, passwords, `.env` files, data, and secrets private. It requires Docker/a running Docker daemon for the local diff engine. Review its coverage before adopting it as a fresh-install baseline. See the [Supabase CLI workflow](https://supabase.com/docs/guides/local-development/cli-workflows) and [CLI reference](https://supabase.com/docs/reference/cli/supabase-status).
+
+A regular `supabase db pull --remote` creates a migration file and asks whether to record it in remote migration history before writing the local file. Answering **no** aborts and writes nothing, so that mode is not the capture method above. `supabase db dump --remote` does not modify remote history and is schema-only by default, but the CLI excludes managed schemas such as `auth` and `storage` unless handled explicitly. It is not sufficient on its own for this project.
 
 ## Safe recovery sequence
 
