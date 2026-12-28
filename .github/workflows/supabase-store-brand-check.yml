@@ -95,10 +95,10 @@ jobs:
             can_view_scrum boolean not null default false,
             can_edit_scrum boolean not null default false
           );
-          alter table public.predictor_predictions add column match_id uuid;
           create table public.hr_transactions (id bigint generated always as identity, user_id uuid not null);
           create table public.sessions (id bigint generated always as identity, user_id uuid not null);
           create table public.predictor_predictions (id bigint generated always as identity, user_id uuid not null);
+          alter table public.predictor_predictions add column match_id uuid;
           alter table public.hr_transactions enable row level security;
           alter table public.sessions enable row level security;
           alter table public.predictor_predictions enable row level security;
