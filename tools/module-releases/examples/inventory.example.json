@@ -1,13 +1,21 @@
 [
   {
     "id": "internal-demo",
-    "project_ref": "example-ref",
+    "project_ref": "internal-ref",
     "target_url": "https://internal.example.test",
     "current_release": "0.9.0",
     "current_migration": "20261227190000",
-    "enabled_modules": [
-      "store"
-    ],
+    "enabled_modules": ["store"],
+    "channel": "stable",
+    "status": "active"
+  },
+  {
+    "id": "shop-demo",
+    "project_ref": "shop-ref",
+    "target_url": "https://shop.example.test",
+    "current_release": "0.9.0",
+    "current_migration": "20261227190000",
+    "enabled_modules": ["store"],
     "channel": "stable",
     "status": "active"
   }
