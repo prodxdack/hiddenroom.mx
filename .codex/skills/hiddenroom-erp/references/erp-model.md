@@ -3,7 +3,7 @@
 ## Tables and Concepts
 
 - `events`: event catalog with `event_key`, name, date, status.
-- `hr_transactions`: finance rows linked to events and event keys.
+- `hr_transactions`: finance rows linked to events and event keys. When both identifiers are present, a database trigger requires them to identify the same event; do not rely on an `event_id`/`event_key` OR match to represent a valid cross-event link.
 - `event_user_permissions`: per-event booleans such as `can_view`, `can_add_finance`, `can_edit_finance`, `can_view_scrum`, `can_edit_scrum`.
 - `event_counterparties`: people/entities participating in events.
 - `event_participations`: percentages and roles for counterparties.
