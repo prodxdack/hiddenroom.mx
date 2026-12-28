@@ -47,7 +47,7 @@ Split the task when it crosses independent domains, needs a new authorization/da
 
 ## Configuration contract
 
-Read [configuration-contract.md](references/configuration-contract.md) before designing a setup screen, brand configuration, provider settings, or module activation flow. Read [update-distribution.md](references/update-distribution.md) before planning multi-installation releases or mass updates. Treat it as a proposed interface contract until an implementation and deployment model are selected.
+Read [configuration-contract.md](references/configuration-contract.md) before designing a setup screen, brand configuration, provider settings, or module activation flow. Read [fresh-install-recovery.md](references/fresh-install-recovery.md) before claiming a new business can be provisioned from a clean project. Read [update-distribution.md](references/update-distribution.md) before planning multi-installation releases or mass updates. Treat it as a proposed interface contract until an implementation and deployment model are selected.
 
 ## Completion report
 
