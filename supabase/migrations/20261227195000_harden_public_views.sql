@@ -36,3 +36,5 @@ from public, anon, authenticated;
 -- Keep the existing authenticated grants so signed-in RLS policies continue to work.
 revoke all on function public.has_ticket_permission(text, uuid) from public, anon;
 revoke all on function public.has_scrum_event_permission(text, uuid, uuid) from public, anon;
+-- This lookup accepts an arbitrary user id and is only used by signed-in predictor RLS.
+revoke all on function public.predictor_prediction_exists(uuid, uuid) from public, anon;
