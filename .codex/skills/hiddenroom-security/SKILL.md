@@ -34,6 +34,7 @@ description: Hidden Room security skill for auth, role checks, RLS, Supabase sec
 - Review grants at table and column level in addition to RLS policies.
 - Use `security_invoker` views for exposed data. Revoke `EXECUTE` from `PUBLIC` on privileged RPCs and grant narrowly.
 - Prefer `SECURITY INVOKER`; any necessary `SECURITY DEFINER` function needs internal authorization, fixed `search_path`, qualified names, and least privilege.
+- For a `SECURITY DEFINER` function, pin `search_path` with `pg_catalog` first and `pg_temp` last; include only required trusted schemas. Test both `prosecdef` and `proconfig`. A mutable-search-path linter warning also covers invoker functions, so inspect the function mode before changing it.
 - Prefer `authenticated` RLS policies for private data.
 - For `SECURITY DEFINER` permission helpers with caller-supplied user or event IDs, deny anonymous execution unless a public use is required. Preserve signed-in grants used inside RLS, and inspect what callers can infer from arbitrary IDs before exposing the helper as an RPC.
 - Keep service role in Edge Functions and Debian agent only, and authorize the caller internally before using it.
