@@ -142,7 +142,7 @@ function renderStripeStatus(data) {
   stripeStatus.textContent = "Configuración: " + labels.map(([key, label]) =>
     `${label} ${data[key] ? "lista" : "pendiente"}`
   ).join(" · ") + ".";
-});
+}
 
 async function loadBrandSettings() {
   if (!brandForm) return;
