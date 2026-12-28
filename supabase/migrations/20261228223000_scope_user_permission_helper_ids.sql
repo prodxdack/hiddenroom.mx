@@ -84,9 +84,9 @@ $$;
 revoke all on function public.can_edit_tickets(uuid) from public, anon;
 revoke all on function public.can_import_passline_tickets(uuid) from public, anon;
 revoke all on function public.has_academia_admin_permission(uuid) from public, anon;
-revoke all on function public.has_media_posts_permission(uuid) from public, anon;
+revoke all on function public.has_media_posts_permission(uuid) from public;
 
 grant execute on function public.can_edit_tickets(uuid) to authenticated;
 grant execute on function public.can_import_passline_tickets(uuid) to authenticated;
 grant execute on function public.has_academia_admin_permission(uuid) to authenticated;
-grant execute on function public.has_media_posts_permission(uuid) to authenticated;
+grant execute on function public.has_media_posts_permission(uuid) to anon, authenticated;
