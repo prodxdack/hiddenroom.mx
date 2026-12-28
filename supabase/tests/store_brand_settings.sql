@@ -28,7 +28,7 @@ select is((select store_name from public.store_brand_settings where id = 'defaul
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-00000000c001', true);
 select lives_ok(
-  $update public.store_brand_settings set store_name = 'Synthetic Shop', logo_url = 'https://example.test/logo.webp' where id = 'default'$,
+  $fixture$update public.store_brand_settings set store_name = 'Synthetic Shop', logo_url = 'https://example.test/logo.webp' where id = 'default'$fixture$,
   'admin can update brand settings'
 );
 select is((select store_name from public.store_brand_settings where id = 'default'), 'Synthetic Shop', 'admin update is persisted');
