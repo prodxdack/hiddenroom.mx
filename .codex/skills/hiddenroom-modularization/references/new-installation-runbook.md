@@ -12,7 +12,7 @@ Use one Supabase project per business until shared-project tenant isolation is e
 2. **Select existing modules.** Keep Store as the first release slice. List any additional modules and their dependencies before implementation. Avoid a custom fork for copy or theme changes.
 3. **Provision a disposable project.** Use the reviewed fresh-install baseline and forward migrations. This step is blocked until the baseline is captured and verified; do not hand-create missing tables or replay old migrations over a current-schema snapshot.
 4. **Install and configure.** Deploy the reviewed app/functions bundle to the project, then fill in Store's existing admin UI: name, catalog heading and copy, logo URL, accent color, and support URL. Configure Stripe or Mercado Pago through the existing server-side Vault-backed panels. Never place provider secrets in browser config or the release artifact.
-5. **Configure the site boundary.** Set the domain, canonical URLs, favicon, social metadata, and site navigation through deployment-level configuration. Those values are still coupled to Hidden Room in the current Store pages.
+5. **Configure the site boundary.** Set the domain, canonical URLs, social metadata, and site navigation through deployment-level configuration. The Store brand logo now supplies the favicon; the remaining site metadata and navigation are still coupled to Hidden Room.
 6. **Verify with synthetic data.** Check the new business brand on all generic Store routes; admin-only settings updates; provider secret status without exposing values; catalog, cart, checkout, order, and fulfillment behavior; domain metadata; and that no other business's data is visible. Use provider test mode and no real payments.
 7. **Register the installation.** Record project reference, deployment URL, app release, migration version, enabled modules, and secret references/status in the operator inventory. Do not record credential values.
 8. **Roll out updates.** Build one immutable release, verify its SHA-256, run the plan-only compatibility check, deploy internal first, then one canary and small cohorts. Current tooling stops at planning; deployment outcomes, health gates, pause, and rollback still need an approved deployment mechanism.
@@ -27,9 +27,9 @@ Use a focused implementation prompt like:
 
 | Setting | Current place | Boundary |
 |---|---|---|
-| Business name, catalog heading/copy, logo URL, accent color, support URL | Store admin brand settings | Public display values in the business project's Supabase database |
+| Business name, catalog heading/copy, logo URL (also used as favicon), accent color, support URL | Store admin brand settings | Public display values in the business project's Supabase database |
 | Stripe/Mercado Pago credentials | Existing admin payment panels backed by Vault RPCs | Server-side secrets |
-| Custom domain, canonical URLs, favicon, social metadata, shared navigation | Deployment/static site | Not yet a complete Store setup screen |
+| Custom domain, canonical URLs, social metadata, shared navigation | Deployment/static site | Not yet a complete Store setup screen |
 | Module selection and installation/release inventory | Operator process | Release planner validates synthetic or reviewed JSON only; it does not install |
 
 ## Exit gate
