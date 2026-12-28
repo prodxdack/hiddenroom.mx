@@ -7,6 +7,11 @@ const sensitiveHandlers = [
   "../admin-delete-user/index.ts",
   "../admin-auth-audit/index.ts",
   "../transfer-ticket/index.ts",
+  "../create-checkout-session/index.ts",
+  "../create-order/index.ts",
+  "../create-ticket-order/index.ts",
+  "../create-ticket-stripe-session/index.ts",
+  "../claim-ticket-orders/index.ts",
 ];
 
 test("privileged user and ticket responses disable HTTP caching", async () => {
