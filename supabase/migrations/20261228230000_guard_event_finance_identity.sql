@@ -2,7 +2,7 @@
 -- RLS policies accept either event_id or event_key; mismatched pairs could
 -- therefore make one row visible through two different event permissions.
 
-do $
+do $preflight$
 begin
   if exists (
     select 1
@@ -19,7 +19,7 @@ begin
     raise exception 'Existing hr_transactions contain mismatched event identifiers; reconcile them before applying this migration.';
   end if;
 end;
-$;
+$preflight$;
 
 create or replace function public.enforce_hr_transaction_event_identity()
 returns trigger
