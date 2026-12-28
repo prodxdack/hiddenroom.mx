@@ -40,6 +40,7 @@ jobs:
           node --check supabase/functions/_shared/cloud-path.mjs
           node --check supabase/functions/_shared/cloud-path.test.mjs
           node --check supabase/functions/_shared/sensitive-response-cache.test.mjs
+          node --check supabase/functions/_shared/server-status-proxy.test.mjs
       - name: Test Store brand route wiring
         run: node --test store/brand-config.test.mjs
       - name: Test release rollout planner
@@ -48,6 +49,8 @@ jobs:
         run: node --test supabase/functions/_shared/cloud-path.test.mjs
       - name: Test sensitive Edge Function response caching
         run: node --test supabase/functions/_shared/sensitive-response-cache.test.mjs
+      - name: Test server status proxy contract
+        run: node --test supabase/functions/_shared/server-status-proxy.test.mjs
       - uses: supabase/setup-cli@v1
         with:
           version: 2.109.1
