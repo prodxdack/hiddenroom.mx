@@ -18,6 +18,9 @@ on:
       - ".github/workflows/supabase-store-brand-check.yml"
       - "store/**"
       - "tools/module-releases/**"
+      - "mysauth-cloud-agent.js"
+      - "cloud-agent-path.js"
+      - "cloud-agent-path.test.cjs"
 
 concurrency:
   group: supabase-security-${{ github.event.pull_request.head.ref || github.ref }}
