@@ -1,0 +1,49 @@
+-- Public reporting view security contract. Synthetic identities only.
+begin;
+select plan(26);
+
+select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.hr_event_transactions_clean'::regclass), 'event finance view invokes as caller');
+select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.membership_dashboard'::regclass), 'membership view invokes as caller');
+select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.predictor_leaderboard'::regclass), 'predictor leaderboard invokes as caller');
+select ok((select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.users_safe'::regclass), 'safe users view invokes as caller');
+
+select ok(not has_table_privilege('anon', 'public.hr_event_transactions_clean', 'SELECT'), 'anon cannot read event finance view');
+select ok(not has_table_privilege('anon', 'public.membership_dashboard', 'SELECT'), 'anon cannot read membership view');
+select ok(not has_table_privilege('anon', 'public.predictor_leaderboard', 'SELECT'), 'anon cannot read predictor leaderboard');
+select ok(not has_table_privilege('anon', 'public.users_safe', 'SELECT'), 'anon cannot read users view');
+
+select ok(has_table_privilege('authenticated', 'public.hr_event_transactions_clean', 'SELECT'), 'signed-in users can query event finance view subject to RLS');
+select ok(has_table_privilege('authenticated', 'public.membership_dashboard', 'SELECT'), 'signed-in users can query membership view subject to RLS');
+select ok(has_table_privilege('authenticated', 'public.predictor_leaderboard', 'SELECT'), 'signed-in users can query leaderboard subject to RLS');
+select ok(has_table_privilege('authenticated', 'public.users_safe', 'SELECT'), 'signed-in users can query safe users view subject to RLS');
+
+select ok(not has_table_privilege('authenticated', 'public.hr_event_transactions_clean', 'UPDATE'), 'event finance view is read only');
+select ok(not has_table_privilege('authenticated', 'public.membership_dashboard', 'INSERT'), 'membership view is read only');
+select ok(not has_table_privilege('authenticated', 'public.predictor_leaderboard', 'DELETE'), 'leaderboard is read only');
+select ok(not has_table_privilege('authenticated', 'public.users_safe', 'UPDATE'), 'users view is read only');
+
+insert into auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values
+  ('00000000-0000-4000-8000-00000000d001', 'authenticated', 'authenticated', 'view-one@example.test', '{}'::jsonb, '{}'::jsonb, now(), now()),
+  ('00000000-0000-4000-8000-00000000d002', 'authenticated', 'authenticated', 'view-two@example.test', '{}'::jsonb, '{}'::jsonb, now(), now());
+insert into public.users (id, user_id, display_name, email, username, roles, has_auth)
+values
+  ('00000000-0000-4000-8000-00000000d001', 'view-one', 'View user one', 'view-one@example.test', 'view-one', 'client', true),
+  ('00000000-0000-4000-8000-00000000d002', 'view-two', 'View user two', 'view-two@example.test', 'view-two', 'client', true);
+insert into public.hr_transactions (user_id) values
+  ('00000000-0000-4000-8000-00000000d001'), ('00000000-0000-4000-8000-00000000d002');
+insert into public.sessions (user_id) values
+  ('00000000-0000-4000-8000-00000000d001'), ('00000000-0000-4000-8000-00000000d002');
+insert into public.predictor_predictions (user_id) values
+  ('00000000-0000-4000-8000-00000000d001'), ('00000000-0000-4000-8000-00000000d002');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-00000000d001', true);
+select is((select count(*)::int from public.users_safe), 1, 'users view only returns caller row');
+select is((select count(*)::int from public.hr_event_transactions_clean), 1, 'finance view respects caller RLS');
+select is((select count(*)::int from public.membership_dashboard), 1, 'membership view respects caller RLS');
+select is((select count(*)::int from public.predictor_leaderboard), 1, 'leaderboard respects caller RLS');
+reset role;
+
+select * from finish();
+rollback;
