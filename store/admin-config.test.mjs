@@ -7,6 +7,7 @@ test("generic Store admin exposes Stripe configuration without reading stored se
   const source = await readFile(new URL("./admin.js", import.meta.url), "utf8");
 
   assert.match(html, /id="store-stripe-form"/);
+  assert.match(html, /src="admin\.js\?v=20261227-store-stripe-config-v1"/);
   assert.match(html, /id="store-stripe-secret-key" type="password"/);
   assert.match(html, /id="store-stripe-webhook-secret" type="password"/);
   assert.match(html, /Los valores secretos nunca se vuelven a mostrar/);
