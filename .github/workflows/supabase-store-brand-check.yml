@@ -68,6 +68,10 @@ jobs:
             p_user_id text, p_ig_username text, p_display_name text, p_email text
           ) returns void language plpgsql security definer set search_path = public as $fixture$ begin return; end; $fixture$;
           grant execute on function public.sync_ig_contest_benefits_for_user(text, text, text, text) to anon, authenticated;
+          create or replace function public.email_is_registered(p_email text)
+          returns boolean language sql stable security definer
+          as $fixture$ select false; $fixture$;
+          grant execute on function public.email_is_registered(text) to anon, authenticated;
           create policy "fixture users self or admin" on public.users for select to authenticated
             using (id = auth.uid() or public.is_admin());
           grant select on public.users to authenticated;
