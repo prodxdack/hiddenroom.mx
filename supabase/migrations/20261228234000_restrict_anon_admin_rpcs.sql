@@ -7,3 +7,6 @@ grant execute on function public.create_academy_module(jsonb) to authenticated;
 
 revoke execute on function public.finalize_predictor_match(uuid, integer, integer) from public, anon;
 grant execute on function public.finalize_predictor_match(uuid, integer, integer) to authenticated;
+
+revoke execute on function public.delete_beat_license_if_unused(uuid) from public, anon;
+grant execute on function public.delete_beat_license_if_unused(uuid) to authenticated;
