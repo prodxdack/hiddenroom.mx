@@ -340,3 +340,41 @@
     height: 32px;
   }
 }
+
+/* apple-design-cloud-layer-fixes */
+.cloud-app { padding-top: 0 !important; }
+.cloud-app > .topbar {
+  position: sticky !important;
+  inset: auto !important;
+  top: 0 !important;
+  z-index: 30 !important;
+  width: auto !important;
+  margin: -22px 0 34px !important;
+  padding: 12px 4px !important;
+  border: 0 !important;
+  border-bottom: 1px solid #18202a0d !important;
+  border-radius: 0 !important;
+  background: #f4f5f7d9 !important;
+  color: #18202a !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: saturate(155%) blur(22px) !important;
+  backdrop-filter: saturate(155%) blur(22px) !important;
+}
+.cloud-app > .topbar .brand-lockup,
+.cloud-app > .topbar .brand-lockup strong { color: #18202a !important; }
+.sidebar { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+.favorite-button:hover, .favorite-button.is-favorite { border-color: #d9535f75; background: #d9535f14; color: #c9414d; }
+.file-card.is-selected, .list-row.is-selected { border-color: #1674e8b0; box-shadow: 0 0 0 3px #1674e81a, 0 10px 26px #26374a0d; }
+.file-card.is-selected .selection-mark { border-color: #fff; background: #1674e8; color: #fff; }
+.selection-mark { border-color: #fff; background: #1674e8; color: #fff; box-shadow: 0 2px 8px #10203335; }
+.cloud-menu, .cloud-action-menu { border-color: #dfe5eb; background: #fffffffa; box-shadow: 0 18px 48px #18233124; color: #26313d; }
+.cloud-menu-item, .cloud-action-item { color: #536171; }
+.cloud-menu-item:hover, .cloud-menu-item.active, .cloud-action-item:hover:not(:disabled), .cloud-action-item:focus-visible { background: #edf5ff; color: #176bc9; }
+.cloud-menu-item i, .cloud-action-item i { color: #1674e8; }
+.cloud-menu-divider { background: #1b2b3c10; }
+.search-actions-trigger { border-color: #dfe5eb; background: #fff; color: #6d7987; }
+.search-actions-trigger:hover, .search-actions-trigger:focus-visible, .search-actions-trigger[aria-expanded="true"] { border-color: #b9d6ef; background: #f2f8ff; color: #176bc9; }
+@media (max-width: 720px) {
+  .cloud-app { padding-top: 0 !important; }
+  .cloud-app > .topbar { margin: -10px 0 25px !important; padding: 8px 0 !important; }
+}
