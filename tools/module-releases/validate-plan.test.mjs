@@ -44,6 +44,11 @@ test("rejects a target whose migration is outside release compatibility", () => 
   assert.throws(() => buildRolloutPlan(release, badInventory, rollout), /outside the release compatibility range/);
 });
 
+test("rejects a rollback version that is not installed on every selected target", () => {
+  const badInventory = inventory.map((item) => item.id === "shop-a" ? { ...item, current_release: "1.0.0" } : item);
+  assert.throws(() => buildRolloutPlan(release, badInventory, rollout), /does not have rollback version 1.1.0 installed/);
+});
+
 test("rejects duplicate or unknown targets", () => {
   assert.throws(() => buildRolloutPlan(release, inventory, { ...rollout, cohorts: [{ name: "cohort-1", installations: ["internal", "missing"] }] }), /appears more than once|unknown installation/);
 });
