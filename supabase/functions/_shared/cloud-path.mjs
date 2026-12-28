@@ -1,6 +1,6 @@
 export function normalizeRequestPath(requestPath) {
   if (!requestPath || requestPath === "/") return "/";
-  let normalized = String(requestPath).replace(/\\\\/g, "/");
+  let normalized = String(requestPath).replace(/\\/g, "/");
   normalized = normalized.replace(/\/+/g, "/");
   if (!normalized.startsWith("/")) normalized = `/${normalized}`;
   if (normalized !== "/" && normalized.endsWith("/")) normalized = normalized.slice(0, -1);
