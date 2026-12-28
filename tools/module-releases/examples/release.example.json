@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "channel": "stable",
+  "artifact": {
+    "url": "https://releases.example.test/hiddenroom-1.0.0.tar.gz",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "modules": [
+    {
+      "id": "store",
+      "version": "1.0.0"
+    }
+  ],
+  "database": {
+    "min_migration": "20261227190000",
+    "max_migration": "20261227201000"
+  }
+}
