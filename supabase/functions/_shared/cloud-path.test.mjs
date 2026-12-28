@@ -23,6 +23,9 @@ test("all Cloud file handlers reject unsafe paths before creating jobs", async (
     const jobIndex = source.indexOf("await createJob(");
     assert.ok(guardIndex >= 0, `${handler} must invoke the shared path guard`);
     assert.ok(jobIndex > guardIndex, `${handler} must reject unsafe paths before job creation`);
+    if (handler !== "cloud-delete") {
+      assert.ok(source.includes("isAcademiaPath(requestedPath)"), `${handler} must use the shared Academia path matcher`);
+    }
   }
 });
 
