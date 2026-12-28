@@ -41,10 +41,14 @@ export function buildRolloutPlan(release, inventory, rollout) {
     }
   }
 
+  check(Array.isArray(inventory), "inventory must be an array");
   check(rollout?.release_version === release?.version, "rollout.release_version must match the release");
   check(Array.isArray(rollout?.canary) && rollout.canary.length > 0, "rollout.canary must select at least one installation");
   check(Array.isArray(rollout?.cohorts), "rollout.cohorts must be an array");
+  check(rollout?.paused === undefined || typeof rollout.paused === "boolean", "rollout.paused must be a boolean");
 
+  const canaryTargets = Array.isArray(rollout?.canary) ? rollout.canary : [];
+  const cohorts = Array.isArray(rollout?.cohorts) ? rollout.cohorts : [];
   const selected = [];
   const addTarget = (id, phase) => {
     const installation = installations.get(id);
@@ -53,8 +57,8 @@ export function buildRolloutPlan(release, inventory, rollout) {
     check(!selected.some((item) => item.id === id), `installation appears more than once: ${id}`);
     selected.push({ id, phase, installation });
   };
-  for (const id of rollout?.canary ?? []) addTarget(id, "canary");
-  for (const cohort of rollout?.cohorts ?? []) {
+  for (const id of canaryTargets) addTarget(id, "canary");
+  for (const cohort of cohorts) {
     check(typeof cohort?.name === "string" && cohort.name.length > 0, "each cohort needs a name");
     check(Array.isArray(cohort?.installations), `cohort ${cohort?.name ?? "(unknown)"} installations must be an array`);
     for (const id of cohort?.installations ?? []) addTarget(id, cohort.name);
@@ -77,8 +81,8 @@ export function buildRolloutPlan(release, inventory, rollout) {
   if (errors.length) throw new Error(`Invalid rollout plan:\n- ${errors.join("\n- ")}`);
 
   const phases = [
-    { name: "canary", installation_ids: [...rollout.canary] },
-    ...(rollout.cohorts ?? []).map((cohort) => ({ name: cohort.name, installation_ids: [...cohort.installations] })),
+    { name: "canary", installation_ids: [...canaryTargets] },
+    ...cohorts.map((cohort) => ({ name: cohort.name, installation_ids: Array.isArray(cohort.installations) ? [...cohort.installations] : [] })),
   ];
   return {
     mode: "plan-only",
