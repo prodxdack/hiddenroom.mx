@@ -15,15 +15,17 @@ const release = {
 const inventory = [
   { id: "internal", project_ref: "proj-internal", target_url: "https://internal.example.test", current_migration: "20261227190000", current_release: "1.1.0", enabled_modules: ["store"], channel: "stable", status: "active" },
   { id: "shop-a", project_ref: "proj-a", target_url: "https://shop-a.example.test", current_migration: "20261227195000", current_release: "1.1.0", enabled_modules: ["store"], channel: "stable", status: "active" },
+  { id: "shop-b", project_ref: "proj-b", target_url: "https://shop-b.example.test", current_migration: "20261227195000", current_release: "1.1.0", enabled_modules: ["store"], channel: "stable", status: "active" },
 ];
-const rollout = { release_version: "1.2.0", canary: ["internal"], cohorts: [{ name: "cohort-1", installations: ["shop-a"] }], rollback_version: "1.1.0", paused: false };
+const rollout = { release_version: "1.2.0", internal_installation: "internal", canary: ["shop-a"], cohorts: [{ name: "cohort-1", installations: ["shop-b"] }], rollback_version: "1.1.0", paused: false };
 
 test("plans canary before cohorts without performing deployment", () => {
   const plan = buildRolloutPlan(release, inventory, rollout);
   assert.equal(plan.mode, "plan-only");
   assert.deepEqual(plan.phases, [
-    { name: "canary", installation_ids: ["internal"] },
-    { name: "cohort-1", installation_ids: ["shop-a"] },
+    { name: "internal", installation_ids: ["internal"] },
+    { name: "canary", installation_ids: ["shop-a"] },
+    { name: "cohort-1", installation_ids: ["shop-b"] },
   ]);
 });
 
@@ -31,6 +33,10 @@ test("pause produces no scheduled installation phases", () => {
   const plan = buildRolloutPlan(release, inventory, { ...rollout, paused: true });
   assert.equal(plan.paused, true);
   assert.deepEqual(plan.phases, []);
+});
+
+test("rejects an internal installation repeated in the customer canary", () => {
+  assert.throws(() => buildRolloutPlan(release, inventory, { ...rollout, canary: ["internal"] }), /appears more than once/);
 });
 
 test("rejects a target whose migration is outside release compatibility", () => {
@@ -63,5 +69,8 @@ test("CLI validates the checked-in synthetic example bundle", () => {
   assert.equal(result.status, 0, result.stderr);
   const plan = JSON.parse(result.stdout);
   assert.equal(plan.mode, "plan-only");
-  assert.deepEqual(plan.phases, [{ name: "canary", installation_ids: ["internal-demo"] }]);
+  assert.deepEqual(plan.phases, [
+    { name: "internal", installation_ids: ["internal-demo"] },
+    { name: "canary", installation_ids: ["shop-demo"] },
+  ]);
 });
