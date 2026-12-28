@@ -45,6 +45,7 @@ export function buildRolloutPlan(release, inventory, rollout) {
 
   check(Array.isArray(inventory), "inventory must be an array");
   check(rollout?.release_version === release?.version, "rollout.release_version must match the release");
+  check(typeof rollout?.internal_installation === "string" && rollout.internal_installation.length > 0, "rollout.internal_installation is required");
   check(Array.isArray(rollout?.canary) && rollout.canary.length > 0, "rollout.canary must select at least one installation");
   check(Array.isArray(rollout?.cohorts), "rollout.cohorts must be an array");
   check(rollout?.paused === undefined || typeof rollout.paused === "boolean", "rollout.paused must be a boolean");
@@ -59,6 +60,7 @@ export function buildRolloutPlan(release, inventory, rollout) {
     check(!selected.some((item) => item.id === id), `installation appears more than once: ${id}`);
     selected.push({ id, phase, installation });
   };
+  if (typeof rollout?.internal_installation === "string") addTarget(rollout.internal_installation, "internal");
   for (const id of canaryTargets) addTarget(id, "canary");
   for (const cohort of cohorts) {
     check(typeof cohort?.name === "string" && cohort.name.length > 0, "each cohort needs a name");
@@ -83,6 +85,7 @@ export function buildRolloutPlan(release, inventory, rollout) {
   if (errors.length) throw new Error(`Invalid rollout plan:\n- ${errors.join("\n- ")}`);
 
   const phases = [
+    { name: "internal", installation_ids: [rollout.internal_installation] },
     { name: "canary", installation_ids: [...canaryTargets] },
     ...cohorts.map((cohort) => ({ name: cohort.name, installation_ids: Array.isArray(cohort.installations) ? [...cohort.installations] : [] })),
   ];
