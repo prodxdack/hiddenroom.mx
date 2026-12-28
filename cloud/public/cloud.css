@@ -3197,3 +3197,6 @@ button:active, .cloud-nav-item:active { transform: scale(.975); transition-durat
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* keep the white brand mark legible on the light surface */
+.cloud-logo-header, .cloud-logo-login { filter: brightness(0); opacity: .82; }
