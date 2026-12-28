@@ -8,11 +8,13 @@ on:
       - "supabase/**"
       - ".github/workflows/supabase-store-brand-check.yml"
       - "store/**"
+      - "tools/module-releases/**"
   pull_request:
     paths:
       - "supabase/**"
       - ".github/workflows/supabase-store-brand-check.yml"
       - "store/**"
+      - "tools/module-releases/**"
 
 concurrency:
   group: supabase-security-${{ github.event.pull_request.head.ref || github.ref }}
@@ -32,6 +34,10 @@ jobs:
           node --input-type=module --check < store/brand-config.js
           node --input-type=module --check < store/store.js
           node --input-type=module --check < store/orders.js
+          node --check tools/module-releases/validate-plan.mjs
+          node --check tools/module-releases/validate-plan.test.mjs
+      - name: Test release rollout planner
+        run: node --test tools/module-releases/validate-plan.test.mjs
       - uses: supabase/setup-cli@v1
         with:
           version: 2.109.1
