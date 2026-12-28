@@ -33,7 +33,7 @@ Look for overflow, overlapping nav, broken drawers, clipped buttons, unreadable 
 
 ## Multi-Installation Releases
 
-Run `node --test tools/module-releases/validate-plan.test.mjs` and validate a release/inventory/rollout JSON plan with `node tools/module-releases/validate-plan.mjs release.json inventory.json rollout.json`. This proves metadata, target compatibility, duplicate checks, canary/cohort order, and paused state only; it does not deploy or verify live targets. For an actual release across customer implementations, verify the exact artifact/version and target inventory, run one internal/canary deployment first, track per-install migration and health status, and stop the rollout on a failed gate. Confirm customer settings and secret references survive deployment. Exercise rollback on a non-production installation before mass rollout; production rollout still follows AGENTS.md approval and backup rules.
+Run `node --test tools/module-releases/validate-plan.test.mjs` and validate a release/inventory/rollout JSON plan with `node tools/module-releases/validate-plan.mjs release.json inventory.json rollout.json`. This proves metadata, target compatibility, duplicate checks, internal/canary/cohort order, and paused state only; it does not deploy or verify live targets. For an actual release across customer implementations, verify the exact artifact/version and target inventory, run one internal/canary deployment first, track per-install migration and health status, and stop the rollout on a failed gate. Confirm customer settings and secret references survive deployment. Exercise rollback on a non-production installation before mass rollout; production rollout still follows AGENTS.md approval and backup rules.
 
 ## Module Flows
 
