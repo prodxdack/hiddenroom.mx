@@ -99,6 +99,18 @@ jobs:
           create or replace function public.sync_public_user_email_from_auth()
           returns trigger language plpgsql security definer
           as $fixture$ begin return new; end; $fixture$;
+          create or replace function public.admin_merge_public_user_profiles(p_keep_user_id text, p_duplicate_email text)
+          returns jsonb language sql security definer set search_path = public
+          as $fixture$ select '{}'::jsonb; $fixture$;
+          create or replace function public.create_academy_module(payload jsonb)
+          returns jsonb language sql security definer set search_path = public
+          as $fixture$ select payload; $fixture$;
+          create or replace function public.finalize_predictor_match(p_match_id uuid, p_home_score integer, p_away_score integer)
+          returns void language plpgsql security definer set search_path = public
+          as $fixture$ begin return; end; $fixture$;
+          grant execute on function public.admin_merge_public_user_profiles(text, text) to public, anon, authenticated;
+          grant execute on function public.create_academy_module(jsonb) to public, anon, authenticated;
+          grant execute on function public.finalize_predictor_match(uuid, integer, integer) to public, anon, authenticated;
           create or replace function public.is_admin(check_user_id uuid default auth.uid())
           returns boolean
           language sql
@@ -195,6 +207,8 @@ jobs:
           cp supabase/migrations/20261228230000_guard_event_finance_identity.sql "${test_root}/supabase/migrations/"
           cp supabase/migrations/20261228233000_harden_definer_search_paths.sql "${test_root}/supabase/migrations/"
           cp supabase/tests/definer_search_path.sql "${test_root}/supabase/tests/"
+          cp supabase/migrations/20261228234000_restrict_anon_admin_rpcs.sql "${test_root}/supabase/migrations/"
+          cp supabase/tests/privileged_rpc_anon_grants.sql "${test_root}/supabase/tests/"
           cp supabase/tests/store_brand_settings.sql "${test_root}/supabase/tests/"
           cp supabase/tests/public_view_security.sql "${test_root}/supabase/tests/"
           cp supabase/tests/event_finance_identity.sql "${test_root}/supabase/tests/"
@@ -216,3 +230,6 @@ jobs:
       - name: Test fixed SECURITY DEFINER search paths
         working-directory: ${{ runner.temp }}/supabase-security
         run: supabase test db supabase/tests/definer_search_path.sql --local
+      - name: Test admin RPC anonymous grants
+        working-directory: ${{ runner.temp }}/supabase-security
+        run: supabase test db supabase/tests/privileged_rpc_anon_grants.sql --local
