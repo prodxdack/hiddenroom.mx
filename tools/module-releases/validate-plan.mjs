@@ -6,6 +6,36 @@ const VERSION = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
 const HASH = /^[a-f0-9]{64}$/;
 const MIGRATION = /^\d{14}$/;
 
+function compareVersions(left, right) {
+  const parse = (value) => {
+    const [withoutBuild] = String(value).split("+", 1);
+    const [core, prerelease] = withoutBuild.split("-", 2);
+    return { numbers: core.split(".").map(Number), prerelease: prerelease?.split(".") ?? null };
+  };
+  const a = parse(left);
+  const b = parse(right);
+  for (let index = 0; index < 3; index += 1) {
+    if (a.numbers[index] !== b.numbers[index]) return a.numbers[index] - b.numbers[index];
+  }
+  if (a.prerelease === null && b.prerelease === null) return 0;
+  if (a.prerelease === null) return 1;
+  if (b.prerelease === null) return -1;
+  const length = Math.max(a.prerelease.length, b.prerelease.length);
+  for (let index = 0; index < length; index += 1) {
+    const aPart = a.prerelease[index];
+    const bPart = b.prerelease[index];
+    if (aPart === undefined) return -1;
+    if (bPart === undefined) return 1;
+    if (aPart === bPart) continue;
+    const aNumeric = /^\\d+$/.test(aPart);
+    const bNumeric = /^\\d+$/.test(bPart);
+    if (aNumeric && bNumeric) return Number(aPart) - Number(bPart);
+    if (aNumeric !== bNumeric) return aNumeric ? -1 : 1;
+    return aPart < bPart ? -1 : 1;
+  }
+  return 0;
+}
+
 export function buildRolloutPlan(release, inventory, rollout) {
   const errors = [];
   const check = (condition, message) => { if (!condition) errors.push(message); };
@@ -72,6 +102,10 @@ export function buildRolloutPlan(release, inventory, rollout) {
     check(installation.status === "active", `installation ${id} is not active`);
     check(installation.channel === release.channel, `installation ${id} is not on channel ${release.channel}`);
     check(VERSION.test(installation.current_release ?? ""), `installation ${id} has an invalid current_release`);
+    if (VERSION.test(installation.current_release ?? "") && VERSION.test(release?.version ?? "")) {
+      check(compareVersions(release.version, installation.current_release) > 0,
+        `release ${release.version} must be newer than installation ${id} current release ${installation.current_release}`);
+    }
     check(installation.current_release === rollout.rollback_version,
       `installation ${id} does not have rollback version ${rollout.rollback_version} installed`);
     check(MIGRATION.test(installation.current_migration ?? ""), `installation ${id} has an invalid current_migration`);
