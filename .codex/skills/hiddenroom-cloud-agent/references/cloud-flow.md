@@ -3,7 +3,7 @@
 ## List
 
 1. Dashboard calls `cloud-list` with bearer token.
-2. Function verifies caller and admin role.
+2. Function verifies the Supabase bearer session, reads the caller profile, and requires the admin role.
 3. Function inserts `cloud_jobs` row with `action = "list"`.
 4. Function waits briefly for agent result.
 5. Agent reads filesystem under `CLOUD_HIDDENROOM_ROOT` and writes job result.
@@ -17,7 +17,7 @@
 
 ## Folder/Delete
 
-Functions authenticate and authorize, normalize request path, enqueue jobs. Agent uses safe child path validation before `mkdir`, `rm`, or file deletion.
+Functions verify the bearer session and authorize the caller before enqueueing. `cloud-folder` and `cloud-delete` allow the admin role; Academia permission is supported for the Academia path in list/upload/folder. `cloud-delete` accepts only `file` or `folder`. The agent applies lexical root containment for request paths and safe child-name validation before `mkdir`, `rm`, or file deletion. Edge Function authorization tests are not currently wired into CI; run local signed-in/non-admin/admin cases before changing these routes.
 
 ## Environment
 
