@@ -75,6 +75,7 @@ brandForm?.addEventListener("submit", async (event) => {
     store_name: document.getElementById("store-brand-name").value.trim(),
     catalog_title: document.getElementById("store-brand-title").value.trim(),
     catalog_description: document.getElementById("store-brand-description").value.trim(),
+    logo_url: document.getElementById("store-brand-logo").value.trim(),
     accent_color: document.getElementById("store-brand-accent").value,
     support_url: document.getElementById("store-brand-support").value.trim(),
   };
@@ -85,7 +86,7 @@ brandForm?.addEventListener("submit", async (event) => {
 async function loadBrandSettings() {
   if (!brandForm) return;
   const { data, error } = await supabase.from("store_brand_settings")
-    .select("store_name,catalog_title,catalog_description,accent_color,support_url")
+    .select("store_name,catalog_title,catalog_description,logo_url,accent_color,support_url")
     .eq("id", "default").maybeSingle();
   if (error) {
     brandStatus.textContent = "No se pudo cargar. Falta instalar la migración de marca de Store.";
@@ -95,6 +96,7 @@ async function loadBrandSettings() {
   document.getElementById("store-brand-name").value = settings.store_name;
   document.getElementById("store-brand-title").value = settings.catalog_title;
   document.getElementById("store-brand-description").value = settings.catalog_description;
+  document.getElementById("store-brand-logo").value = settings.logo_url;
   document.getElementById("store-brand-accent").value = settings.accent_color;
   document.getElementById("store-brand-support").value = settings.support_url;
   brandStatus.textContent = "Configura datos públicos de la tienda. Los pagos se ajustan por separado.";
