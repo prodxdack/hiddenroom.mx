@@ -116,8 +116,8 @@ function ensureCloudNavigation() {
   const nav = document.createElement('nav');
   nav.className = 'cloud-nav';
   nav.setAttribute('aria-label', 'Navegación de archivos');
-  nav.innerHTML = '<p class="cloud-nav-label">Archivos</p><button class="cloud-nav-item active" data-cloud-view="files" type="button"><i class="ph ph-folder-simple" aria-hidden="true"></i><span>Mis archivos</span></button><button class="cloud-nav-item" data-cloud-view="favorites" type="button"><i class="ph ph-heart" aria-hidden="true"></i><span>Favoritos</span></button><button class="cloud-nav-item" data-cloud-view="trash" type="button"><i class="ph ph-trash" aria-hidden="true"></i><span>Papelera</span></button>';
-  sidebar.insertBefore(nav, sidebar.querySelector('.storage-card') || sidebar.firstChild);
+  nav.innerHTML = '<button class="cloud-nav-item active" data-cloud-view="files" type="button"><i class="ph ph-folder-simple" aria-hidden="true"></i><span>Mis archivos</span></button><button class="cloud-nav-item" data-cloud-view="favorites" type="button"><i class="ph ph-heart" aria-hidden="true"></i><span>Favoritos</span></button><button class="cloud-nav-item" data-cloud-view="trash" type="button"><i class="ph ph-trash" aria-hidden="true"></i><span>Papelera</span></button>';
+  sidebar.appendChild(nav);
 }
 function syncCloudNavigation() {
   const mode = custom.mode || 'files';
@@ -139,7 +139,7 @@ function ensurePreviewNavigation() {
 }
 function visiblePreviewButtons() {
   const surface = document.querySelector('#grid:not([hidden]), #list:not([hidden])') || document.getElementById('grid');
-  return surface ? [...surface.querySelectorAll('button[data-action="preview"][data-name]')] : [];
+  return surface ? [...surface.querySelectorAll('button[data-action="preview"][data-name]')].filter((button) => !button.closest('[hidden]')) : [];
 }
 function syncPreviewNavigation() {
   ensurePreviewNavigation();
@@ -764,3 +764,19 @@ function observeThumbnails() {
 const thumbnailMutationObserver = new MutationObserver(() => requestAnimationFrame(observeThumbnails));
 thumbnailMutationObserver.observe(document.getElementById('grid'), { childList: true, subtree: true });
 observeThumbnails();
+
+(function workspaceControls(){
+ const search=document.getElementById('search-input'),toolbar=document.querySelector('.toolbar');if(!search||!toolbar)return;
+ const clear=document.createElement('button');clear.type='button';clear.className='search-clear';clear.setAttribute('aria-label','Limpiar búsqueda');clear.textContent='×';clear.hidden=true;search.parentElement.appendChild(clear);
+ const filters=document.createElement('nav');filters.className='file-filters';filters.setAttribute('aria-label','Filtrar archivos');
+ filters.innerHTML=['Todo','Carpetas','Imágenes','Videos','Documentos','Audio'].map((n,i)=>'<button type="button" class="file-filter'+(!i?' active':'')+'" data-file-filter="'+['all','folders','images','videos','documents','audio'][i]+'" aria-pressed="'+(!i)+'">'+n+'</button>').join('');
+ toolbar.insertAdjacentElement('afterend',filters);let active='all',frame=0;
+ const groups={images:/\.(png|jpe?g|gif|webp|svg|bmp|heic|avif)$/i,videos:/\.(mp4|mov|webm|mkv|avi|m4v)$/i,audio:/\.(mp3|wav|flac|m4a|aac|ogg|aif|aiff)$/i,documents:/\.(pdf|docx?|xlsx?|pptx?|txt|md|csv|json|xml|rtf|log|pages|numbers|key)$/i};
+ function apply(){const cards=[...document.querySelectorAll('#grid .file-card, #file-body .list-row')];let shown=0;for(const card of cards){const name=card.dataset.name||'',folder=card.dataset.action==='open'||card.dataset.type==='folder'||!!card.querySelector('.file-icon.folder'),match=active==='all'||(active==='folders'?folder:!folder&&!!groups[active]?.test(name));card.hidden=!match;if(match)shown++}const empty=document.getElementById('empty');if(empty&&cards.length&&shown===0){empty.hidden=false;const title=empty.querySelector('strong');if(title)title.textContent='No hay archivos en este filtro'}else if(empty&&cards.length>0)empty.hidden=true}
+ function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(apply)}
+ filters.addEventListener('click',event=>{const b=event.target.closest('[data-file-filter]');if(!b)return;active=b.dataset.fileFilter;filters.querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-pressed',String(on))});schedule()});
+ search.addEventListener('input',()=>clear.hidden=!search.value);clear.addEventListener('click',()=>{search.value='';search.dispatchEvent(new Event('input',{bubbles:true}));search.focus()});
+ search.addEventListener('keydown',event=>{if(event.key==='Escape'&&search.value){search.value='';search.dispatchEvent(new Event('input',{bubbles:true}));clear.hidden=true}});
+ for(const id of ['grid','file-body']){const node=document.getElementById(id);if(node)new MutationObserver(schedule).observe(node,{childList:true,subtree:true})}
+ document.addEventListener('click',event=>{const row=event.target.closest('#file-body .list-row');if(!row||event.target.closest('button,a,input'))return;row.querySelector('button[data-action="open"],button[data-action="preview"]')?.click()});
+})();
