@@ -9,6 +9,9 @@ on:
       - ".github/workflows/supabase-store-brand-check.yml"
       - "store/**"
       - "tools/module-releases/**"
+      - "mysauth-cloud-agent.js"
+      - "cloud-agent-path.js"
+      - "cloud-agent-path.test.cjs"
   pull_request:
     paths:
       - "supabase/**"
@@ -39,6 +42,9 @@ jobs:
           node --check tools/module-releases/validate-plan.test.mjs
           node --check tools/module-releases/verify-artifact.mjs
           node --check tools/module-releases/verify-artifact.test.mjs
+          node --check mysauth-cloud-agent.js
+          node --check cloud-agent-path.js
+          node --check cloud-agent-path.test.cjs
           node --check supabase/functions/_shared/cloud-path.mjs
           node --check supabase/functions/_shared/cloud-path.test.mjs
           node --check supabase/functions/_shared/sensitive-response-cache.test.mjs
@@ -49,8 +55,8 @@ jobs:
         run: node --test tools/module-releases/validate-plan.test.mjs
       - name: Test immutable release artifact checksums
         run: node --test tools/module-releases/verify-artifact.test.mjs
-      - name: Test Cloud delete path guard
-        run: node --test supabase/functions/_shared/cloud-path.test.mjs
+      - name: Test Cloud path guards
+        run: node --test supabase/functions/_shared/cloud-path.test.mjs cloud-agent-path.test.cjs
       - name: Test sensitive Edge Function response caching
         run: node --test supabase/functions/_shared/sensitive-response-cache.test.mjs
       - name: Test server status proxy contract
