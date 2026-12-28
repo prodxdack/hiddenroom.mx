@@ -30,3 +30,8 @@ from public, anon, authenticated;
 -- This account-existence helper has no in-repo caller and exposes email registration state.
 revoke all on function public.email_is_registered(text)
 from public, anon, authenticated;
+
+-- These permission helpers accept a caller-supplied user id. RLS and signed-in
+-- functions still need them, but anonymous clients must not enumerate access.
+revoke all on function public.has_ticket_permission(text, uuid) from public, anon;
+revoke all on function public.has_scrum_event_permission(text, uuid, uuid) from public, anon;
