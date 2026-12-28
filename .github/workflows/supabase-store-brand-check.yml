@@ -90,6 +90,15 @@ jobs:
             has_auth boolean not null default true
           );
           alter table public.users enable row level security;
+          create or replace function public.my_user_id()
+          returns text language sql stable security definer
+          as $fixture$ select null::text; $fixture$;
+          create or replace function public.prune_server_metrics()
+          returns trigger language plpgsql security definer
+          as $fixture$ begin return new; end; $fixture$;
+          create or replace function public.sync_public_user_email_from_auth()
+          returns trigger language plpgsql security definer
+          as $fixture$ begin return new; end; $fixture$;
           create or replace function public.is_admin(check_user_id uuid default auth.uid())
           returns boolean
           language sql
@@ -184,6 +193,8 @@ jobs:
           cp supabase/migrations/20261228220000_revoke_anon_ticket_batch_delete.sql "${test_root}/supabase/migrations/"
           cp supabase/migrations/20261228223000_scope_user_permission_helper_ids.sql "${test_root}/supabase/migrations/"
           cp supabase/migrations/20261228230000_guard_event_finance_identity.sql "${test_root}/supabase/migrations/"
+          cp supabase/migrations/20261228233000_harden_definer_search_paths.sql "${test_root}/supabase/migrations/"
+          cp supabase/tests/definer_search_path.sql "${test_root}/supabase/tests/"
           cp supabase/tests/store_brand_settings.sql "${test_root}/supabase/tests/"
           cp supabase/tests/public_view_security.sql "${test_root}/supabase/tests/"
           cp supabase/tests/event_finance_identity.sql "${test_root}/supabase/tests/"
@@ -202,3 +213,6 @@ jobs:
       - name: Test event finance identity boundary
         working-directory: ${{ runner.temp }}/supabase-security
         run: supabase test db supabase/tests/event_finance_identity.sql --local
+      - name: Test fixed SECURITY DEFINER search paths
+        working-directory: ${{ runner.temp }}/supabase-security
+        run: supabase test db supabase/tests/definer_search_path.sql --local
