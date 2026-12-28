@@ -58,14 +58,32 @@ Deno.serve(async (req) => {
   if (callerProfileError) return error(callerProfileError.message ?? 'Failed to verify user', 500);
   if (!hasAdminRole(callerProfile?.roles)) return error('Forbidden', 403);
 
-  return json({
-    online: true,
-    hostname: 'mysauth-server',
-    tailscaleIp: '100.101.102.103',
-    uptime: '1 día 4 h 22 m',
-    cpu: '12% / 4 núcleos',
-    ram: '3.8 GB / 8 GB',
-    disk: '72 GB / 120 GB',
-    temperature: '47°C',
-  });
+  const cloudBaseUrl = Deno.env.get('CLOUD_HIDDENROOM_URL') || 'https://cloud.hiddenroom.mx';
+  let statusUrl: URL;
+  try {
+    statusUrl = new URL('/api/server-status', cloudBaseUrl);
+  } catch {
+    return error('La URL de estado de Cloud no es válida.', 500);
+  }
+  if (statusUrl.protocol !== 'https:') return error('La URL de estado de Cloud debe usar HTTPS.', 500);
+
+  try {
+    const response = await fetch(statusUrl, {
+      method: 'GET',
+      headers: { Authorization: authHeader, Accept: 'application/json' },
+    });
+    const status = await response.json().catch(() => null);
+    if (!response.ok) {
+      return error('No se pudo obtener el estado real del servidor.', response.status);
+    }
+    if (!status || typeof status !== 'object' || Array.isArray(status)) {
+      return error('El servidor devolvió un estado no válido.', 502);
+    }
+    return new Response(JSON.stringify(status), {
+      status: 200,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    });
+  } catch {
+    return error('No se pudo conectar con MysAuth Cloud para obtener el estado.', 502);
+  }
 });
