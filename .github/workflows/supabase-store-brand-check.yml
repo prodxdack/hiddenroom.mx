@@ -111,10 +111,14 @@ jobs:
           create or replace function public.delete_beat_license_if_unused(p_license_id uuid)
           returns boolean language plpgsql security definer set search_path = public
           as $fixture$ begin return false; end; $fixture$;
+          create or replace function public.can_manage_beat_product(p_beat_id uuid)
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select false; $fixture$;
           grant execute on function public.admin_merge_public_user_profiles(text, text) to public, anon, authenticated;
           grant execute on function public.create_academy_module(jsonb) to public, anon, authenticated;
           grant execute on function public.finalize_predictor_match(uuid, integer, integer) to public, anon, authenticated;
           grant execute on function public.delete_beat_license_if_unused(uuid) to public, anon, authenticated;
+          grant execute on function public.can_manage_beat_product(uuid) to public, anon, authenticated;
           create or replace function public.is_admin(check_user_id uuid default auth.uid())
           returns boolean
           language sql
