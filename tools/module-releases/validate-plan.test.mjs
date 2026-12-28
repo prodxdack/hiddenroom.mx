@@ -44,6 +44,24 @@ test("rejects a target whose migration is outside release compatibility", () => 
   assert.throws(() => buildRolloutPlan(release, badInventory, rollout), /outside the release compatibility range/);
 });
 
+test("rejects downgrades and releases already installed at a target", () => {
+  const olderRelease = { ...release, version: "1.0.0" };
+  const olderRollout = { ...rollout, release_version: "1.0.0" };
+  assert.throws(() => buildRolloutPlan(olderRelease, inventory, olderRollout), /must be newer than installation internal current release/);
+
+  const sameRelease = { ...release, version: "1.1.0" };
+  const sameInventory = inventory.map((item) => ({ ...item, current_release: "1.1.0" }));
+  const sameRollout = { ...rollout, release_version: "1.1.0", rollback_version: "1.1.0" };
+  assert.throws(() => buildRolloutPlan(sameRelease, sameInventory, sameRollout), /must be newer than installation internal current release/);
+});
+
+test("compares semantic prerelease order before stable versions", () => {
+  const prerelease = { ...release, version: "1.2.0-beta.2" };
+  const prereleaseInventory = inventory.map((item) => ({ ...item, current_release: "1.2.0-beta.10", }));
+  const prereleaseRollout = { ...rollout, release_version: "1.2.0-beta.2", rollback_version: "1.2.0-beta.10" };
+  assert.throws(() => buildRolloutPlan(prerelease, prereleaseInventory, prereleaseRollout), /must be newer than installation internal current release/);
+});
+
 test("rejects a rollback version that is not installed on every selected target", () => {
   const badInventory = inventory.map((item) => item.id === "shop-a" ? { ...item, current_release: "1.0.0" } : item);
   assert.throws(() => buildRolloutPlan(release, badInventory, rollout), /does not have rollback version 1.1.0 installed/);
