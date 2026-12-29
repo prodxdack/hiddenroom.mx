@@ -8,7 +8,7 @@
 .cloud-audio-waveform-status{position:absolute;inset:0;display:grid;place-items:center;margin:0;background:#ffffffb8;color:#687078;font-size:12px;text-align:center;pointer-events:none}
 .cloud-audio-waveform-status:empty{display:none}
 .cloud-audio-media{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)!important}
-#preview-dialog .preview-body{background:#f3f5f6!important;border-top:1px solid #eceef0!important;border-bottom:1px solid #eceef0!important}
+#preview-dialog .preview-body.cloud-audio-body{min-height:200px;max-height:none;padding:22px!important;overflow:hidden}#preview-dialog .preview-body{background:#f3f5f6!important;border-top:1px solid #eceef0!important;border-bottom:1px solid #eceef0!important}
 #preview-dialog .cloud-audio-waveform{height:92px;min-height:92px;padding-left:64px}
 #preview-dialog .cloud-audio-bars{height:58px}
 @media(max-width:640px){.cloud-audio-waveform{height:84px;min-height:84px;padding:14px 14px 14px 62px}.cloud-audio-bars{height:56px}#preview-dialog .preview-body{padding:16px!important}#preview-dialog .cloud-audio-waveform{height:84px;min-height:84px}}
