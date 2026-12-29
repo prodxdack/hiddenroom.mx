@@ -19,18 +19,20 @@ if (audio && container && toggle) {
     wave.className = 'shared-wave-bars';
     wave.setAttribute('aria-hidden', 'true');
     wave.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:2px;width:100%;height:58px;min-width:0;pointer-events:none';
-    const bars = peaks.map((peak) => {
+    for (let index = 0; index < peaks.length; index++) {
       const bar = document.createElement('i');
-      const amplitude = Math.max(5, Math.min(52, peak * 52));
+      const amplitude = Math.max(5, Math.min(52, peaks[index] * 52));
       bar.style.cssText = 'display:block;flex:1 1 2px;max-width:4px;min-width:2px;border-radius:99px;background:#a2b8b2;height:' + amplitude + 'px';
       wave.appendChild(bar);
-      return bar;
-    });
+    }
     container.insertBefore(wave, container.firstChild);
     const update = () => {
       const fraction = audio.duration > 0 ? audio.currentTime / audio.duration : 0;
-      const played = Math.floor(fraction * bars.length);
-      bars.forEach((bar, index) => { bar.style.backgroundColor = index < played ? '#197b6d' : '#a2b8b2'; });
+      const played = Math.floor(fraction * peaks.length);
+      for (let index = 0; index < wave.children.length; index++) {
+        const bar = wave.children[index];
+        if (bar && bar.style) bar.style.backgroundColor = index < played ? '#197b6d' : '#a2b8b2';
+      }
     };
     audio.addEventListener('timeupdate', update);
     audio.addEventListener('loadedmetadata', update);
