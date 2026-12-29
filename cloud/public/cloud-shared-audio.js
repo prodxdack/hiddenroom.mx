@@ -18,11 +18,11 @@ if (audio && container && toggle) {
     const wave = document.createElement('div');
     wave.className = 'shared-wave-bars';
     wave.setAttribute('aria-hidden', 'true');
-    wave.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:2px;width:100%;height:58px;min-width:0;pointer-events:none';
+    wave.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:1px;width:100%;height:58px;min-width:0;overflow:hidden;pointer-events:none';
     for (let index = 0; index < peaks.length; index++) {
       const bar = document.createElement('i');
       const amplitude = Math.max(5, Math.min(52, peaks[index] * 52));
-      bar.style.cssText = 'display:block;flex:1 1 2px;max-width:4px;min-width:2px;border-radius:99px;background:#a2b8b2;height:' + amplitude + 'px';
+      bar.style.cssText = 'display:block;flex:1 1 0;max-width:4px;min-width:0;border-radius:99px;background:#a2b8b2;height:' + amplitude + 'px';
       wave.appendChild(bar);
     }
     container.insertBefore(wave, container.firstChild);
@@ -61,7 +61,7 @@ if (audio && container && toggle) {
       p=body+size+(size%2);
     }
     if(dataAt<0||dataAt>=v.byteLength||!channels||!rate||!align||![1,3].includes(format)||![8,16,24,32].includes(bits))throw new Error('Unsupported WAV encoding');
-    const count=96, peaks=new Float32Array(count), windowBytes=Math.max(4096,align*256);
+    const count=64, peaks=new Float32Array(count), windowBytes=Math.max(4096,align*256);
     let next=0,ok=true;
     await Promise.all(Array.from({length:8},async()=>{while(ok){
       const index=next++;if(index>=count)return;
