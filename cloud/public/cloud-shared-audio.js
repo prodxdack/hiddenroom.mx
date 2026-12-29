@@ -15,18 +15,22 @@ if (audio && container && toggle) {
   sync();
 
   const drawWave = (peaks) => {
-    const width = 640, height = 58, mid = height / 2, gap = 3, bar = (width - gap * (peaks.length - 1)) / peaks.length;
-    const lines = peaks.map((peak, index) => {
-      const amplitude = Math.max(3, Math.min(mid - 2, peak * (mid - 3)));
-      const x = index * (bar + gap) + bar / 2;
-      return '<line data-wave-bar="' + index + '" x1="' + x.toFixed(2) + '" x2="' + x.toFixed(2) + '" y1="' + (mid-amplitude).toFixed(2) + '" y2="' + (mid+amplitude).toFixed(2) + '" stroke-width="' + Math.max(2,bar).toFixed(2) + '" stroke-linecap="round"/>';
-    }).join('');
-    container.insertAdjacentHTML('afterbegin', '<svg class="shared-wave-svg" viewBox="0 0 '+width+' '+height+'" preserveAspectRatio="none" width="100%" height="58" style="display:block;width:100%;height:58px" aria-hidden="true">'+lines+'</svg>');
-    const bars = [...container.querySelectorAll('[data-wave-bar]')];
+    const wave = document.createElement('div');
+    wave.className = 'shared-wave-bars';
+    wave.setAttribute('aria-hidden', 'true');
+    wave.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:2px;width:100%;height:58px;min-width:0;pointer-events:none';
+    const bars = peaks.map((peak) => {
+      const bar = document.createElement('i');
+      const amplitude = Math.max(5, Math.min(52, peak * 52));
+      bar.style.cssText = 'display:block;flex:1 1 2px;max-width:4px;min-width:2px;border-radius:99px;background:#a2b8b2;height:' + amplitude + 'px';
+      wave.appendChild(bar);
+      return bar;
+    });
+    container.insertBefore(wave, container.firstChild);
     const update = () => {
       const fraction = audio.duration > 0 ? audio.currentTime / audio.duration : 0;
       const played = Math.floor(fraction * bars.length);
-      bars.forEach((line, index) => line.setAttribute('stroke', index < played ? '#197b6d' : 'rgba(91,133,128,.48)'));
+      bars.forEach((bar, index) => { bar.style.backgroundColor = index < played ? '#197b6d' : '#a2b8b2'; });
     };
     audio.addEventListener('timeupdate', update);
     audio.addEventListener('loadedmetadata', update);
