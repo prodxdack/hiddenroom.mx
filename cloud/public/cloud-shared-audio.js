@@ -85,7 +85,7 @@ if (audio && container && toggle) {
   };
 
   const url=audio.currentSrc||audio.src;
-  const isWav=/\.wav(?:$|\?)/i.test(url);
+  const isWav=audio.dataset.wav==='true'||/\.wav(?:$|\?)/i.test(url);
   try {
     if(isWav) {
       drawWave(await parseWavPeaks(url,Number(audio.dataset.size||0)));
