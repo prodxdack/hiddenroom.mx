@@ -558,7 +558,7 @@ function relocateCloudShare(entry, oldItemPath, newItemPath, isFolder) {
   } catch {}
   return entry;
 }
-function requireShareAdmin(u){if(!u.isAdmin){const e=Error('Solo admin puede compartir archivos.');e.status=403;throw e}}
+function requireShareAdmin(u){if(!u.isAdmin){const e=Error('Solo admin puede compartir archivos y carpetas.');e.status=403;throw e}}
 async function setCloudFileSharing(user,req,res){
   requireShareAdmin(user);
   const body=await readJson(req),parent=normalizeCloudPath(body.path),name=safeChildName(body.name),kind=String(body.type||'file').toLowerCase(),privacy=normalizeCloudSharePrivacy(body.privacy),root=path.resolve(CLOUD_ROOT);
