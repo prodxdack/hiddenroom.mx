@@ -21,7 +21,7 @@ if (audio && container && toggle) {
       const x = index * (bar + gap) + bar / 2;
       return '<line data-wave-bar="' + index + '" x1="' + x.toFixed(2) + '" x2="' + x.toFixed(2) + '" y1="' + (mid-amplitude).toFixed(2) + '" y2="' + (mid+amplitude).toFixed(2) + '" stroke-width="' + Math.max(2,bar).toFixed(2) + '" stroke-linecap="round"/>';
     }).join('');
-    container.insertAdjacentHTML('afterbegin', '<svg class="shared-wave-svg" viewBox="0 0 '+width+' '+height+'" preserveAspectRatio="none" aria-hidden="true">'+lines+'</svg>');
+    container.insertAdjacentHTML('afterbegin', '<svg class="shared-wave-svg" viewBox="0 0 '+width+' '+height+'" preserveAspectRatio="none" width="100%" height="58" style="display:block;width:100%;height:58px" aria-hidden="true">'+lines+'</svg>');
     const bars = [...container.querySelectorAll('[data-wave-bar]')];
     const update = () => {
       const fraction = audio.duration > 0 ? audio.currentTime / audio.duration : 0;
@@ -77,7 +77,7 @@ if (audio && container && toggle) {
         }
         peaks[index]=peak;
       }catch{ok=false}
-    }});
+    }}));
     if(!ok)throw new Error('Could not read WAV ranges');
     const max=Math.max(...peaks);
     if(max>0)for(let i=0;i<peaks.length;i++)peaks[i]/=max;
