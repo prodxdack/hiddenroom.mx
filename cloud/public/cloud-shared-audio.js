@@ -39,7 +39,7 @@ if (audio && container && toggle) {
   };
 
   const parseWavPeaks = async (url, total) => {
-    const head = await fetch(url, { headers: { Range: 'bytes=0-65535' } });
+    const head = await fetch(url, { headers: { Range: 'bytes=0-1048575' } });
     if (head.status !== 206) throw new Error('Range requests unavailable');
     const v = new DataView(await head.arrayBuffer());
     if (v.byteLength < 44 || v.getUint32(0, false) !== 0x52494646 || v.getUint32(8, false) !== 0x57415645) throw new Error('Unsupported WAV');
@@ -54,7 +54,7 @@ if (audio && container && toggle) {
       if(id==='data'){dataAt=body;dataSize=Math.min(size,Math.max(0,total-body));break}
       p=body+size+(size%2);
     }
-    if(dataAt<0||dataAt>=65536||!channels||!rate||!align||![1,3].includes(format)||![8,16,24,32].includes(bits))throw new Error('Unsupported WAV encoding');
+    if(dataAt<0||dataAt>=v.byteLength||!channels||!rate||!align||![1,3].includes(format)||![8,16,24,32].includes(bits))throw new Error('Unsupported WAV encoding');
     const count=96, peaks=new Float32Array(count), windowBytes=Math.max(4096,align*256);
     let next=0,ok=true;
     await Promise.all(Array.from({length:8},async()=>{while(ok){
@@ -98,7 +98,7 @@ if (audio && container && toggle) {
     }
     status?.remove();
   } catch (error) {
-    if(status) status.textContent='No se pudo generar la forma de onda. Puedes reproducir o descargar el audio.';
+    if(status) status.textContent='No se pudo generar la onda: ' + (error?.message || 'formato no compatible') + '. Puedes reproducir o descargar el audio.';
     console.error('MysAuth shared waveform failed', error);
   }
 }
