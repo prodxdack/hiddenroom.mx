@@ -33,6 +33,12 @@ npx.cmd supabase test db --local
 
 Use the repository's SQL/pgTAP or equivalent local harness when present. Tests must use synthetic users and data and must leave business fixtures reproducible.
 
+## Reusable Modules
+
+For a module configuration change, use synthetic settings and verify the existing Hidden Room default plus a second brand profile. Check public branding, configuration save/load, denied non-admin writes, and that no provider secret appears in a browser response, local storage, or logs. Retest the module's critical purchase or fulfillment path without a real payment.
+
+For a future Debian service migration, test the same API contract, auth, idempotency, retries/timeouts, health behavior, and rollback locally or in an explicitly isolated staging environment. Do not call a production change a local test.
+
 ## Route Smoke List
 
 - `/`

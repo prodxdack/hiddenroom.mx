@@ -23,6 +23,8 @@ description: Hidden Room design system guidance for hr-* tokens, global CSS, pag
 - Preserve high-contrast dark brand foundation with red as primary accent and teal/green/magenta as semantic accents.
 - Keep page-specific CSS scoped by page/module classes to avoid global regressions.
 
+- For a rebrandable module, keep the existing `:root` values as Hidden Room defaults. Put client theme overrides on a module-scoped root and consume semantic tokens inside that module; do not change global tokens to customize one client. Inventory literal colors and brand copy in the target routes before claiming theme configurability.
+
 ## Migration Notes
 
 The design system status doc says Home, Media, Media Admin/CMS, Kairen, Store, Tickets, Portal shell, and Portal internal views are migrated to `styles.css` with opt-in `hr-*` classes. Minigames are pending internal migration and mostly share global chrome.

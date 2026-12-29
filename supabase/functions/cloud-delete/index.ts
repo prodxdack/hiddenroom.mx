@@ -1,4 +1,5 @@
 ﻿import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { hasUnsafePathSegment, normalizeRequestPath } from '../_shared/cloud-path.mjs';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -9,7 +10,7 @@ const corsHeaders = {
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   });
 }
 
@@ -26,15 +27,6 @@ function normalizeRoles(rawRoles: unknown) {
 
 function hasAdminRole(rawRoles: unknown) {
   return normalizeRoles(rawRoles).includes('admin');
-}
-
-function normalizeRequestPath(requestPath: string | null | undefined) {
-  if (!requestPath || requestPath === '/') return '/';
-  let normalized = String(requestPath).replace(/\\/g, '/');
-  normalized = normalized.replace(/\/+/g, '/');
-  if (!normalized.startsWith('/')) normalized = `/${normalized}`;
-  if (normalized !== '/' && normalized.endsWith('/')) normalized = normalized.slice(0, -1);
-  return normalized;
 }
 
 function parseCookie(cookieHeader = '') {
@@ -132,10 +124,14 @@ Deno.serve(async (req) => {
 
   const url = new URL(req.url);
   const requestedPath = normalizeRequestPath(url.searchParams.get('path'));
+  if (hasUnsafePathSegment(requestedPath)) return error('La ruta contiene segmentos no permitidos.', 400);
   const itemType = String(url.searchParams.get('type') ?? '').trim();
   const itemName = String(url.searchParams.get('name') || '').trim();
 
   if (!itemType || !itemName) return error('Tipo y nombre son requeridos.', 400);
+  if (itemType !== 'file' && itemType !== 'folder') {
+    return error('El tipo debe ser file o folder.', 400);
+  }
 
   try {
     const jobId = await createJob(adminClient, {

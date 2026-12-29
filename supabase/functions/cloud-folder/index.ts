@@ -1,4 +1,5 @@
 ﻿import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { hasUnsafePathSegment, isAcademiaPath, normalizeRequestPath } from '../_shared/cloud-path.mjs';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -9,7 +10,7 @@ const corsHeaders = {
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   });
 }
 
@@ -26,15 +27,6 @@ function normalizeRoles(rawRoles: unknown) {
 
 function hasAdminRole(rawRoles: unknown) {
   return normalizeRoles(rawRoles).includes('admin');
-}
-
-function normalizeRequestPath(requestPath: string | null | undefined) {
-  if (!requestPath || requestPath === '/') return '/';
-  let normalized = String(requestPath).replace(/\\/g, '/');
-  normalized = normalized.replace(/\/+/g, '/');
-  if (!normalized.startsWith('/')) normalized = `/${normalized}`;
-  if (normalized !== '/' && normalized.endsWith('/')) normalized = normalized.slice(0, -1);
-  return normalized;
 }
 
 function parseCookie(cookieHeader = '') {
@@ -131,10 +123,11 @@ Deno.serve(async (req) => {
 
   const body = await req.json().catch(() => null);
   const requestedPath = normalizeRequestPath((body as any)?.path);
+  if (hasUnsafePathSegment(requestedPath)) return error('La ruta contiene segmentos no permitidos.', 400);
   const folderName = String((body as any)?.folderName || '').trim();
   const isAdmin = Boolean(callerProfile && hasAdminRole(callerProfile.roles));
   let hasAcademiaAdmin = false;
-  if (!isAdmin && ((requestedPath === '/academia' || requestedPath.startsWith('/academia/')) || (requestedPath === '/' && folderName.toLowerCase() === 'academia'))) {
+  if (!isAdmin && ((isAcademiaPath(requestedPath)) || (requestedPath === '/' && folderName.toLowerCase() === 'academia'))) {
     const { data: permissionRows, error: permissionError } = await adminClient
       .from('user_permissions')
       .select('permission_key')

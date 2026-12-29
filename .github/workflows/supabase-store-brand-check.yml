@@ -1,0 +1,243 @@
+name: Supabase security checks
+
+on:
+  push:
+    branches:
+      - "codex/hiddenroom-modularization-v1"
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-store-brand-check.yml"
+      - "store/**"
+      - "tools/module-releases/**"
+      - "mysauth-cloud-agent.js"
+      - "cloud-agent-path.js"
+      - "cloud-agent-path.test.cjs"
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-store-brand-check.yml"
+      - "store/**"
+      - "tools/module-releases/**"
+      - "mysauth-cloud-agent.js"
+      - "cloud-agent-path.js"
+      - "cloud-agent-path.test.cjs"
+
+concurrency:
+  group: supabase-security-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  supabase-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Store module JavaScript syntax
+        run: |
+          node --input-type=module --check < store/brand-config.js
+          node --input-type=module --check < store/store.js
+          node --input-type=module --check < store/orders.js
+          node --check store/brand-config.test.mjs
+          node --check store/admin.js
+          node --check store/admin-config.test.mjs
+          node --check tools/module-releases/validate-plan.mjs
+          node --check tools/module-releases/validate-plan.test.mjs
+          node --check tools/module-releases/verify-artifact.mjs
+          node --check tools/module-releases/verify-artifact.test.mjs
+          node --check mysauth-cloud-agent.js
+          node --check cloud-agent-path.js
+          node --check cloud-agent-path.test.cjs
+          node --check supabase/functions/_shared/cloud-path.mjs
+          node --check supabase/functions/_shared/cloud-path.test.mjs
+          node --check supabase/functions/_shared/sensitive-response-cache.test.mjs
+          node --check supabase/functions/_shared/server-status-proxy.test.mjs
+      - name: Test Store brand route wiring
+        run: node --test store/brand-config.test.mjs
+      - name: Test Store payment configuration contract
+        run: node --test store/admin-config.test.mjs
+      - name: Test release rollout planner
+        run: node --test tools/module-releases/validate-plan.test.mjs
+      - name: Test immutable release artifact checksums
+        run: node --test tools/module-releases/verify-artifact.test.mjs
+      - name: Test Cloud path guards
+        run: node --test supabase/functions/_shared/cloud-path.test.mjs cloud-agent-path.test.cjs
+      - name: Test sensitive Edge Function response caching
+        run: node --test supabase/functions/_shared/sensitive-response-cache.test.mjs
+      - name: Test server status proxy contract
+        run: node --test supabase/functions/_shared/server-status-proxy.test.mjs
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+      - name: Create isolated migration fixture
+        shell: bash
+        run: |
+          test_root="${RUNNER_TEMP}/supabase-security"
+          mkdir -p "${test_root}/supabase/migrations" "${test_root}/supabase/tests"
+          printf 'project_id = "hiddenroom-security-test"\n' > "${test_root}/supabase/config.toml"
+          cat > "${test_root}/supabase/migrations/20260101000000_security_fixture.sql" <<'SQL'
+          create table public.users (
+            id uuid primary key,
+            user_id text,
+            display_name text,
+            email text,
+            whatsapp text,
+            avatar_url text,
+            username text,
+            roles text not null default 'client',
+            has_auth boolean not null default true
+          );
+          alter table public.users enable row level security;
+          create or replace function public.my_user_id()
+          returns text language sql stable security definer
+          as $fixture$ select null::text; $fixture$;
+          create or replace function public.prune_server_metrics()
+          returns trigger language plpgsql security definer
+          as $fixture$ begin return new; end; $fixture$;
+          create or replace function public.sync_public_user_email_from_auth()
+          returns trigger language plpgsql security definer
+          as $fixture$ begin return new; end; $fixture$;
+          create or replace function public.admin_merge_public_user_profiles(p_keep_user_id text, p_duplicate_email text)
+          returns jsonb language sql security definer set search_path = public
+          as $fixture$ select '{}'::jsonb; $fixture$;
+          create or replace function public.create_academy_module(payload jsonb)
+          returns jsonb language sql security definer set search_path = public
+          as $fixture$ select payload; $fixture$;
+          create or replace function public.finalize_predictor_match(p_match_id uuid, p_home_score integer, p_away_score integer)
+          returns void language plpgsql security definer set search_path = public
+          as $fixture$ begin return; end; $fixture$;
+          create or replace function public.delete_beat_license_if_unused(p_license_id uuid)
+          returns boolean language plpgsql security definer set search_path = public
+          as $fixture$ begin return false; end; $fixture$;
+          create or replace function public.can_manage_beat_product(p_beat_id uuid)
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select false; $fixture$;
+          grant execute on function public.admin_merge_public_user_profiles(text, text) to public, anon, authenticated;
+          grant execute on function public.create_academy_module(jsonb) to public, anon, authenticated;
+          grant execute on function public.finalize_predictor_match(uuid, integer, integer) to public, anon, authenticated;
+          grant execute on function public.delete_beat_license_if_unused(uuid) to public, anon, authenticated;
+          grant execute on function public.can_manage_beat_product(uuid) to public, anon, authenticated;
+          create or replace function public.is_admin(check_user_id uuid default auth.uid())
+          returns boolean
+          language sql
+          stable
+          security definer
+          set search_path = public
+          as $$
+            select exists (
+              select 1 from public.users
+              where id = check_user_id
+                and lower(coalesce(roles, '')) like '%admin%'
+            );
+          $$;
+          revoke all on function public.is_admin(uuid) from public;
+          grant execute on function public.is_admin(uuid) to authenticated;
+          create or replace function public.has_ticket_permission(permission_name text, check_user_id uuid default auth.uid())
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select false; $fixture$;
+          grant execute on function public.has_ticket_permission(text, uuid) to anon, authenticated;
+          create or replace function public.has_scrum_event_permission(permission_name text, check_event_id uuid, check_user_id uuid default auth.uid())
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select false; $fixture$;
+          grant execute on function public.has_scrum_event_permission(text, uuid, uuid) to anon, authenticated;
+          create or replace function public.predictor_prediction_exists(p_match_id uuid, p_user_id uuid)
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select false; $fixture$;
+          grant execute on function public.predictor_prediction_exists(uuid, uuid) to anon, authenticated;
+          create or replace function public.delete_ticket_batch(p_event_key text, p_start_number integer, p_end_number integer)
+          returns integer language sql stable security definer set search_path = public as $fixture$ select 0; $fixture$;
+          grant execute on function public.delete_ticket_batch(text, integer, integer) to anon, authenticated;
+          create or replace function public.sync_ig_contest_benefits_for_user(
+            p_user_id text, p_ig_username text, p_display_name text, p_email text
+          ) returns void language plpgsql security definer set search_path = public as $fixture$ begin return; end; $fixture$;
+          grant execute on function public.sync_ig_contest_benefits_for_user(text, text, text, text) to anon, authenticated;
+          create or replace function public.email_is_registered(p_email text)
+          returns boolean language sql stable security definer
+          as $fixture$ select false; $fixture$;
+          grant execute on function public.email_is_registered(text) to anon, authenticated;
+          create policy "fixture users self or admin" on public.users for select to authenticated
+            using (id = auth.uid() or public.is_admin());
+          grant select on public.users to authenticated;
+
+          create table public.user_permissions (user_id text not null, permission_key text not null);
+          create or replace function public.can_edit_tickets(check_user_id uuid default auth.uid())
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select public.has_ticket_permission('tickets.edit', check_user_id); $fixture$;
+          grant execute on function public.can_edit_tickets(uuid) to anon, authenticated;
+          create or replace function public.can_import_passline_tickets(check_user_id uuid default auth.uid())
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select exists (select 1 from public.user_permissions where user_id = check_user_id::text and permission_key in ('erp.finance.input', 'erp.ops.input')); $fixture$;
+          grant execute on function public.can_import_passline_tickets(uuid) to anon, authenticated;
+          create or replace function public.has_academia_admin_permission(check_user_id uuid default auth.uid())
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select exists (select 1 from public.user_permissions where user_id = check_user_id::text and permission_key = 'academia.admin'); $fixture$;
+          grant execute on function public.has_academia_admin_permission(uuid) to anon, authenticated;
+          create or replace function public.has_media_posts_permission(check_user_id uuid default auth.uid())
+          returns boolean language sql stable security definer set search_path = public
+          as $fixture$ select exists (select 1 from public.user_permissions where user_id = check_user_id::text and permission_key = 'media.posts'); $fixture$;
+          grant execute on function public.has_media_posts_permission(uuid) to anon, authenticated;
+          create table public.events (id uuid primary key, event_key text not null);
+          create table public.event_user_permissions (
+            user_id text not null, event_id uuid not null,
+            can_view_scrum boolean not null default false,
+            can_edit_scrum boolean not null default false
+          );
+          create table public.hr_transactions (
+            id bigint generated always as identity,
+            user_id uuid not null,
+            event_id uuid,
+            event_key text
+          );
+          create table public.sessions (id bigint generated always as identity, user_id uuid not null);
+          create table public.predictor_predictions (id bigint generated always as identity, user_id uuid not null);
+          alter table public.predictor_predictions add column match_id uuid;
+          alter table public.hr_transactions enable row level security;
+          alter table public.sessions enable row level security;
+          alter table public.predictor_predictions enable row level security;
+          create policy "fixture finance self" on public.hr_transactions for select to authenticated using (user_id = auth.uid() or public.is_admin());
+          create policy "fixture sessions self" on public.sessions for select to authenticated using (user_id = auth.uid() or public.is_admin());
+          create policy "fixture predictor self" on public.predictor_predictions for select to authenticated using (user_id = auth.uid() or public.is_admin());
+          grant select on public.hr_transactions, public.sessions, public.predictor_predictions to authenticated;
+
+          create view public.hr_event_transactions_clean as select user_id from public.hr_transactions;
+          create view public.membership_dashboard as select user_id from public.sessions;
+          create view public.predictor_leaderboard as select user_id from public.predictor_predictions;
+          create view public.users_safe as select id, user_id, display_name, email, whatsapp, avatar_url, username, roles from public.users;
+          grant all on public.hr_event_transactions_clean, public.membership_dashboard, public.predictor_leaderboard, public.users_safe to anon, authenticated;
+          SQL
+          cp supabase/migrations/20261227190000_store_brand_settings.sql "${test_root}/supabase/migrations/"
+          cp supabase/migrations/20261227195000_harden_public_views.sql "${test_root}/supabase/migrations/"
+          cp supabase/migrations/20261227201000_scope_permission_helper_arguments.sql "${test_root}/supabase/migrations/"
+          cp supabase/migrations/20261228220000_revoke_anon_ticket_batch_delete.sql "${test_root}/supabase/migrations/"
+          cp supabase/migrations/20261228223000_scope_user_permission_helper_ids.sql "${test_root}/supabase/migrations/"
+          cp supabase/migrations/20261228230000_guard_event_finance_identity.sql "${test_root}/supabase/migrations/"
+          cp supabase/migrations/20261228233000_harden_definer_search_paths.sql "${test_root}/supabase/migrations/"
+          cp supabase/tests/definer_search_path.sql "${test_root}/supabase/tests/"
+          cp supabase/migrations/20261228234000_restrict_anon_admin_rpcs.sql "${test_root}/supabase/migrations/"
+          cp supabase/tests/privileged_rpc_anon_grants.sql "${test_root}/supabase/tests/"
+          cp supabase/tests/store_brand_settings.sql "${test_root}/supabase/tests/"
+          cp supabase/tests/public_view_security.sql "${test_root}/supabase/tests/"
+          cp supabase/tests/event_finance_identity.sql "${test_root}/supabase/tests/"
+      - name: Start isolated Supabase
+        working-directory: ${{ runner.temp }}/supabase-security
+        run: supabase start --exclude realtime,storage-api,imgproxy,kong,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor,mailpit
+      - name: Rebuild local database from migrations
+        working-directory: ${{ runner.temp }}/supabase-security
+        run: supabase db reset --local --no-seed
+      - name: Test Store brand access
+        working-directory: ${{ runner.temp }}/supabase-security
+        run: supabase test db supabase/tests/store_brand_settings.sql --local
+      - name: Test public view security
+        working-directory: ${{ runner.temp }}/supabase-security
+        run: supabase test db supabase/tests/public_view_security.sql --local
+      - name: Test event finance identity boundary
+        working-directory: ${{ runner.temp }}/supabase-security
+        run: supabase test db supabase/tests/event_finance_identity.sql --local
+      - name: Test fixed SECURITY DEFINER search paths
+        working-directory: ${{ runner.temp }}/supabase-security
+        run: supabase test db supabase/tests/definer_search_path.sql --local
+      - name: Test admin RPC anonymous grants
+        working-directory: ${{ runner.temp }}/supabase-security
+        run: supabase test db supabase/tests/privileged_rpc_anon_grants.sql --local

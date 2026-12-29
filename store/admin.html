@@ -24,6 +24,29 @@
       <h1 class="hr-title-xl">Productos</h1>
     </div>
 
+    <form id="store-brand-form" class="checkout-form admin-form hr-card hr-panel hr-stack" aria-labelledby="store-brand-heading">
+      <h2 id="store-brand-heading" class="hr-section-title">Marca de la tienda</h2>
+      <div class="field hr-field"><label class="hr-label" for="store-brand-name">Nombre del negocio</label><input class="hr-input" id="store-brand-name" required maxlength="100"></div>
+      <div class="field hr-field"><label class="hr-label" for="store-brand-title">Título del catálogo</label><input class="hr-input" id="store-brand-title" required maxlength="100"></div>
+      <div class="field hr-field"><label class="hr-label" for="store-brand-description">Descripción pública</label><textarea class="hr-textarea" id="store-brand-description" required maxlength="240" rows="3"></textarea></div>
+      <div class="field hr-field"><label class="hr-label" for="store-brand-logo">URL del logo (HTTPS)</label><input class="hr-input" id="store-brand-logo" type="url" pattern="https://.*" required maxlength="500"></div>
+      <div class="field hr-field"><label class="hr-label" for="store-brand-accent">Color principal</label><input class="hr-input" id="store-brand-accent" type="color" required></div>
+      <div class="field hr-field"><label class="hr-label" for="store-brand-support">URL de soporte (HTTPS)</label><input class="hr-input" id="store-brand-support" type="url" pattern="https://.*" required maxlength="500"></div>
+      <p id="store-brand-status" class="account-notice" role="status">Cargando configuración…</p>
+      <button class="primary-button hr-btn hr-btn-primary" type="submit">Guardar marca</button>
+    </form>
+
+    <form id="store-stripe-form" class="checkout-form admin-form hr-card hr-panel hr-stack" aria-labelledby="store-stripe-heading">
+      <h2 id="store-stripe-heading" class="hr-section-title">Pagos de la tienda · Stripe</h2>
+      <p class="hr-help">Las claves se guardan en Supabase Vault. El estado de aquí solo refleja Vault, no variables de entorno de Edge Functions. Los valores secretos nunca se vuelven a mostrar; deja un campo vacío para conservar su valor actual.</p>
+      <div class="field hr-field"><label class="hr-label" for="store-stripe-publishable-key">Clave publicable</label><input class="hr-input" id="store-stripe-publishable-key" type="text" autocomplete="off" spellcheck="false" maxlength="255"></div>
+      <div class="field hr-field"><label class="hr-label" for="store-stripe-secret-key">Clave secreta</label><input class="hr-input" id="store-stripe-secret-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="255"></div>
+      <div class="field hr-field"><label class="hr-label" for="store-stripe-webhook-secret">Secreto del webhook</label><input class="hr-input" id="store-stripe-webhook-secret" type="password" autocomplete="new-password" spellcheck="false" maxlength="255"></div>
+      <div class="field hr-field"><label class="hr-label" for="store-stripe-site-url">URL pública de la tienda (HTTPS)</label><input class="hr-input" id="store-stripe-site-url" type="url" pattern="https://.*" autocomplete="url" maxlength="500"></div>
+      <p id="store-stripe-status" class="account-notice" role="status">Cargando estado de pagos…</p>
+      <button class="primary-button hr-btn hr-btn-primary" type="submit">Guardar configuración de pagos</button>
+    </form>
+
     <div class="admin-layout hr-grid">
       <form id="product-form" class="checkout-form admin-form hr-card hr-panel hr-stack">
         <input id="product-id" type="hidden">
@@ -71,7 +94,7 @@
   </main>
 
   <script src="../site.js?v=20261215-mode-switch-v1"></script>
-  <script type="module" src="admin.js?v=20261018-producer-handle-v1"></script>
+  <script type="module" src="admin.js?v=20261227-store-stripe-config-v1"></script>
 </body>
 </html>
 

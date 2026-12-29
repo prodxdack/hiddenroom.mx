@@ -1,5 +1,6 @@
 import { supabase } from "./store.js?v=20261019-producer-links-toast-v1";
 import { fillProductForm, getEditingProductId, getProductFormPayload, productAdminMarkup, resetProductForm } from "./admin-components.js?v=20261019-producer-links-v1";
+import { DEFAULT_STORE_BRAND_SETTINGS } from "./brand-config.js?v=20261227-store-brand-config-v1";
 
 const shell = document.getElementById("admin-shell");
 const denied = document.getElementById("admin-denied");
@@ -9,6 +10,10 @@ const list = document.getElementById("admin-products");
 const statusElement = document.getElementById("admin-status");
 const errorElement = document.getElementById("admin-form-error");
 const cancelButton = document.getElementById("cancel-edit");
+const brandForm = document.getElementById("store-brand-form");
+const brandStatus = document.getElementById("store-brand-status");
+const stripeForm = document.getElementById("store-stripe-form");
+const stripeStatus = document.getElementById("store-stripe-status");
 let adminProducts = [];
 
 initializeAdmin();
@@ -45,6 +50,8 @@ async function initializeAdmin() {
 
   denied.hidden = true;
   shell.hidden = false;
+  await loadBrandSettings();
+  await loadStripeSettings();
   await loadProducts();
 }
 
@@ -62,6 +69,98 @@ async function loadProducts() {
   adminProducts = data ?? [];
   statusElement.textContent = adminProducts.length + " producto" + (adminProducts.length === 1 ? "" : "s") + ".";
   list.innerHTML = adminProducts.map(productAdminMarkup).join("");
+}
+
+brandForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  brandStatus.textContent = "Guardando configuración…";
+  const payload = {
+    store_name: document.getElementById("store-brand-name").value.trim(),
+    catalog_title: document.getElementById("store-brand-title").value.trim(),
+    catalog_description: document.getElementById("store-brand-description").value.trim(),
+    logo_url: document.getElementById("store-brand-logo").value.trim(),
+    accent_color: document.getElementById("store-brand-accent").value,
+    support_url: document.getElementById("store-brand-support").value.trim(),
+  };
+  const { error } = await supabase.from("store_brand_settings").update(payload).eq("id", "default");
+  brandStatus.textContent = error ? "No se guardó: " + error.message : "Marca guardada. Recarga la tienda para verla.";
+});
+
+stripeForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const submitButton = stripeForm.querySelector('button[type="submit"]');
+  const values = {
+    p_publishable_key: document.getElementById("store-stripe-publishable-key").value.trim() || null,
+    p_secret_key: document.getElementById("store-stripe-secret-key").value.trim() || null,
+    p_webhook_secret: document.getElementById("store-stripe-webhook-secret").value.trim() || null,
+    p_site_url: document.getElementById("store-stripe-site-url").value.trim() || null,
+  };
+  if (!Object.values(values).some(Boolean)) {
+    stripeStatus.textContent = "Escribe al menos un valor para guardar.";
+    return;
+  }
+
+  submitButton.disabled = true;
+  stripeStatus.textContent = "Guardando claves en Vault…";
+  try {
+    const { data, error } = await supabase.rpc("set_stripe_config", values);
+    if (error) {
+      stripeStatus.textContent = "No se guardó: " + error.message;
+      return;
+    }
+    for (const id of ["store-stripe-publishable-key", "store-stripe-secret-key", "store-stripe-webhook-secret"]) {
+      document.getElementById(id).value = "";
+    }
+    renderStripeStatus(data);
+  } catch {
+    stripeStatus.textContent = "No se pudo conectar con Supabase. Intenta guardar de nuevo.";
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+async function loadStripeSettings() {
+  const { data, error } = await supabase.rpc("stripe_config_status");
+  if (error) {
+    stripeStatus.textContent = "No se pudo leer el estado. Verifica que esté instalada la configuración segura de Stripe.";
+    return;
+  }
+  renderStripeStatus(data);
+}
+
+function renderStripeStatus(data) {
+  if (!data || typeof data !== "object") {
+    stripeStatus.textContent = "Stripe no devolvió el estado de configuración.";
+    return;
+  }
+  const labels = [
+    ["publishable_key_configured", "clave publicable"],
+    ["secret_key_configured", "clave secreta"],
+    ["webhook_secret_configured", "secreto del webhook"],
+    ["site_url_configured", "URL de la tienda"],
+  ];
+  stripeStatus.textContent = "Vault: " + labels.map(([key, label]) =>
+    `${label} ${data[key] ? "lista" : "pendiente"}`
+  ).join(" · ") + ".";
+}
+
+async function loadBrandSettings() {
+  if (!brandForm) return;
+  const { data, error } = await supabase.from("store_brand_settings")
+    .select("store_name,catalog_title,catalog_description,logo_url,accent_color,support_url")
+    .eq("id", "default").maybeSingle();
+  if (error) {
+    brandStatus.textContent = "No se pudo cargar. Falta instalar la migración de marca de Store.";
+    return;
+  }
+  const settings = { ...DEFAULT_STORE_BRAND_SETTINGS, ...(data ?? {}) };
+  document.getElementById("store-brand-name").value = settings.store_name;
+  document.getElementById("store-brand-title").value = settings.catalog_title;
+  document.getElementById("store-brand-description").value = settings.catalog_description;
+  document.getElementById("store-brand-logo").value = settings.logo_url;
+  document.getElementById("store-brand-accent").value = settings.accent_color;
+  document.getElementById("store-brand-support").value = settings.support_url;
+  brandStatus.textContent = "Configura los datos públicos de la tienda. Stripe se configura abajo en el panel de pagos.";
 }
 
 form.addEventListener("submit", async (event) => {

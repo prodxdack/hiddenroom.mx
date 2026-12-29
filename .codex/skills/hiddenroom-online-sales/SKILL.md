@@ -14,6 +14,9 @@ Use this skill for any customer-facing purchase flow. Keep product-specific rule
 - Do not charge a real card during QA by default. Creating a checkout session is a safe integration test; completing a payment requires a test-mode provider or explicit authorization for a real transaction.
 - A test order must be cancelled or expired and its reservation verified as released before handing off.
 
+- Current provider settings are project-wide: migrations use fixed Vault secret names and setter/runtime RPCs have no business or tenant identifier. Generic Store admin now configures Stripe through the admin-only Vault setter and reads status flags only; Beat Store retains separate Stripe and Mercado Pago forms. Keep credentials within each business's own Supabase project. Do not describe settings as per-client inside a shared project.
+- `transfer-ticket` recipient search is an admin-only operation because it returns profile identifiers and contact details. Customer transfers must use a valid bearer session and confirm every selected ticket belongs to that user. Never make the recipient-search action generally available to authenticated users.
+
 ## Required architecture
 
 1. Load catalog/inventory independently from optional authentication. Authentication or profile loading must never block public inventory.

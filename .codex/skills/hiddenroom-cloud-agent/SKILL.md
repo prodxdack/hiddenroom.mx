@@ -26,6 +26,7 @@ description: "Hidden Room Cloud Agent skill for the cloud file manager architect
 
 ## Safety Rules
 
+- Treat `CLOUD_HIDDENROOM_ROOT` and the current `users/{public.users.user_id}` layout as one server/project deployment. Per-user folders do not establish business-tenant isolation. Do not share a root across businesses without an explicit tenant-to-path mapping and authorization tests.
 - Never expose SSH or direct filesystem mutation from the frontend.
 - Never put `SUPABASE_SERVICE_ROLE_KEY` in GitHub Pages.
 - Reject paths that escape `CLOUD_HIDDENROOM_ROOT`.

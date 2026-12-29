@@ -1,26 +1,11 @@
-# Hidden Room Beta
+# Hidden Room
 
-## Tienda con Supabase y Stripe
+Hidden Room is a static web app with a Supabase backend. The repository contains the public site and Portal, Store and Beat Store, Tickets, Media, Kairen, ERP/dashboard areas, Cloud, Edge Functions, and supporting services.
 
-La tienda ubicada en `/store/` llama únicamente a la Edge Function
-`create-checkout-session`. La clave secreta de Stripe nunca debe incluirse en
-HTML ni JavaScript del navegador.
+The existing implementation was built around Hidden Room. The presence of separate product folders does not mean every capability can already be deployed independently, rebranded by configuration, or isolated for multiple businesses. Use the repo-local `hiddenroom-modularization` Skill and its [module catalog](.codex/skills/hiddenroom-modularization/references/module-catalog.md) to audit reuse boundaries and keep improvements small.
 
-Configura los secretos del proyecto:
+## Store setup
 
-```bash
-supabase secrets set STRIPE_SECRET_KEY="sk_test_xxx"
-supabase secrets set SITE_URL="https://hiddenroom.mx"
-```
+The Store uses Supabase and product-specific payment flows. Beat Store uses Mercado Pago; other products may use Stripe. Read [docs/store-setup.md](docs/store-setup.md) before changing checkout, provider configuration, webhooks, migrations, or fulfillment.
 
-Despliega la función:
-
-```bash
-supabase functions deploy create-checkout-session
-```
-
-Los productos y precios se leen de `public.store_products`; la Edge Function
-vuelve a consultarlos con service role antes de crear la sesión de Stripe.
-
-La configuración completa, webhook, migración y paneles está documentada en
-[`docs/store-setup.md`](docs/store-setup.md).
+Never put provider secrets or the Supabase service-role key in browser files. Follow [AGENTS.md](AGENTS.md) before running Supabase commands; remote operations require the safeguards and approval described there.

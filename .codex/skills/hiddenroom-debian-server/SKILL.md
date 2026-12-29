@@ -26,6 +26,10 @@ description: "Hidden Room Debian production server skill for MysAuth infrastruct
 - The Tailscale watchdog may restart `tailscaled`, but must not run `tailscale up` with an auth key or store Tailscale credentials.
 - Netdata is for private diagnostics only and should remain bound to Tailscale/localhost, not `0.0.0.0`.
 
+## Future module hosting
+
+When a Hidden Room module is proposed for self-hosted Debian, treat it as a new service boundary, not a copy operation. Verify API authentication, secret injection, TLS/ingress, filesystem and network limits, health checks/logs/alerts, supported runtime updates, capacity, backups and a tested restore, and a rollback path. Agree on service availability and recovery targets before calling the host stable enough for a customer-facing module. Keep each service separately deployable and leave production changes behind the repo's approval and backup gates.
+
 ## References
 
 Read `references/server-map.md` for the current discovered host topology, services, paths, ports, and known issues.

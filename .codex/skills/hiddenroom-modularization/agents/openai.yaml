@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hidden Room Modularization"
+  short_description: "Turn existing capabilities into small, configurable modules"
+  default_prompt: "Audit the requested Hidden Room capability, read the matching repo Skills, and implement the smallest reusable change that preserves current behavior and can be verified locally."

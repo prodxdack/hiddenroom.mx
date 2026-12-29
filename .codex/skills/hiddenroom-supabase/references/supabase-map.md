@@ -19,6 +19,16 @@
 - `sync_public_user_email_from_auth()`: auth email sync trigger.
 - `set_updated_at()`: timestamp trigger.
 
+## Security Audit: Branch Fixes
+
+The modularization branch adds a migration that:
+
+- sets `security_invoker = true` for `hr_event_transactions_clean`, `membership_dashboard`, `predictor_leaderboard`, and `users_safe`, then grants authenticated SELECT only;
+- revokes client EXECUTE on `sync_ig_contest_benefits_for_user(text,text,text,text)`. Its only database callers are trusted trigger wrappers; do not expose it as an RPC;
+- revokes client EXECUTE on `email_is_registered(text)`. Repository search found no in-repo caller, and its boolean response exposed whether an email had an account.
+
+Supabase Local CI validates the view behavior, caller RLS, and both EXECUTE revocations with synthetic roles. These are branch changes; they have not been deployed to the live project. Recheck current grants before applying the migration to any installation.
+
 ## Function Secrets
 
 - Payments: Mercado Pago secrets belong to Beat Store functions; Stripe secrets belong only to products that actually use Stripe. `SITE_URL` may be shared where required.
